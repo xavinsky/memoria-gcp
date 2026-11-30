@@ -119,7 +119,7 @@ open("message.ogg", "wb").write(reponse.audio_content)
 | *Studio* | `fr-FR-Studio-A` | SSML sauf `<mark>`, `<emphasis>`, `<prosody pitch>`, `<lang>` | Narration |
 | *Neural2*, *WaveNet*, *Standard* | `fr-FR-Neural2-F`, `fr-FR-Wavenet-F`, `fr-FR-Standard-F` | SSML complet | `speaking_rate`, `pitch`, `volume_gain_db`, `effects_profile_id` |
 
-Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. La tarification suit la famille : au caractère, de 4 $ (Standard) à 160 $ (Studio) le million, 30 $ pour Chirp 3: HD ; aux jetons pour Gemini-TTS.
+Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. Les modèles Gemini 3.8 Flash TTS et Flash-Lite TTS ne passent pas par l'API Text-to-Speech, mais par Agent Platform. La tarification suit la famille : au caractère, de 4 $ (Standard) à 160 $ (Studio) le million, 30 $ pour Chirp 3: HD ; aux jetons pour Gemini-TTS.
 
 | Besoin | Méthode | Limite |
 |---|---|---|
