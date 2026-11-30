@@ -71,7 +71,9 @@ operation.result(timeout=900)  # fichiers contrat-output-1-to-20.json, etc.
 
 Chaque JSON produit contient `responses[i].fullTextAnnotation` ; les boîtes y sont en coordonnées normalisées. Pour garder données et traitement en Europe, le client prend `ClientOptions(api_endpoint="eu-vision.googleapis.com")` et la requête `parent="projects/PROJECT_ID/locations/eu"` ; l'équivalent existe pour `us`.
 
-## Video Intelligence
+## Video Intelligence [!DECONSEILLE]
+
+Un modèle Gemini raisonne sur la vidéo, ce que cette API ne fait pas. Elle garde un intérêt pour l'annotation massive à vocabulaire fermé et pour un flux en direct.
 
 Toute annotation passe par `annotate_video`, qui ouvre une **opération longue**, même pour une vidéo de quelques secondes. La vidéo est lue sur Cloud Storage (`input_uri`, jokers `*` et `?` acceptés) ou envoyée en octets (`input_content`) ; 50 Go et 3 heures au plus, une vidéo par requête.
 
