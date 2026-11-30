@@ -27,8 +27,8 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 2.25) vers Gem
 | Consommation de jetons | `r.usage_metadata.prompt_token_count`, `.candidates_token_count`, `.thoughts_token_count`, `.total_token_count` | Base de la facture ; `.traffic_type` dit PayGo ou débit provisionné |
 | Motif d'arrêt | `r.candidates[0].finish_reason`, `r.prompt_feedback` | `STOP`, `MAX_TOKENS`, `SAFETY`… à lire avant de conclure à un bug |
 | Instructions système | `config=types.GenerateContentConfig(system_instruction="...")` | Rôle et règles, hors du fil de conversation |
-| Paramètres d'échantillonnage | `GenerateContentConfig(temperature=0.2, top_p=0.95, max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion |
-| Niveau de réflexion | `GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW"))` | `MINIMAL`, `LOW`, `MEDIUM`, `HIGH` selon le modèle ; 3.8 Flash refuse `MINIMAL` |
+| Paramètres d'échantillonnage | `GenerateContentConfig(temperature=0.2, top_p=0.95, max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion ; Gemini 4 ignore `temperature`, `top_p` et `top_k` |
+| Niveau de réflexion | `GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW"))` | `MINIMAL`, `LOW`, `MEDIUM`, `HIGH` selon le modèle ; 3.8 Flash et Gemini 4 refusent `MINIMAL` |
 | Voir le résumé de réflexion | `ThinkingConfig(include_thoughts=True)` | Parties marquées `part.thought == True` dans la réponse |
 | Sortie JSON validée | `GenerateContentConfig(response_mime_type="application/json", response_schema=Facture)` (classe Pydantic) | `r.parsed` est une instance de `Facture` ; pas de `parsed` en flux |
 | Schéma JSON brut | `response_json_schema={"type": "object", ...}` | Même contrainte, sans Pydantic |

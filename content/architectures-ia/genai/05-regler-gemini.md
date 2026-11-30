@@ -24,7 +24,7 @@ Modèles réglables en novembre 2026 (pages *Introduction to tuning* et *Model v
 | [!PREVERSION] **Par renforcement** (*reinforcement learning fine-tuning*) | `gemini-3.5-flash`, `gemini-3.1-flash-lite` | API `v1beta1` | Des prompts et une fonction de récompense ; texte, image, audio, vidéo (3.5 Flash) |
 | **Continu** (*continuous tuning*) | Les modèles du réglage supervisé | GA | Nouvel entraînement à partir d'un modèle réglé ou d'un point de contrôle : supervisé → supervisé, supervisé → renforcement, renforcement → renforcement |
 
-Ne se règlent pas : Gemini 3.6 et 3.7 Flash, 3.1 Pro. Le réglage par renforcement note chaque réponse générée par une fonction de récompense, bornée à [-1, 1] : correspondance de chaîne avec une valeur attendue, modèle Gemini juge, code Python exécuté par le service, ou service [Cloud Run](#cloud-run) de son choix, combinables jusqu'à 16 avec des poids. Les conditions *Pre-GA* excluent les données confidentielles et l'usage en production. La **distillation**, où un grand modèle enseignant produit les réponses qui entraînent un petit modèle, n'existe que pour les modèles ouverts (voir plus bas).
+Ne se règlent pas : Gemini 4, 3.7 et 3.6 Flash, 3.1 Pro. Le réglage par renforcement note chaque réponse générée par une fonction de récompense, bornée à [-1, 1] : correspondance de chaîne avec une valeur attendue, modèle Gemini juge, code Python exécuté par le service, ou service [Cloud Run](#cloud-run) de son choix, combinables jusqu'à 16 avec des poids. Les conditions *Pre-GA* excluent les données confidentielles et l'usage en production. La **distillation**, où un grand modèle enseignant produit les réponses qui entraînent un petit modèle, n'existe que pour les modèles ouverts (voir plus bas).
 
 ## Matrice de choix
 

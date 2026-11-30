@@ -10,7 +10,7 @@ Où vont les données, combien de temps elles restent, et ce que la réglementat
 |---|---|---|
 | Où le traitement a-t-il lieu ? | Endpoint régional ou `eu` ; **jamais `global`** si la [résidence](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency) compte, et le bloquer par `constraints/gcp.restrictEndpointUsage` | [Choisir un modèle](#choisir-un-modele) |
 | Les données entraînent-elles le modèle ? | Non, sans autorisation | [Évaluer et sécuriser](#evaluer-et-securiser) |
-| Que conserve Google ? | Prompts suspects jusqu'à 90 jours pour la surveillance des abus ; requêtes de l'ancrage Google Search trois jours, Maps trente jours | [Évaluer et sécuriser](#evaluer-et-securiser) |
+| Que conserve Google ? | Prompts suspects jusqu'à 90 jours pour la surveillance des abus (requêtes et réponses jusqu'à 30 jours sur les [*Google Frontier Models*](#choisir-un-modele)) ; requêtes de l'ancrage Google Search trois jours, Maps trente jours | [Évaluer et sécuriser](#evaluer-et-securiser) |
 | Qui chiffre, qui voit ? | [CMEK](#chiffrement), [VPC Service Controls](#vpc-service-controls), Access Transparency sur les modèles GA ; rien de tout cela en préversion | [Choisir un modèle](#choisir-un-modele) |
 | Données personnelles dans le prompt ? | Les masquer avant l'appel par [Sensitive Data Protection](#sensitive-data-protection) ou Model Armor | [Évaluer et sécuriser](#evaluer-et-securiser) |
 | Données personnelles dans les journaux ? | La journalisation des requêtes et réponses est désactivée par défaut ; l'activer rompt la non-conservation | [Évaluer et sécuriser](#evaluer-et-securiser) |

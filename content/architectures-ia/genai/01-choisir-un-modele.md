@@ -9,19 +9,31 @@ Le choix se fait en deux temps. D'abord **quel modèle** : un Gemini géré par 
 
 ## La famille Gemini
 
-État du catalogue en septembre 2026 (pages *Google models* et *Model versions and lifecycle* de la documentation). Tous ces modèles acceptent en entrée du texte, des images, de l'audio, de la vidéo et des PDF, produisent du texte, et ont une fenêtre de contexte de 1 048 576 jetons pour 65 536 jetons de sortie.
+État du catalogue en décembre 2026 (pages *Google models* et *Model versions and lifecycle* de la documentation). Tous ces modèles acceptent en entrée du texte, des images, de l'audio, de la vidéo et des PDF, produisent du texte, et ont une fenêtre de contexte de 1 048 576 jetons. La sortie va jusqu'à 65 536 jetons sur les générations 3.x ; sur Gemini 4, le million de jetons est partagé entre entrée et sortie.
 
 | Modèle | ID | Statut | Emplacements | Réglage | Profil |
 |---|---|---|---|---|---|
+| Gemini 4 Argon | `gemini-4-argon` | GA, retrait au plus tôt le 13 octobre 2027 | `global`, `us`, `eu` | Non | Travail de fond sur des tâches complexes : code, finance, juridique, cybersécurité, sciences |
+| [!DECONSEILLE] Gemini 4 Hydrogen | `gemini-4-hydrogen` | GA, disponibilité courte : pas de date de retrait annoncée, préavis d'au moins 45 jours | `global`, `us`, `eu` | Non | Rapide et économe, pour le code et les agents courants |
+| [!DECONSEILLE] Gemini 4 Neon, Carbon | `gemini-4-neon`, `gemini-4-carbon` | GA, disponibilité courte ; réservés aux entreprises vérifiées, dans certaines régions | `global`, `us`, `eu` | Non | *Google Frontier Models* : Neon à faible latence, Carbon pour les tâches de fond ; requêtes et réponses journalisées (ci-dessous) |
 | Gemini 3.8 Flash | `gemini-3.8-flash` | GA, retrait au plus tôt le 2 septembre 2027 | `global`, `us`, `eu` | Supervisé | Le plus capable des Flash (agents au long cours, code, raisonnement multi-étapes) : à tester face à 3.5 Flash |
 | [!DECONSEILLE] Gemini 3.7 Flash, 3.6 Flash | `gemini-3.7-flash`, `gemini-3.6-flash` | GA, **retrait le 28 janvier 2027**, remplacement désigné : `gemini-4-hydrogen` | `global`, `us`, `eu` | Non | Versions précédentes de la même lignée : existant à migrer |
 | Gemini 3.5 Flash | `gemini-3.5-flash` | GA, retrait au plus tôt le 19 mai 2027 | `global`, `us`, `eu`, quelques régions (`europe-west2`, `europe-west3`, Asie) | Supervisé ; par renforcement [!PREVERSION] | **Modèle par défaut** : production à horizon garanti, réglable |
 | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` | Supervisé | Gros volumes, faible latence, coût minimal |
 | Gemini 3.1 Flash-Lite | `gemini-3.1-flash-lite` | GA, retrait au plus tôt le 7 mai 2027 | `global`, `us`, `eu` | Supervisé ; par renforcement [!PREVERSION] | Gros volumes quand il faut régler le modèle |
-| [!PREVERSION] Gemini 3.1 Pro | `gemini-3.1-pro-preview` | Pré-GA, sans date de retrait | `global` | Non | Raisonnement le plus poussé, gros dépôts de code |
+| [!PREVERSION] Gemini 3.1 Pro | `gemini-3.1-pro-preview` | Pré-GA, sans date de retrait | `global` | Non | Raisonnement poussé, gros dépôts de code |
 | [!DECONSEILLE] Gemini 2.5 Pro, Flash, Flash-Lite | `gemini-2.5-pro`… | **Retirés depuis le 20 octobre 2026** | — | — | Existant à migrer : 3.8 Flash, 3.5 Flash ou 3.5 Flash-Lite |
 
 Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » ont une date de retrait publiée, qui peut reculer mais jamais avancer. Les modèles « à disponibilité courte » restent actifs jusqu'à ce qu'une date de retrait soit annoncée, avec au moins 45 jours de préavis : 3.6 et 3.7 Flash en relèvent, et leur retrait est annoncé. 3.5 Flash est le modèle par défaut de ces pages ; 3.8 Flash, plus récent et plus capable, se teste à sa place sur un jeu d'évaluation.
+
+**Appeler un modèle Gemini 4** demande de revoir le code écrit pour un Gemini 3 :
+
+- `thinking_level="MINIMAL"` et `thinking_budget` sont refusés (erreur 400) ;
+- `temperature`, `top_p` et `top_k` sont ignorés ;
+- seul le cache implicite existe ; Hydrogen et les modèles suivants recevront un contrôle du cache par durée de vie à partir du 12 janvier 2027.
+
+> [!WARNING]
+> Sur Neon et Carbon, Google peut journaliser **requêtes et réponses** jusqu'à 30 jours pour la surveillance des abus, dans l'environnement du client, sans chiffrement CMEK ([documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring)). Sous les conditions en ligne de Google Cloud, les requêtes signalées peuvent être relues par un humain.
 
 **Modèles spécialisés** de la même plateforme :
 
@@ -59,14 +71,14 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 
 | Critère | Ce qui départage |
 |---|---|
-| **Qualité** | 3.1 Pro [!PREVERSION] pour le raisonnement difficile ; 3.5 Flash couvre l'essentiel des agents et du code, 3.8 Flash, plus capable, est à tester ; Flash-Lite pour la classification, l'extraction, le routage |
+| **Qualité** | 4 Argon pour les tâches de fond les plus difficiles, 3.1 Pro [!PREVERSION] pour le raisonnement ; 3.5 Flash couvre l'essentiel des agents et du code, 3.8 Flash, plus capable, est à tester ; Flash-Lite pour la classification, l'extraction, le routage |
 | **Latence** | Flash-Lite, niveau de réflexion bas, sortie courte, *streaming* ; 3.8 Flash n'accepte pas `MINIMAL` (valeurs `LOW`, `MEDIUM` par défaut, `HIGH`) |
 | **Coût par jeton** | Flash-Lite < Flash < Pro ; lot et Flex PayGo à −50 % ; cache de contexte −90 % sur les jetons en cache (voir [Appeler Gemini](#appeler-gemini)) |
 | **Résidence des données** | Endpoint régional ou multirégional (`us`, `eu`) : le traitement ML reste dans la juridiction. L'endpoint `global` n'en garantit aucune |
 | **Contrôles de sécurité** | CMEK, VPC Service Controls, résidence et Access Transparency sur les modèles GA ; **aucun sur les modèles en *preview*** |
 | **Taille du contexte** | 1 M de jetons pour toute la famille Gemini ; au-delà d'un corpus qui tient dans le prompt, le RAG coûte moins cher qu'un contexte rempli à chaque appel |
-| **Durée de vie** | Date de retrait au plus tôt publiée (3.8 Flash, 3.5 Flash, Flash-Lite) contre retrait annoncé (3.7 et 3.6 Flash) ou disponibilité courte |
-| **Réglage** | Supervisé : 3.8 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite ; renforcement : 3.5 Flash et 3.1 Flash-Lite ; pas de réglage sur 3.1 Pro |
+| **Durée de vie** | Date de retrait au plus tôt publiée (4 Argon, 3.8 Flash, 3.5 Flash, Flash-Lite) contre retrait annoncé (3.7 et 3.6 Flash) ou disponibilité courte (4 Hydrogen, Neon, Carbon) |
+| **Réglage** | Supervisé : 3.8 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite ; renforcement : 3.5 Flash et 3.1 Flash-Lite ; pas de réglage sur 3.1 Pro ni sur Gemini 4 |
 
 > [!TIP]
 > Comparer deux modèles sur ses propres données avant de choisir : le service d'évaluation note les réponses de plusieurs modèles, Gemini ou partenaires, sur le même jeu de prompts. Un classement public ne dit rien du cas d'usage.
