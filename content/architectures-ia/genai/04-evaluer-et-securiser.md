@@ -39,7 +39,7 @@ resultat.show()
 ```
 
 > [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), le plus récent des Flash, peut être testé à la place de 3.5 Flash : il est plus capable, mais sa disponibilité est courte (pas de date de retrait garantie, préavis d'au moins 45 jours), il ne se règle pas, et il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
+> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
 
 - **Ponctuelle ou comparative.** Une évaluation *pointwise* note chaque réponse seule ; une évaluation *pairwise* demande au juge laquelle de deux réponses est la meilleure. Le client GenAI ne propose pas de métriques *pairwise* : on compare deux modèles en passant leurs deux jeux de réponses à `evaluate()`, qui les note sur les mêmes rubriques. Le pipeline AutoSxS garde la comparaison par paires, sur des prédictions déjà produites.
 - **Modèle juge** (*autorater*) : la dernière version de la plupart des métriques gérées prend Gemini 3.5 Flash comme juge (un appel pour `GROUNDING`, six pour `GENERAL_QUALITY`) et n'est disponible que là où ce modèle l'est ; les versions précédentes s'appuient sur Gemini 2.5, retiré. Un juge a ses biais : inversion des réponses pour neutraliser la position, échantillonnage multiple pour stabiliser la note, et validation du juge contre quelques centaines de notes humaines avant de lui faire confiance.

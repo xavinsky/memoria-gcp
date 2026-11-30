@@ -75,7 +75,7 @@ root_agent = Agent(
 Les identifiants par défaut (ADC) sont ceux de l'identité qui exécute l'agent : compte de service ou identité d'agent en production, jamais le compte d'un développeur. `tool_filter` ne garde que les outils de lecture ; `execute_sql_readonly` n'accepte que des `SELECT`. `McpToolset` demande l'extra `pip install "google-adk[mcp]"`.
 
 > [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), le plus récent des Flash, peut être testé à la place de 3.5 Flash : il est plus capable, mais sa disponibilité est courte (pas de date de retrait garantie, préavis d'au moins 45 jours), il ne se règle pas, et il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
+> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
 
 ## A2A
 

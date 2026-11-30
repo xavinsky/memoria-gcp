@@ -64,7 +64,7 @@ for chunk in client.models.generate_content_stream(
 ```
 
 > [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), le plus récent des Flash, peut être testé à la place de 3.5 Flash : il est plus capable, mais sa disponibilité est courte (pas de date de retrait garantie, préavis d'au moins 45 jours), il ne se règle pas, et il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
+> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
 
 Extraction structurée d'un PDF stocké dans [Cloud Storage](#cloud-storage) — l'agent de service de la plateforme doit pouvoir lire l'objet :
 

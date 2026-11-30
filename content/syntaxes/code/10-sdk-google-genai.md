@@ -37,7 +37,7 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 2.25) vers Gem
 | Réponse en flux | `for chunk in client.models.generate_content_stream(model=..., contents=..., config=...): print(chunk.text or "", end="")` | Premier jeton plus tôt ; même coût |
 
 > [!TIP]
-> [*] Gemini 3.8 Flash, sorti récemment, peut être testé à la place de 3.5 Flash : il est plus capable, mais sa disponibilité est courte (pas de date de retrait garantie, préavis d'au moins 45 jours), et il n'est servi que sur global, us et eu.
+> [*] Gemini 3.8 Flash, plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu`.
 
 ```python
 from pydantic import BaseModel

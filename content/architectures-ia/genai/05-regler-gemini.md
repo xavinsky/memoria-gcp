@@ -19,18 +19,18 @@ Modèles réglables en novembre 2026 (pages *Introduction to tuning* et *Model v
 
 | Méthode | Modèles Gemini réglables | Statut | Données |
 |---|---|---|---|
-| **Supervisé** (*supervised fine-tuning*) | `gemini-3.5-flash` (retrait au plus tôt le 19 mai 2027), `gemini-3.5-flash-lite` (au plus tôt le 21 juillet 2027), `gemini-3.1-flash-lite` (au plus tôt le 7 mai 2027)  | GA | Paires entrée → sortie : texte, image, audio, vidéo, documents, appels de fonctions |
+| **Supervisé** (*supervised fine-tuning*) | `gemini-3.8-flash` (retrait au plus tôt le 2 septembre 2027), `gemini-3.5-flash` (au plus tôt le 19 mai 2027), `gemini-3.5-flash-lite` (au plus tôt le 21 juillet 2027), `gemini-3.1-flash-lite` (au plus tôt le 7 mai 2027)  | GA | Paires entrée → sortie : texte, image, audio, vidéo, documents, appels de fonctions |
 | [!DECONSEILLE] **Par préférence** (*preference tuning*) | Aucun en service (`gemini-2.5-flash` et `-flash-lite` seulement, retirés le 20 octobre 2026) | Pas de modèle utilisable : passer au supervisé ou au renforcement sur 3.5 Flash, ou à un modèle ouvert | Un prompt, une réponse préférée, une réponse rejetée ; texte seul |
 | [!PREVERSION] **Par renforcement** (*reinforcement learning fine-tuning*) | `gemini-3.5-flash`, `gemini-3.1-flash-lite` | API `v1beta1` | Des prompts et une fonction de récompense ; texte, image, audio, vidéo (3.5 Flash) |
 | **Continu** (*continuous tuning*) | Les modèles du réglage supervisé | GA | Nouvel entraînement à partir d'un modèle réglé ou d'un point de contrôle : supervisé → supervisé, supervisé → renforcement, renforcement → renforcement |
 
-Ne se règlent pas : Gemini 3.6 à 3.8 Flash, 3.1 Pro. Le réglage par renforcement note chaque réponse générée par une fonction de récompense, bornée à [-1, 1] : correspondance de chaîne avec une valeur attendue, modèle Gemini juge, code Python exécuté par le service, ou service [Cloud Run](#cloud-run) de son choix, combinables jusqu'à 16 avec des poids. Les conditions *Pre-GA* excluent les données confidentielles et l'usage en production. La **distillation**, où un grand modèle enseignant produit les réponses qui entraînent un petit modèle, n'existe que pour les modèles ouverts (voir plus bas).
+Ne se règlent pas : Gemini 3.6 et 3.7 Flash, 3.1 Pro. Le réglage par renforcement note chaque réponse générée par une fonction de récompense, bornée à [-1, 1] : correspondance de chaîne avec une valeur attendue, modèle Gemini juge, code Python exécuté par le service, ou service [Cloud Run](#cloud-run) de son choix, combinables jusqu'à 16 avec des poids. Les conditions *Pre-GA* excluent les données confidentielles et l'usage en production. La **distillation**, où un grand modèle enseignant produit les réponses qui entraînent un petit modèle, n'existe que pour les modèles ouverts (voir plus bas).
 
 ## Matrice de choix
 
 | Méthode | Besoin | Données minimales | Coût du réglage |
 |---|---|---|---|
-| **Supervisé** | Comportement fixe : format, classification, extraction, style, appel d'outils | 100 exemples pour commencer, 100 à 500 recommandés, des milliers si besoin | Jetons du jeu × *epochs* : 10 $ par million sur 3.5 Flash, 3 $ sur 3.1 Flash-Lite |
+| **Supervisé** | Comportement fixe : format, classification, extraction, style, appel d'outils | 100 exemples pour commencer, 100 à 500 recommandés, des milliers si besoin | Jetons du jeu × *epochs* : 10 $ par million sur 3.8 Flash et 3.5 Flash, 3 $ sur 3.5 Flash-Lite et 3.1 Flash-Lite |
 | **Préférence** | Qualité jugée par comparaison (ton, utilité), sans sortie exacte | Paires notées 1 (préférée) et 0 (rejetée), après un réglage supervisé sur les réponses préférées | Jetons du prompt × 2, plus ceux des deux réponses : 5 $ par million sur 2.5 Flash |
 | **Renforcement** | Objectif vérifiable par programme : raisonnement, respect de consignes complexes, calcul | Jusqu'à 5 000 prompts, avec les valeurs attendues dans `references` | 10 $ par million de jetons de la phase d'entraînement sur 3.5 Flash, plus les appels du juge ou de Cloud Run |
 | **Modèle ouvert géré** | Posséder les poids, servir hors de Google | Paires prompt → réponse ou conversations, séquences de 8 192 jetons pour la plupart des modèles | Par million de jetons (Gemma 3 27B : 6,83 $), puis un endpoint dédié facturé à l'heure |
@@ -46,7 +46,7 @@ Un fichier JSONL par jeu, déposé dans [Cloud Storage](#cloud-storage) (la rég
 ```
 
 - `role` vaut `user` ou `model` ; une conversation multi-tours alterne les deux. `tools`, `functionCall` et `functionResponse` servent à régler l'appel de fonctions. Les images, l'audio et les PDF passent par `fileData` avec une URI `gs://`.
-- **Limites** (3.5 Flash et 3.1 Flash-Lite) : 131 072 jetons d'entrée et de sortie par exemple ; fichier de 1 Go ; 10 millions d'exemples texte ou 300 000 multimodaux ; jeu de validation de 5 000 exemples, ou 30 % du jeu d'entraînement quand il dépasse 1 000 exemples. Le renforcement se limite à 5 000 exemples de 32 768 jetons d'entrée.
+- **Limites** (3.8 Flash, 3.5 Flash et 3.1 Flash-Lite) : 131 072 jetons d'entrée et de sortie par exemple ; fichier de 1 Go ; 10 millions d'exemples texte ou 300 000 multimodaux ; jeu de validation de 5 000 exemples, ou 30 % du jeu d'entraînement quand il dépasse 1 000 exemples. Le renforcement se limite à 5 000 exemples de 32 768 jetons d'entrée.
 - **Validation** : un jeu séparé, fortement recommandé ; sans lui, rien ne signale le surapprentissage. Un troisième jeu, de test, jamais vu par le réglage, sert à l'évaluation finale.
 - **Format de production** : les exemples reprennent exactement les consignes, les champs et leur ordre du trafic réel. Un modèle réglé sur `question:` puis `contexte:` ne reconnaît pas la tâche si la production inverse les deux.
 
@@ -105,7 +105,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 ## Coût
 
 - **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.5 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
-- **Inférence** : sur 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite, le jeton d'un endpoint réglé hors `global` coûte **1,5 fois** celui du modèle de base (même prix que la base sur `global`). Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
+- **Inférence** : sur 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite, le jeton d'un endpoint réglé hors `global` coûte **1,5 fois** celui du modèle de base (même prix que la base sur `global`) ; sur 3.8 Flash, il est au prix du modèle de base partout. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
 - **Autour** : stockage du jeu dans Cloud Storage, appels du juge et de Cloud Run en renforcement, évaluations. Le réglage supervisé est exclu des SLA.
 
 ## Régions et résidence des données
@@ -133,7 +133,7 @@ Le modèle ouvert réglé se sert sur un endpoint facturé à l'heure tant qu'il
 
 - **Régler pour apprendre des faits.** Le modèle réglé récite mal et vieillit à chaque mise à jour des données ; les connaissances passent par le RAG, le réglage par le comportement.
 - **Sortie structurée sur un modèle réglé.** La documentation signale une baisse de qualité avec `response_schema` : le réglage se fait sans génération contrôlée. Apprendre le format JSON par les exemples et appeler le modèle réglé sans schéma.
-- **Réflexion laissée par défaut.** Le réglage apprend la réponse sans le raisonnement : appeler le modèle réglé avec `thinking_level="MINIMAL"` (Gemini 3), ce qui améliore la qualité et réduit le coût.
+- **Réflexion laissée par défaut.** Le réglage apprend la réponse sans le raisonnement : appeler le modèle réglé avec `thinking_level="MINIMAL"` (Gemini 3 ; `"LOW"` sur 3.8 Flash, qui refuse `MINIMAL`), ce qui améliore la qualité et réduit le coût.
 - **Mauvais endpoint.** L'ID `gemini-3.5-flash` appelle le modèle de base, sans erreur. Un client sur `global` ou sur `us-central1` n'atteint pas un endpoint servi en `us` ou `eu`.
 - **Jeu de test contaminé.** Un exemple présent à la fois dans l'entraînement et dans le test gonfle le score ; dédoublonner avant le découpage.
 - **Exemples perdus en silence.** Les statistiques du job (`tuning_data_stats`) comptent les exemples tronqués et écartés, avec la raison ; les lire avant d'interpréter les métriques.
