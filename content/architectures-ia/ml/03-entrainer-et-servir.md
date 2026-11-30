@@ -61,7 +61,7 @@ Un modèle se **déploie** sur un endpoint : la plateforme lui attache des nœud
 - **Autoscaling.** Entre `min_replica_count` et `max_replica_count`, sur une cible de 60 % d'utilisation CPU ou GPU (la plus haute des deux), ou sur des métriques dédiées : nombre de requêtes, cache KV et file d'attente de vLLM, taille d'un abonnement Pub/Sub. Le minimum vaut 1.
 - [!PREVERSION] **Mise à zéro** (*Scale To Zero*) : `min_replica_count=0` sur tout endpoint sauf le public partagé, un modèle par endpoint. Une requête arrivée pendant la remontée reçoit un **429** et n'est pas traitée ; un modèle resté à zéro pendant 30 jours est retiré de l'endpoint.
 - **Facturation** au nœud-heure, par tranches de 30 secondes, dès qu'un modèle est déployé et même sans requête. Spot et réservations s'appliquent aussi au service.
-- **Co-hébergement.** Un `DeploymentResourcePool` fait partager une même VM à plusieurs modèles peu sollicités ; ils se disputent alors CPU et mémoire. Sur GKE, un même GPU se partage entre conteneurs par [GPU multi-instance](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/timesharing-gpus) (jusqu'à sept partitions isolées), par partage de temps ou par NVIDIA MPS.
+- **Co-hébergement.** Un `DeploymentResourcePool` fait partager une même VM à plusieurs modèles peu sollicités ; ils se disputent alors CPU et mémoire. Sur GKE, un même GPU se partage entre conteneurs par [GPU multi-instance](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi) (jusqu'à sept partitions isolées), par [partage de temps](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/timesharing-gpus) ou par NVIDIA MPS.
 
 ## Servir par lots
 
