@@ -114,7 +114,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 - **Identité** : le job s'exécute sous l'agent de service de réglage du projet, ou sous un compte de service désigné, qui reçoit alors `roles/aiplatform.tuningServiceAgent`, l'agent de service ayant `roles/iam.serviceAccountTokenCreator` sur lui.
 
 > [!WARNING]
-> Pour le réglage de Gemini 3.5 Flash et 3.1 Flash-Lite, la page du réglage supervisé indique que CMEK n'est pas pris en charge, alors que le tableau des contrôles de sécurité annonce résidence, CMEK et VPC Service Controls pour le réglage de 3.5 Flash (sans Access Transparency) et ne mentionne pas 3.1 Flash-Lite. Vérifier avec Google avant de dépendre de CMEK. Un réglage continu doit reprendre la clé CMEK du modèle de départ.
+> Le tableau des contrôles de sécurité annonce résidence des données, CMEK et VPC Service Controls pour le réglage de 3.5 Flash (sans Access Transparency), mais n'a pas de ligne de réglage pour 3.5 Flash-Lite ni 3.1 Flash-Lite : vérifier avec Google avant de dépendre de CMEK sur ces deux modèles. Sur `global`, ni CMEK ni zones de résidence des données. Un réglage continu doit reprendre la clé CMEK du modèle de départ.
 
 ## Quand le modèle de base est retiré
 
