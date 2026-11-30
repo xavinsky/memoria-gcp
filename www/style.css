@@ -400,6 +400,7 @@ html.sidebar-cachee #sidebar{display:none;}
 .panel-header.with-icon{display:flex; align-items:center; gap:14px;}
 .panel-icon{width:52px; height:52px; flex:none;}
 .panel-aka{margin-top:3px; font-size:13px; color:var(--muted); font-style:italic;}
+.md .verifie{margin-top:14px; font-size:12px; color:var(--muted); font-style:italic;}
 .panel-header h2, .page-header h2{
   font-family:var(--font-display);
   font-size:26px;
