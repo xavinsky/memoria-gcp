@@ -223,7 +223,8 @@ class Renderer:
         anchors = []
         for i, tok in enumerate(tokens):
             if tok.type == "heading_open":
-                anchor = f"{section_id}--{slugify(tokens[i + 1].content)}"
+                # un marqueur de statut ne fait pas partie de l'adresse de la section
+                anchor = f"{section_id}--{slugify(MARKER_RE.sub('', tokens[i + 1].content))}"
                 tok.attrSet("id", anchor)
                 anchors.append(anchor)
         return anchors
