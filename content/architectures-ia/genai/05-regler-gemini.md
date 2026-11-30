@@ -49,14 +49,14 @@ Un fichier JSONL par jeu, déposé dans [Cloud Storage](#cloud-storage) (la rég
 
 ## Lancer le réglage
 
-Depuis la console, **Agent Platform Studio** → **Create tuned model** ; depuis Python, `client.tunings.tune` du SDK `google-genai` (2.25, qui marque ce module comme expérimental). Le client vise la région du job, et un second client la multirégion de service :
+Depuis la console, **Agent Platform Studio** → **Create tuned model** ; depuis Python, `client.tunings.tune` du SDK `google-genai` (2.25, qui marque ce module comme expérimental). Le réglage supervisé de Gemini 3 se lance et se sert sur une multirégion, `us` ou `eu` :
 
 ```python
 import time
 from google import genai
 from google.genai import types
 
-client = genai.Client(enterprise=True, project="PROJECT_ID", location="europe-west4")
+client = genai.Client(enterprise=True, project="PROJECT_ID", location="eu")
 job = client.tunings.tune(
     base_model="gemini-3.5-flash",
     training_dataset=types.TuningDataset(gcs_uri="gs://BUCKET/reglage/train.jsonl"),
@@ -73,8 +73,7 @@ while not job.has_ended:
 stats = job.tuning_data_stats.supervised_tuning_data_stats
 print(job.state, job.tuned_model.endpoint, stats.total_billable_token_count)
 
-inference = genai.Client(enterprise=True, project="PROJECT_ID", location="eu")
-reponse = inference.models.generate_content(
+reponse = client.models.generate_content(
     model=job.tuned_model.endpoint,  # projects/…/locations/eu/endpoints/…
     contents="Ticket : l'imprimante du 3e affiche l'erreur E-42.",
     config=types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")),
@@ -98,7 +97,7 @@ La précision par jeton ne mesure pas la qualité de la tâche. On compare le mo
 
 ## Déployer et appeler
 
-Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un **endpoint public partagé**, seul type accepté pour un Gemini réglé : pas d'endpoint dédié, privé ou [Private Service Connect](#private-service-connect). Pour 3.5 Flash et 3.1 Flash-Lite, le modèle réglé est servi par l'endpoint multirégional qui correspond à la région du job : `us` (`aiplatform.us.rep.googleapis.com`) pour `us-central1`, `eu` pour `europe-west4`. L'appel est celui du modèle de base, avec le nom de l'endpoint à la place de l'ID du modèle. Le cache implicite s'applique aux modèles réglés (la documentation liste 3.1 Flash-Lite, pas 3.5 Flash) ; le cache explicite ne leur est pas proposé.
+Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un **endpoint public partagé**, seul type accepté pour un Gemini réglé : pas d'endpoint dédié, privé ou [Private Service Connect](#private-service-connect). En supervisé, le modèle réglé est servi par la multirégion du job (`aiplatform.us.rep.googleapis.com` ou `aiplatform.eu.rep.googleapis.com`) ; pour le servir sur `global`, on copie le modèle vers `global` puis on le déploie, sans CMEK ni zones de résidence des données. En renforcement, un job en `us-central1` est servi en `us`, un job en `europe-west4` en `eu`. L'appel est celui du modèle de base, avec le nom de l'endpoint à la place de l'ID du modèle. Le cache implicite s'applique aux modèles réglés (la documentation liste 3.1 Flash-Lite, pas 3.5 Flash) ; le cache explicite ne leur est pas proposé.
 
 ## Coût
 
@@ -108,7 +107,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 
 ## Régions et résidence des données
 
-- Le job tourne en `us-central1` ou `europe-west4`, seules régions de réglage listées pour les modèles Gemini 3. Le jeu transformé et le modèle réglé sont stockés dans la région du job ; le calcul peut être déporté vers une autre région de la même juridiction (États-Unis ou Union européenne), de façon transparente. Le service reste dans la multirégion correspondante.
+- Régions de réglage des modèles Gemini 3 : **supervisé**, multirégions `us` ou `eu` seulement ; **renforcement**, `us-central1` ou `europe-west4`. Le jeu transformé et le modèle réglé sont stockés dans l'emplacement du job ; le calcul peut être déporté vers une autre région de la même juridiction (États-Unis ou Union européenne), de façon transparente. Le service reste dans la multirégion correspondante.
 - **Identité** : le job s'exécute sous l'agent de service de réglage du projet, ou sous un compte de service désigné, qui reçoit alors `roles/aiplatform.tuningServiceAgent`, l'agent de service ayant `roles/iam.serviceAccountTokenCreator` sur lui.
 
 > [!WARNING]
