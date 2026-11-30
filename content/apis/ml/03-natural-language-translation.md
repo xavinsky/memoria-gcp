@@ -4,7 +4,9 @@ title: Natural Language et Translation en Python
 
 Deux API de traitement du texte, chacune avec sa bibliothèque : `google-cloud-language` pour [Natural Language AI](#natural-language-ai) et `google-cloud-translate` pour [Translation AI](#translation-ai). Les deux publient plusieurs versions d'API dans le même paquet, et le module importé par défaut n'est pas toujours celui qu'on croit : `from google.cloud import language` donne la **v1**, `from google.cloud import translate` donne la **v3**. Importer le module versionné (`language_v2`, `translate_v3`) lève l'ambiguïté. Les clients s'authentifient par ADC (voir [Authentifier un appel](#authentifier-un-appel)) ; le principal a besoin de `roles/cloudtranslate.user` pour Translation. Les exemples suivent `google-cloud-language` 2.21 et `google-cloud-translate` 3.27.
 
-## Natural Language : v1 ou v2
+## Natural Language : v1 ou v2 [!DECONSEILLE]
+
+Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde un intérêt sur de gros volumes de textes courts, où le coût par caractère l'emporte.
 
 | Fonction | Méthode Python | v2 | v1 | Remarque |
 |---|---|---|---|---|
