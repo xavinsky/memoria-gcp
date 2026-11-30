@@ -2,7 +2,7 @@
 title: Memoria GCP
 ---
 
-Memoria GCP est un aide-mémoire en français pour **utiliser l'IA avec les produits Google Cloud** :
+Memoria GCP est un aide-mémoire en français pour **la data, l'IA et le DevOps avec les produits Google Cloud** :
 choisir les services, les assembler en architecture, les déployer et les exploiter. Chaque page va
 droit au but — matrices de choix, schémas, syntaxes, pièges — et renvoie vers la documentation
 officielle pour le détail.
