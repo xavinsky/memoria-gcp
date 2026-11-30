@@ -103,7 +103,7 @@ SELECT avis_id, AI.CLASSIFY(texte, ['livraison', 'facturation', 'qualité', 'aut
 FROM `PROJECT_ID.DATASET.avis`;
 ```
 
-`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-2.5-flash` à la date de consultation, septembre 2026, un modèle retiré le 20 octobre 2026 : passer explicitement `endpoint => 'gemini-3.5-flash'` plutôt que de dépendre du défaut) ; les modèles plus récents, dont `gemini-3.5-flash`, ne sont servis que sur les *endpoints* multirégionaux `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
+`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-3.5-flash-lite` à la date de consultation, novembre 2026 ; passer explicitement `endpoint => 'gemini-3.5-flash'` ou un autre modèle choisi plutôt que de dépendre du défaut) ; les modèles plus récents, dont `gemini-3.5-flash`, ne sont servis que sur les *endpoints* multirégionaux `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
 
 ## Embeddings et recherche vectorielle
 
