@@ -38,7 +38,7 @@ docs:
   API REST: https://docs.cloud.google.com/gemini/enterprise/docs/reference/rest
   API RPC: https://docs.cloud.google.com/gemini/enterprise/docs/reference/rpc
   Bibliothèques clientes: https://docs.cloud.google.com/gemini/enterprise/docs/libraries
-  Quotas et dépassements: https://docs.cloud.google.com/gemini/enterprise/docs/quotas-and-overages
+  Quotas et dépassements: https://docs.cloud.google.com/gemini/enterprise/docs/quotas-and-pay-as-you-go-usage
   Tarifs: https://cloud.google.com/pricing/list
   Notes de version: https://docs.cloud.google.com/gemini/enterprise/docs/release-notes
 ---

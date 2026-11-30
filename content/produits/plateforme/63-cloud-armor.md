@@ -25,7 +25,7 @@ docs:
   Documentation: https://docs.cloud.google.com/armor/docs
   Vue d'ensemble: https://docs.cloud.google.com/armor/docs/cloud-armor-overview
   Règles de sécurité: https://docs.cloud.google.com/armor/docs/security-policy-overview
-  Langage des règles: https://docs.cloud.google.com/armor/docs/rules-language-reference
+  Langage des règles: https://docs.cloud.google.com/armor/docs/create-security-policy-rules
   Règles WAF préconfigurées: https://docs.cloud.google.com/armor/docs/waf-rules
   Règles gérées: https://docs.cloud.google.com/armor/docs/managed-rules-overview
   Adaptive Protection: https://docs.cloud.google.com/armor/docs/adaptive-protection-overview

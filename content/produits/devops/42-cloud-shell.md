@@ -30,7 +30,7 @@ captures:
     legende: "Le terminal Cloud Shell ouvert dans le bas d'une page de documentation, avec la commande d'exemple déjà recopiée"
 docs:
   Documentation: https://docs.cloud.google.com/shell/docs
-  Démarrage rapide: https://docs.cloud.google.com/shell/docs/quickstart
+  Démarrage rapide: https://docs.cloud.google.com/shell/docs
   Fonctionnement: https://docs.cloud.google.com/shell/docs/how-cloud-shell-works
   Lancer Cloud Shell: https://docs.cloud.google.com/shell/docs/launching-cloud-shell
   Éditeur Cloud Shell: https://docs.cloud.google.com/shell/docs/editor-overview

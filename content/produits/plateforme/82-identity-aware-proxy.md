@@ -21,7 +21,6 @@ schema:
     - {from: users, to: iap, from_offset: 12, text: "Pour une session d'administration, gcloud ouvre un tunnel vers IAP plutôt qu'une connexion directe."}
     - {from: iap, to: vm, from_offset: 14, text: "Le transfert TCP relaie alors le flux vers le port 22 d'une VM dépourvue d'adresse IP externe, sans ouvrir ce port sur internet."}
 docs:
-  Page produit: https://cloud.google.com/security/products/iap
   Documentation: https://docs.cloud.google.com/iap/docs
   Concepts: https://docs.cloud.google.com/iap/docs/concepts-overview
   Gérer les accès: https://docs.cloud.google.com/iap/docs/managing-access

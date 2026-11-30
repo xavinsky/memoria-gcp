@@ -31,12 +31,12 @@ docs:
   Page produit: https://cloud.google.com/backup-disaster-recovery
   Documentation: https://docs.cloud.google.com/backup-disaster-recovery/docs
   Vue d'ensemble: https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-dr
-  Plans de sauvegarde: https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-plan
+  Plans de sauvegarde: https://docs.cloud.google.com/backup-disaster-recovery/docs/cloud-console/backup-plan
   Coffres de sauvegarde: https://docs.cloud.google.com/backup-disaster-recovery/docs/concepts/backup-vault
   Matrice de compatibilité: https://docs.cloud.google.com/backup-disaster-recovery/docs/supportmatrix-backupdr
   Créer un coffre: https://docs.cloud.google.com/backup-disaster-recovery/docs/cloud-console/backup-vault-create
   Protéger des instances Compute Engine: https://docs.cloud.google.com/backup-disaster-recovery/docs/quickstarts/gce-instances-backup-vault
-  Suivi des jobs: https://docs.cloud.google.com/backup-disaster-recovery/docs/monitor-reports/monitor-jobs
+  Suivi des jobs: https://docs.cloud.google.com/backup-disaster-recovery/management-console/monitor-reports/monitor-jobs
   Contrôle d'accès: https://docs.cloud.google.com/backup-disaster-recovery/docs/access-control
   API REST: https://docs.cloud.google.com/backup-disaster-recovery/docs/reference/rest
   Commandes gcloud: https://docs.cloud.google.com/sdk/gcloud/reference/backup-dr

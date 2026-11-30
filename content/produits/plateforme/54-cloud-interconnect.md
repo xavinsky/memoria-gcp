@@ -35,7 +35,7 @@ docs:
   API REST: https://docs.cloud.google.com/compute/docs/reference/rest/v1/interconnects
   Commandes gcloud: https://docs.cloud.google.com/sdk/gcloud/reference/compute/interconnects
   Quotas et limites: https://docs.cloud.google.com/network-connectivity/docs/interconnect/quotas
-  Tarifs: https://cloud.google.com/network-connectivity/docs/interconnect/pricing
+  Tarifs: https://cloud.google.com/network-connectivity/interconnect/pricing
   Notes de version: https://docs.cloud.google.com/network-connectivity/docs/interconnect/release-notes
 ---
 

@@ -25,7 +25,7 @@ docs:
   Page produit: https://cloud.google.com/security/products/assured-workloads
   Documentation: https://docs.cloud.google.com/assured-workloads/docs
   Vue d'ensemble: https://docs.cloud.google.com/assured-workloads/docs/overview
-  Packages de contrôles: https://docs.cloud.google.com/assured-workloads/docs/control-packages
+  Packages de contrôles: https://docs.cloud.google.com/assured-workloads/docs/data-boundaries
   Produits compatibles: https://docs.cloud.google.com/assured-workloads/docs/supported-products
   Référence des contrôles: https://docs.cloud.google.com/assured-workloads/docs/cloud-control-reference
   Résidence des données: https://docs.cloud.google.com/assured-workloads/docs/data-residency

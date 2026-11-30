@@ -31,7 +31,7 @@ captures:
 docs:
   Documentation: https://docs.cloud.google.com/trace/docs
   Vue d'ensemble: https://docs.cloud.google.com/trace/docs/overview
-  Instrumentation OpenTelemetry: https://docs.cloud.google.com/stackdriver/docs/instrumentation/overview
+  Instrumentation OpenTelemetry: https://docs.cloud.google.com/stackdriver/docs/opentelemetry/application-developers
   Mise en place en Python: https://docs.cloud.google.com/trace/docs/setup/python-ot
   Collecteur OpenTelemetry sur GKE: https://docs.cloud.google.com/stackdriver/docs/instrumentation/opentelemetry-collector-gke
   Trouver et filtrer les traces: https://docs.cloud.google.com/trace/docs/finding-traces
