@@ -45,7 +45,7 @@ et décrit chaque service sans le comparer aux autres.
 
 - **Appeler Gemini depuis une application** : [Choisir un modèle génératif](#choisir-un-modele),
   [Appeler Gemini depuis du code](#appeler-gemini), [Authentifier un appel](#authentifier-un-appel),
-  [Évaluer et sécuriser](#evaluer-et-securiser).
+  [Évaluer et sécuriser](#evaluer-et-securiser), [Conformité d'une application générative](#conformite-ia).
 - **Répondre à partir de ses propres documents** : [RAG](#rag), [Agent Search](#agent-search),
   [Document AI](#document-ai).
 - **Construire un agent** : [Construire un agent avec ADK](#construire-un-agent),
