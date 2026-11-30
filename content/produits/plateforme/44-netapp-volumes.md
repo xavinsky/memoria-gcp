@@ -51,7 +51,7 @@ Service de stockage de fichiers géré, bâti sur la technologie ONTAP de NetApp
   - **Standard** — 16 Kio/s par Gio de volume, jusqu'à 1,6 Gio/s : partages de fichiers courants, fichiers partagés SAP, banques VMware Engine.
   - **Premium** — 64 Kio/s par Gio, jusqu'à 4,5 Gio/s (30 Gio/s en volume de grande capacité) : bases auto-gérées, NFS d'entreprise, postes virtuels.
   - **Extreme** — 128 Kio/s par Gio, mêmes plafonds que Premium : charges les plus exigeantes en débit. Un volume passe de Premium à Extreme et inversement sans recopie.
-  - **Flex File** — usage général ; plus aucun nouveau pool ne pourra être créé à compter du 15 septembre 2026, les pools existants restant pris en charge, avec une migration prévue vers Flex Unified.
+  - **Flex File** — usage général ; aucun nouveau pool ne peut être créé depuis le 15 septembre 2026 ; les pools existants restent pris en charge, avec une migration vers Flex Unified.
 - **Protocoles.** NFSv3, NFSv4.1 et NFSv4.2, SMB 2.1, 3.0 et 3.1.1, iSCSI et NVMe/TCP ; le mode ONTAP ajoute le multiprotocole S3. Un même volume peut servir simultanément des clients UNIX et Windows.
 - **Active Directory.** C'est le seul annuaire pris en charge, et il est obligatoire pour SMB. La stratégie AD est attachée au pool — un pool, une stratégie — avec un test de connectivité intégré.
 - **Instantanés et clones.** Instantanés automatiques ou manuels, restauration d'un fichier isolé ou retour complet du volume, création d'un nouveau volume à partir d'un instantané, clonage rapide pour les environnements de test.
