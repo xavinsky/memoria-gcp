@@ -4,6 +4,9 @@ title: Régler un modèle Gemini
 
 Le réglage (*tuning*) modifie le comportement d'un modèle Gemini à partir de ses propres exemples. C'est le dernier échelon de l'adaptation, après le prompting et le RAG (voir [Choisir un modèle génératif](#choisir-un-modele)) : on n'y monte que lorsqu'une évaluation montre que les échelons précédents ne suffisent pas. Le réglage de Gemini n'existe que dans [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) ; la Gemini Developer API et AI Studio n'en proposent pas.
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — les méthodes mesurées sur un modèle ouvert : [AmeliorIA ▸ Fine-tuning supervisé](https://tekio.org/amelioria/fine-tuning-supervise.html), [AmeliorIA ▸ Optimisation des préférences](https://tekio.org/amelioria/optimisation-preferences.html)
+
 ## Quand régler
 
 - **Oui** : un format, un ton ou une classification que le prompt ne tient pas de façon régulière ; des erreurs récurrentes qui résistent aux consignes ; un comportement difficile à décrire mais facile à montrer ; de longs exemples *few-shot* répétés à chaque appel, que le réglage permet de retirer du prompt.

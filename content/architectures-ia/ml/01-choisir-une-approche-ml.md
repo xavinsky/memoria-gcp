@@ -6,6 +6,9 @@ Une approche de *machine learning* se choisit d'abord sur la **nature de la tâc
 
 ![Arbre de décision : de la tâche à l'approche ML](../../svg/choix-approche-ml.svg)
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Bias/Variance tradeoff & Learning Curves](https://tekio.org/memoria/#ml-bias-variance), [MemorIA ▸ Data Leakage](https://tekio.org/memoria/#ml-data-leakage-concept)
+
 ## Matrice de choix
 
 | Approche | Données d'entraînement | Compétences | Service | Coût | Contrôle |

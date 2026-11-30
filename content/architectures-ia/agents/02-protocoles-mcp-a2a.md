@@ -6,6 +6,9 @@ Deux protocoles ouverts, deux relations. **MCP** (*Model Context Protocol*) reli
 
 ![Un agent ADK entre serveurs MCP et agents A2A](../../svg/mcp-a2a.svg)
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — le concept : [MemorIA ▸ MCP (Model Context Protocol)](https://tekio.org/memoria/#aieng-mcp)
+
 ## MCP ou A2A
 
 | Critère | MCP | A2A |

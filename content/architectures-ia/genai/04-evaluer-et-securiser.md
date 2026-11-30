@@ -4,6 +4,9 @@ title: Évaluer et sécuriser une application générative
 
 Une application générative ne se teste pas comme du code déterministe : la même question produit des réponses différentes, et un changement de modèle ou de prompt peut tout décaler. Deux disciplines s'en chargent. L'**évaluation** mesure la qualité sur un jeu de cas représentatif, avant chaque changement puis en production. La **sécurisation** empile des contrôles indépendants autour du modèle : filtres, Model Armor, ancrage vérifié, gouvernance des données. Les deux s'appuient sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Prompt Injection](https://tekio.org/memoria/#aisec-prompt-injection), [MemorIA ▸ LLM Guardrails](https://tekio.org/memoria/#aisec-llm-guardrails) · en local avec des outils libres : [ExemplIA ▸ Garde](https://tekio.org/exemplia/garde.html), [ExemplIA ▸ LLMOps](https://tekio.org/exemplia/llmops.html)
+
 ## Le service d'évaluation
 
 Le *Gen AI evaluation service* note les réponses d'un ou plusieurs modèles sur un jeu de prompts, avec quatre familles de métriques :

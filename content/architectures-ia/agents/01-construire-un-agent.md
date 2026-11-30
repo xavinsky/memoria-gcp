@@ -8,6 +8,9 @@ Un agent, c'est un **modèle**, des **instructions**, des **outils** et une **bo
 
 Le *Runner* pilote la boucle : il transmet le message à l'agent, fait appeler le modèle, exécute les outils demandés et enregistre chaque étape comme un **événement** de la session. L'agent peut aussi déléguer : à un sous-agent du même processus, à un *workflow* aux étapes fixes, ou à un agent distant par le protocole A2A (voir [MCP et A2A](#protocoles-mcp-a2a)).
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Agents LLM](https://tekio.org/memoria/#aieng-agents), [MemorIA ▸ Tool Calling (Function Calling)](https://tekio.org/memoria/#aieng-tool-calling) · en local : [ExemplIA ▸ Service client](https://tekio.org/exemplia/service-client.html), [ExemplIA ▸ Workflow d'agents](https://tekio.org/exemplia/workflow-agents.html) · le gain mesuré : [AmeliorIA ▸ Outils et agents](https://tekio.org/amelioria/outils-agents.html)
+
 ## Les briques d'ADK
 
 | Brique | En Python | Ce qu'elle apporte |

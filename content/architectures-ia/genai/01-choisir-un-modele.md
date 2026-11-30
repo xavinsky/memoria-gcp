@@ -4,6 +4,9 @@ title: Choisir un modèle génératif
 
 Le choix se fait en deux temps. D'abord **quel modèle** : un Gemini géré par Google, un modèle partenaire ou ouvert appelé en *modèle en tant que service* (MaaS), ou un modèle ouvert déployé sur ses propres machines. Ensuite **comment l'adapter** : on épuise le prompting, puis on apporte des connaissances par le RAG, et on ne règle les poids qu'en dernier recours. Tout se trouve dans [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) (ex-Vertex AI) et son catalogue [Model Garden](#model-garden).
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — faut-il adapter le modèle : [AmeliorIA ▸ Choisir une méthode](https://tekio.org/amelioria/choisir-une-methode.html) · le concept : [MemorIA ▸ Adapter un LLM](https://tekio.org/memoria/#aieng-llm-adapt)
+
 ## La famille Gemini
 
 État du catalogue en septembre 2026 (pages *Google models* et *Model versions and lifecycle* de la documentation). Tous ces modèles acceptent en entrée du texte, des images, de l'audio, de la vidéo et des PDF, produisent du texte, et ont une fenêtre de contexte de 1 048 576 jetons pour 65 536 jetons de sortie.

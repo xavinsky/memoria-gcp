@@ -8,6 +8,9 @@ Un modèle en production se dégrade sans que son code change : les données qu'
 
 Toutes les briques appartiennent à [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform), sous des noms de la forme « Agent Platform Pipelines » (ex-Vertex AI Pipelines), « Experiments », « Feature Store ». Le SDK reste `google-cloud-aiplatform` (`from google.cloud import aiplatform`) ; les pipelines s'écrivent avec le SDK Kubeflow Pipelines, `kfp`. L'entraînement et le service sont détaillés dans [Entraîner et servir un modèle](#entrainer-et-servir).
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Data Drift vs Concept Drift](https://tekio.org/memoria/#infra-drift), [MemorIA ▸ Tracking d'expériences](https://tekio.org/memoria/#mlops-experiment-tracking) · registre et alias en pratique : [ExemplIA ▸ Tri de tickets](https://tekio.org/exemplia/tri-tickets.html)
+
 ## Niveaux de maturité
 
 Le guide d'architecture de Google distingue trois niveaux ([MLOps : livraison continue et pipelines d'automatisation](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)).

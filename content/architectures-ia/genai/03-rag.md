@@ -8,6 +8,9 @@ Le RAG (*retrieval-augmented generation*) donne au modèle, à chaque question, 
 
 La chaîne a deux temps. L'**indexation** extrait le texte des sources, le découpe en fragments (*chunks*), calcule un *embedding* par fragment et range le tout dans un index avec ses métadonnées (source, date, droits). L'**interrogation** vectorise la question, ramène une cinquantaine de fragments proches, les **reclasse** (*rerank*) pour n'en garder que quelques-uns, puis appelle Gemini avec la question et ces fragments, en exigeant des citations.
 
+> [!TIP]
+> **Ailleurs sur tekio.org** — le concept : [MemorIA ▸ Pipeline RAG](https://tekio.org/memoria/#aieng-rag-pipeline) · la même chaîne en local : [ExemplIA ▸ RAG](https://tekio.org/exemplia/rag.html) · le gain mesuré : [AmeliorIA ▸ RAG](https://tekio.org/amelioria/rag.html)
+
 ## Du clé en main au sur mesure
 
 Google Cloud propose la chaîne à plusieurs niveaux d'intégration. Plus on descend, plus on règle soi-même le découpage, le modèle d'embeddings et le classement, et plus on exploite.
