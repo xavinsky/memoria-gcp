@@ -36,6 +36,9 @@ Dataprep [!DECONSEILLE] (*Dataprep by Trifacta*) est un service de préparation 
 
 Pour un nouveau projet, la préparation visuelle se fait dans BigQuery Studio avec la **préparation de données BigQuery** (suggestions de Gemini, planification par Dataform), ou dans Cloud Data Fusion (Wrangler) quand les données ne sont pas encore dans BigQuery.
 
+- **Cas où Dataprep reste défendable** : une entreprise déjà standardisée sur Alteryx, ou une préparation visuelle lourde de fichiers plats très hétérogènes avant ingestion.
+- **Coût** : l'exécution des recettes sur Dataflow peut coûter cher sur de gros volumes. La préparation de données BigQuery est facturée en ressources BigQuery et relève de la tarification Gemini in BigQuery (consulté en novembre 2026).
+
 > [!WARNING]
 > Un pipeline Dataprep existant dépend d'un contrat et d'un support Alteryx, non de Google. Le reprendre en Dataform (SQL) ou en préparation de données BigQuery supprime cette dépendance.
 
