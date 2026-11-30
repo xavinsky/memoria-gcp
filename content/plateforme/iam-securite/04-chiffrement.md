@@ -90,7 +90,7 @@ bucket = gcp.storage.Bucket("brut",
 | **Confidential GKE Nodes** | Nœuds GKE en Confidential VM, sur tout le cluster ou par pool | Mêmes technologies, selon le type de machine | Conteneurs sur données sensibles, Standard ou Autopilot |
 | **Confidential Space** | Charge conteneurisée sur image durcie, qui ne reçoit ses secrets qu'après attestation | Confidential VM, Google Cloud Attestation ou Intel Trust Authority | Calcul à plusieurs parties sur des données qu'aucune ne doit voir, opérateur compris |
 
-Dataflow, Managed Service for Apache Spark et Vertex AI Workbench acceptent aussi des workers en Confidential VM. Le surcoût est un forfait par vCPU et par Go de mémoire en plus du prix de la VM ; seules les machines AMD SEV en N2D et C3D gardent la migration à chaud.
+Dataflow, Managed Service for Apache Spark et Agent Platform Workbench acceptent aussi des workers en Confidential VM. Le surcoût est un forfait par vCPU et par Go de mémoire en plus du prix de la VM ; seules les machines AMD SEV en N2D et C3D gardent la migration à chaud.
 
 ## Pièges
 
