@@ -13,7 +13,7 @@ Le choix se fait en deux temps. D'abord **quel modèle** : un Gemini géré par 
 | [!DECONSEILLE] Gemini 3.8 Flash | `gemini-3.8-flash` | GA, disponibilité courte : pas de date de retrait garantie, préavis d'au moins 45 jours | `global`, `us`, `eu` | Non | Le plus capable des Flash (agents au long cours, code, raisonnement multi-étapes) : à tester face à 3.5 Flash, mais pas une base durable |
 | [!DECONSEILLE] Gemini 3.7 Flash, 3.6 Flash | `gemini-3.7-flash`, `gemini-3.6-flash` | GA, disponibilité courte, remplacement désigné : 3.8 Flash | `global`, `us`, `eu` | Non | Versions précédentes de la même lignée, à disponibilité courte : pas une base durable ; 3.5 Flash pour la production |
 | Gemini 3.5 Flash | `gemini-3.5-flash` | GA, retrait au plus tôt le 19 mai 2027 | `global`, `us`, `eu`, quelques régions (`europe-west2`, `europe-west3`, Asie) | Supervisé ; par renforcement [!PREVERSION] | **Modèle par défaut** : production à horizon garanti, réglable |
-| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` | Non | Gros volumes, faible latence, coût minimal |
+| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` | Supervisé | Gros volumes, faible latence, coût minimal |
 | Gemini 3.1 Flash-Lite | `gemini-3.1-flash-lite` | GA, retrait au plus tôt le 7 mai 2027 | `global`, `us`, `eu` | Supervisé ; par renforcement [!PREVERSION] | Gros volumes quand il faut régler le modèle |
 | [!PREVERSION] Gemini 3.1 Pro | `gemini-3.1-pro-preview` | Pré-GA, sans date de retrait | `global` | Non | Raisonnement le plus poussé, gros dépôts de code |
 | [!DECONSEILLE] Gemini 2.5 Pro, Flash, Flash-Lite | `gemini-2.5-pro`… | **Retirés depuis le 20 octobre 2026** | — | — | Existant à migrer : 3.8 Flash, 3.5 Flash ou 3.5 Flash-Lite |
@@ -63,7 +63,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 | **Contrôles de sécurité** | CMEK, VPC Service Controls, résidence et Access Transparency sur les modèles GA ; **aucun sur les modèles en *preview*** |
 | **Taille du contexte** | 1 M de jetons pour toute la famille Gemini ; au-delà d'un corpus qui tient dans le prompt, le RAG coûte moins cher qu'un contexte rempli à chaque appel |
 | **Durée de vie** | Date de retrait publiée (3.5 Flash, Flash-Lite) contre disponibilité courte (3.6 à 3.8 Flash) |
-| **Réglage** | 3.5 Flash et 3.1 Flash-Lite pour le supervisé et le renforcement ; pas de réglage sur 3.8 Flash ni sur 3.1 Pro |
+| **Réglage** | Supervisé : 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite ; renforcement : 3.5 Flash et 3.1 Flash-Lite ; pas de réglage sur 3.8 Flash ni sur 3.1 Pro |
 
 > [!TIP]
 > Comparer deux modèles sur ses propres données avant de choisir : le service d'évaluation note les réponses de plusieurs modèles, Gemini ou partenaires, sur le même jeu de prompts. Un classement public ne dit rien du cas d'usage.
