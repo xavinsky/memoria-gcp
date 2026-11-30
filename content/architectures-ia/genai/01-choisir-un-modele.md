@@ -39,8 +39,9 @@ Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » 
 
 - **Image** : `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image` et `gemini-3-pro-image` génèrent et retouchent des images par la même API `generateContent`.
 - **Embeddings** : `gemini-embedding-2` (GA) projette texte, images, audio, vidéo et documents dans un même espace vectoriel, en 3 072 dimensions réductibles par `output_dimensionality`, pour 8 192 jetons d'entrée ; `gemini-embedding-001` reste le modèle texte seul. C'est la brique de la recherche sémantique du [RAG](#rag).
-- **Temps réel** : la Live API ouvre une session WebSocket bidirectionnelle audio et vidéo ; `gemini-3.8-live` est GA (`us`, `eu`, `us-central1`) ; `gemini-live-2.5-flash-native-audio` [!DECONSEILLE] est retiré le 13 décembre 2026, à remplacer par 3.8 Live. Gemini 3.5 Transcribe [!PREVERSION] ne fait que la transcription, en flux ou sur fichier.
-- **Vidéo et musique** : Veo 3.1 (`veo-3.1-generate-001`, variante `fast`), Gemini Omni Flash [!PREVERSION], Lyria.
+- **Temps réel** : la Live API ouvre une session WebSocket bidirectionnelle audio et vidéo ; `gemini-3.8-live` est GA (`us`, `eu`, `us-central1`) ; `gemini-live-2.5-flash-native-audio` [!DECONSEILLE] est retiré le 13 décembre 2026, à remplacer par 3.8 Live. `gemini-3.5-transcribe` ne fait que la transcription de fichiers ; sa variante en flux, `gemini-3.5-transcribe-live-preview` [!PREVERSION], est en préversion.
+- **Synthèse vocale** : `Gemini 3.8 Flash TTS` et `Flash-Lite TTS` s'appellent par la plateforme, pas par l'API [Text-to-Speech](#text-to-speech).
+- **Vidéo et musique** : Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`, GA, retrait au plus tôt le 5 novembre 2027) génère et retouche des vidéos jusqu'à 15 secondes ; Veo 3.1 (`veo-3.1-generate-001`, variante `fast`, retrait au plus tôt le 4 mai 2027, remplacement désigné : Omni) reste servi ; Lyria 3 [!PREVERSION] et Lyria 2 pour la musique.
 
 ## Modèles partenaires et ouverts
 
