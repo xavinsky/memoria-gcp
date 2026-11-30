@@ -33,6 +33,7 @@ Google recommande les Cloud Client Libraries partout où elles existent ([Client
 | Resource Manager | `google-cloud-resource-manager` | `from google.cloud import resourcemanager_v3` | Projets, dossiers, tags |
 | API ML | `google-cloud-speech`, `-vision`, `-translate`... | `speech_v2`, `vision`, `translate_v3` | Voir [Speech-to-Text et Text-to-Speech](#speech-to-text-tts) |
 | Gemini | `google-genai` | `from google import genai` | SDK distinct ; voir [SDK google-genai](#sdk-google-genai) |
+| Agent Platform (évaluation, prompts, réglage de modèles ouverts) | `google-cloud-aiplatform` | `import vertexai` | `vertexai.Client` ; voir [SDK Agent Platform](#sdk-agent-platform) |
 
 **Installer et figer.** Un fichier `requirements.txt` borne chaque paquet sur sa version majeure (`google-cloud-secret-manager>=2.30,<3`) et un fichier de verrouillage (`pip-compile`, `uv lock`) fixe les versions exactes, `protobuf` et `grpcio` compris : ce sont eux qui entrent en conflit quand plusieurs bibliothèques se côtoient. Il n'existe pas de nomenclature commune (BOM) côté Python.
 
