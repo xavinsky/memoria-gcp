@@ -8,7 +8,7 @@ schema:
     - {label: Région principale, x: 16, y: 16, w: 510, h: 268}
     - {label: Région secondaire, x: 540, y: 16, w: 206, h: 268}
   nodes:
-    vertex: {label: Vertex AI, sub: embeddings, icon: produits/vertex-ai, x: 40, y: 36, w: 130}
+    vertex: {label: Agent Platform, sub: embeddings, icon: produits/vertex-ai, x: 30, y: 36, w: 164}
     app: {label: GKE, sub: application, icon: produits/gke, x: 40, y: 130, w: 130}
     alloy: {label: AlloyDB, sub: instance principale, icon: produits/alloydb, focus: true, x: 210, y: 122, w: 190, h: 70}
     pool: {label: Pool de lecture, sub: nœuds équilibrés, icon: produits/alloydb, x: 210, y: 226, w: 190, h: 50}
