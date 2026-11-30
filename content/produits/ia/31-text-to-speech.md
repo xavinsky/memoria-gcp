@@ -2,6 +2,7 @@
 title: Text-to-Speech
 subgroup: APIs ML
 icon: categories/ai-machine-learning
+verifie: 2026-12-01
 schema:
   size: [760, 300]
   zones:
@@ -39,11 +40,11 @@ docs:
 
 API de **synthèse vocale** : on envoie du texte et le choix d'une voix, le service renvoie un fichier audio. Aucun modèle à héberger, appel en REST ou par bibliothèque cliente.
 
-- **Familles de voix.** *Chirp 3: HD* pour le conversationnel, avec contrôles audio avancés et diffusion du texte en flux ; *Studio* pour la narration ; *Neural2*, *WaveNet* et *Standard*, plus anciennes et moins chères. Les modèles *Gemini-TTS* s'appellent par la même API et se pilotent par une consigne en langage naturel plutôt que par des balises.
-- **Entrée** : texte brut ou **SSML** (pauses, prononciation, emphase, épellation). Chirp 3 et Gemini-TTS ne prennent que du texte ; le contrôle du style, de l'accent et du débit passe par une consigne, dans la limite de 8 192 jetons en entrée, avec la possibilité de faire dialoguer plusieurs voix.
+- **Familles de voix.** *Chirp 3: HD* pour le conversationnel, avec contrôles audio avancés et diffusion du texte en flux ; *Studio* pour la narration ; *Neural2*, *WaveNet* et *Standard*, plus anciennes et moins chères. Les modèles *Gemini-TTS* se pilotent par une consigne en langage naturel plutôt que par des balises ; les générations 2.5 et 3.1 [!PREVERSION] s'appellent par cette API, les modèles Gemini 3.8 TTS seulement par Agent Platform.
+- **Entrée** : texte brut ou **SSML** (pauses, prononciation, emphase, épellation). Chirp 3: HD accepte un sous-ensemble de SSML en appel synchrone, pas en flux. Gemini-TTS ne se pilote pas en SSML : style, accent et débit passent par la consigne, dans la limite de 8 192 jetons en entrée, avec la possibilité de faire dialoguer plusieurs voix.
 - **Trois modes.** *Synchrone* (`text:synthesize`), limité à **5 000 octets** par requête, réponse audio en base64. *Textes longs* (`synthesizeLongAudio`), jusqu'à **1 Mo** de texte : opération longue dont la sortie est écrite directement dans un bucket Cloud Storage. *Flux bidirectionnel*, pour vocaliser au fil de l'eau la sortie d'un modèle de langue.
 - **Sorties** : LINEAR16, MP3, OGG Opus, MULAW et ALAW, avec choix du taux d'échantillonnage, de la vitesse, de la hauteur et du gain.
-- **Voix personnalisées** : clonage instantané à partir d'un court enregistrement de référence, et voix sur mesure entraînées sur un corpus dédié.
+- **Voix personnalisées** : la réplication de voix de Gemini 3.8 TTS [!PREVERSION]. Le clonage instantané de Chirp 3 (*Instant Custom Voice*) n'accepte plus de nouvelles demandes d'accès.
 - **Facturation au caractère envoyé**, espaces et balises SSML compris, par palier mensuel gratuit puis par million de caractères : 30 $ pour Chirp 3: HD, 16 $ pour Neural2, 4 $ pour Standard et WaveNet. Les modèles Gemini-TTS sont facturés en jetons d'entrée et de sortie.
 
 > [!WARNING]
@@ -63,5 +64,6 @@ API de **synthèse vocale** : on envoie du texte et le choix d'une voix, le serv
 - **Piper** (licence GPL v3) : synthèse neuronale rapide sur processeur, nombreuses voix ; le choix courant pour l'embarqué et l'auto-hébergement.
 - [!SOMMEIL] **Coqui TTS** (MPL 2.0) : boîte à outils complète, entraînement et clonage de voix ; vérifier la licence de chaque modèle préentraîné, certaines sont restreintes.
 - **eSpeak NG** (GPL) : synthèse par formants, minuscule et très rapide, sans réalisme.
-- **Kokoro** (Apache 2.0) : modèle récent à la qualité proche des voix commerciales.
-- **Festival** et **MaryTTS** : moteurs historiques, encore utilisés pour leur contrôle phonétique fin.
+- [!SOMMEIL] **Kokoro** (Apache 2.0) : modèle compact à la qualité proche des voix commerciales.
+- **Festival** : moteur historique, encore utilisé pour son contrôle phonétique fin.
+- [!SOMMEIL] **MaryTTS** : moteur historique en Java, au contrôle phonétique fin.
