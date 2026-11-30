@@ -1208,7 +1208,7 @@ Réentraînement automatique d'un modèle par un pipeline, déclenché par une p
 
 ## Dérive (drift)
 
-Évolution dans le temps de la distribution des entrées ou des sorties d'un modèle en production. Voir [MLOps : pipelines, suivi, surveillance](#mlops).
+Évolution dans le temps de la distribution des entrées ou des sorties d'un modèle en production (*data drift*), ou de la relation entre les entrées et la cible à prédire (*concept drift*). Voir [MLOps : pipelines, suivi, surveillance](#mlops).
 
 ## Feature store
 
@@ -1826,9 +1826,9 @@ Liste des API Google que les réseaux VPC d'un périmètre ont le droit d'appele
 
 Plage d'adresses 199.36.153.4/30, non annoncée sur internet, qui ne sert que les API compatibles avec VPC Service Controls ; on y dirige le DNS des API Google pour empêcher l'accès aux services non couverts. Voir [Périmètres : VPC Service Controls](#perimetres-vpc-sc).
 
-## Tokenisation
+## Tokenisation (données sensibles)
 
-Remplacement d'une valeur sensible par un jeton chiffré. Avec le chiffrement déterministe de Sensitive Data Protection (AES-SIV), la même valeur donne toujours le même jeton, ce qui garde les jointures possibles, et le détenteur de la clé Cloud KMS peut revenir à la valeur. Voir [Données sensibles et gouvernance](#donnees-sensibles-et-gouvernance).
+Remplacement d'une valeur sensible par un jeton chiffré. Avec le chiffrement déterministe de Sensitive Data Protection (AES-SIV), la même valeur donne toujours le même jeton, ce qui garde les jointures possibles, et le détenteur de la clé Cloud KMS peut revenir à la valeur. Le même mot désigne aussi le découpage d'un texte en jetons pour un modèle de langage : voir « Jeton (token) ». Voir [Données sensibles et gouvernance](#donnees-sensibles-et-gouvernance).
 
 ## Chiffrement préservant le format (FPE)
 
@@ -2440,7 +2440,7 @@ Nouveau réglage qui part d'un modèle déjà réglé ou de l'un de ses points d
 
 ## Distillation
 
-Réglage d'un petit modèle, dit élève, sur les réponses produites par un grand modèle, dit enseignant, pour lui transmettre une capacité à moindre coût d'inférence. Voir [Régler un modèle Gemini](#regler-gemini).
+Entraînement d'un petit modèle, dit élève, à imiter un grand modèle, dit enseignant, à partir de ses réponses ou de ses distributions de probabilités, pour transmettre une capacité à moindre coût d'inférence. Voir [Régler un modèle Gemini](#regler-gemini).
 
 ## Nœud-heure (node hour)
 
