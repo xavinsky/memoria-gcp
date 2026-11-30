@@ -102,7 +102,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 ## Coût
 
 - **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.5 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
-- **Inférence** : à partir de Gemini 3, le jeton d'un endpoint réglé coûte **1,5 fois** celui du modèle de base. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
+- **Inférence** : sur 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite, le jeton d'un endpoint réglé hors `global` coûte **1,5 fois** celui du modèle de base (même prix que la base sur `global`). Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
 - **Autour** : stockage du jeu dans Cloud Storage, appels du juge et de Cloud Run en renforcement, évaluations. Le réglage supervisé est exclu des SLA.
 
 ## Régions et résidence des données
