@@ -16,8 +16,8 @@ Le réglage (*tuning*) modifie le comportement d'un modèle Gemini à partir de 
 
 | Méthode | Modèles Gemini réglables | Statut | Données |
 |---|---|---|---|
-| **Supervisé** (*supervised fine-tuning*) | `gemini-3.5-flash` (retrait au plus tôt le 19 mai 2027), `gemini-3.1-flash-lite` (au plus tôt le 7 mai 2027) ; `gemini-2.5-pro`, `-flash`, `-flash-lite` (retrait le 20 octobre 2026) | GA | Paires entrée → sortie : texte, image, audio, vidéo, documents, appels de fonctions |
-| [!DECONSEILLE] **Par préférence** (*preference tuning*) | `gemini-2.5-flash`, `gemini-2.5-flash-lite` seulement | GA, modèles retirés le 20 octobre 2026 : pas de nouveau projet, passer au supervisé ou au renforcement sur 3.5 Flash | Un prompt, une réponse préférée, une réponse rejetée ; texte seul |
+| **Supervisé** (*supervised fine-tuning*) | `gemini-3.5-flash` (retrait au plus tôt le 19 mai 2027), `gemini-3.1-flash-lite` (au plus tôt le 7 mai 2027)  | GA | Paires entrée → sortie : texte, image, audio, vidéo, documents, appels de fonctions |
+| [!DECONSEILLE] **Par préférence** (*preference tuning*) | Aucun en service (`gemini-2.5-flash` et `-flash-lite` seulement, retirés le 20 octobre 2026) | Pas de modèle utilisable : passer au supervisé ou au renforcement sur 3.5 Flash, ou à un modèle ouvert | Un prompt, une réponse préférée, une réponse rejetée ; texte seul |
 | [!PREVERSION] **Par renforcement** (*reinforcement learning fine-tuning*) | `gemini-3.5-flash`, `gemini-3.1-flash-lite` | API `v1beta1` | Des prompts et une fonction de récompense ; texte, image, audio, vidéo (3.5 Flash) |
 | **Continu** (*continuous tuning*) | Tous les modèles du réglage supervisé | GA | Nouvel entraînement à partir d'un modèle réglé ou d'un point de contrôle : supervisé → supervisé, supervisé → renforcement, renforcement → renforcement |
 
@@ -86,7 +86,7 @@ reponse = inference.models.generate_content(
 | Hyperparamètre | Paramètre du SDK | Effet |
 |---|---|---|
 | *Epochs* | `epoch_count` | Passages complets sur le jeu ; la valeur par défaut s'ajuste à sa taille |
-| Taille de l'adaptateur | `adapter_size` | Nombre de paramètres entraînés : 1, 2, 4, 8 ou 16 (8 au plus sur 2.5 Pro). Plus grand, il apprend des tâches plus complexes mais demande plus de données et de temps |
+| Taille de l'adaptateur | `adapter_size` | Nombre de paramètres entraînés : 1, 2, 4, 8 ou 16. Plus grand, il apprend des tâches plus complexes mais demande plus de données et de temps |
 | Multiplicateur du taux d'apprentissage | `learning_rate_multiplier` | 1 par défaut ; plus haut pour converger plus vite, plus bas contre le surapprentissage (de 0,25 à 4 en renforcement) |
 | Points de contrôle | `export_last_checkpoint_only` | Faux par défaut : un point de contrôle par *epoch* jusqu'à 10 *epochs*, une dizaine répartis au-delà, chacun déployé sur son propre endpoint pendant le réglage |
 
@@ -103,7 +103,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 ## Coût
 
 - **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.5 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
-- **Inférence** : à partir de Gemini 3, le jeton d'un endpoint réglé coûte **1,5 fois** celui du modèle de base ; sur Gemini 2.5, le même prix. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
+- **Inférence** : à partir de Gemini 3, le jeton d'un endpoint réglé coûte **1,5 fois** celui du modèle de base. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
 - **Autour** : stockage du jeu dans Cloud Storage, appels du juge et de Cloud Run en renforcement, évaluations. Le réglage supervisé est exclu des SLA.
 
 ## Régions et résidence des données
@@ -131,11 +131,11 @@ Le modèle ouvert réglé se sert sur un endpoint facturé à l'heure tant qu'il
 
 - **Régler pour apprendre des faits.** Le modèle réglé récite mal et vieillit à chaque mise à jour des données ; les connaissances passent par le RAG, le réglage par le comportement.
 - **Sortie structurée sur un modèle réglé.** La documentation signale une baisse de qualité avec `response_schema` : le réglage se fait sans génération contrôlée. Apprendre le format JSON par les exemples et appeler le modèle réglé sans schéma.
-- **Réflexion laissée par défaut.** Le réglage apprend la réponse sans le raisonnement : appeler le modèle réglé avec `thinking_level="MINIMAL"` (Gemini 3) ou un budget de 0 (2.5), ce qui améliore la qualité et réduit le coût.
+- **Réflexion laissée par défaut.** Le réglage apprend la réponse sans le raisonnement : appeler le modèle réglé avec `thinking_level="MINIMAL"` (Gemini 3), ce qui améliore la qualité et réduit le coût.
 - **Mauvais endpoint.** L'ID `gemini-3.5-flash` appelle le modèle de base, sans erreur. Un client sur `global` ou sur `us-central1` n'atteint pas un endpoint servi en `us` ou `eu`.
 - **Jeu de test contaminé.** Un exemple présent à la fois dans l'entraînement et dans le test gonfle le score ; dédoublonner avant le découpage.
 - **Exemples perdus en silence.** Les statistiques du job (`tuning_data_stats`) comptent les exemples tronqués et écartés, avec la raison ; les lire avant d'interpréter les métriques.
-- **Préférence sur un modèle en fin de vie.** Seuls 2.5 Flash et Flash-Lite l'acceptent, retirés le 20 octobre 2026 : ne pas lancer de nouveau projet sur cette méthode.
+- **Préférence sans modèle.** Seuls 2.5 Flash et Flash-Lite l'acceptent, et ils sont retirés : pour ce besoin, un modèle ouvert.
 - **Hyperparamètres recopiés.** Ceux d'un réglage sur 2.5 ne valent pas pour 3.5 ; repartir des valeurs par défaut.
 
 ## Alternatives en logiciel libre
