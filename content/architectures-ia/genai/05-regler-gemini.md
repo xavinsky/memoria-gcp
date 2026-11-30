@@ -124,7 +124,7 @@ Un modèle réglé ne se transporte pas vers une nouvelle version de Gemini : il
 
 Quand il faut posséder les poids, le choix passe par [Model Garden](#model-garden) :
 
-- **Réglage géré** (Vertex AI SDK, `vertexai.tuning.sft`) : Gemma 4 (E2B à 31B) en LoRA, Gemma 3, Qwen 3 à 3.6, Llama 3.1 à 3.3 et 4 Scout, GLM 4.7 Flash, en réglage complet ou LoRA selon le modèle. Formats `prompt`/`completion`, `messages` ou `contents`. Le job se lance de préférence sur `global`, qui choisit une région disposant d'accélérateurs. La **distillation** (par `google-genai`) fait produire les réponses par DeepSeek ou Qwen en MaaS pour entraîner un Qwen 3 ou un Gemma 3.
+- **Réglage géré** (SDK Agent Platform, `vertexai.tuning.sft`) : Gemma 4 (E2B à 31B) en LoRA, Gemma 3, Qwen 3 à 3.6, Llama 3.1 à 3.3 et 4 Scout, GLM 4.7 Flash, en réglage complet ou LoRA selon le modèle. Formats `prompt`/`completion`, `messages` ou `contents`. Le job se lance de préférence sur `global`, qui choisit une région disposant d'accélérateurs. La **distillation** (par `google-genai`) fait produire les réponses par DeepSeek ou Qwen en MaaS pour entraîner un Qwen 3 ou un Gemma 3.
 - **Entraînement personnalisé** : les notebooks des fiches de modèle règlent Gemma par PEFT (LoRA, QLoRA) ou Axolotl dans un job [Managed Training](#entrainer-et-servir), puis déploient les poids sur un endpoint dédié. C'est la voie pour une méthode, un modèle ou un matériel que le réglage géré ne couvre pas.
 
 Le modèle ouvert réglé se sert sur un endpoint facturé à l'heure tant qu'il existe, là où Gemini réglé se paie au jeton.
