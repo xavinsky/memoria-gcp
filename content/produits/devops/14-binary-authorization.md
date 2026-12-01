@@ -68,7 +68,7 @@ Contrôle au moment du déploiement : seules les images de conteneurs conformes 
 - Matérialiser une séparation des tâches : l'équipe qui signe les attestations de qualité n'est pas celle qui déploie, et les attestors vivent dans un projet distinct.
 - Détecter une dérive sur l'existant : la validation continue signale les pods dont l'image ne respecte plus la règle, même s'ils tournaient déjà.
 
-**À éviter** comme unique contrôle d'admission Kubernetes : Binary Authorization ne juge que la provenance et les attestations d'une image, pas le contenu du manifeste. Les contraintes sur les privilèges, les limites de ressources, les *labels* ou les réseaux relèvent de Policy Controller, de Kyverno ou d'OPA Gatekeeper. Éviter aussi d'activer directement le mode bloquant sur un cluster existant : passer d'abord par *dry-run*, lire les journaux d'audit, puis durcir.
+**À éviter** comme unique contrôle d'admission Kubernetes : Binary Authorization ne juge que la provenance et les attestations d'une image, pas le contenu du manifeste. Les contraintes sur les privilèges, les limites de ressources, les *labels* ou les réseaux relèvent de `ValidatingAdmissionPolicy` et de Pod Security Admission (Kubernetes), de Kyverno ou d'OPA Gatekeeper ; [!DECONSEILLE] Policy Controller est déprécié, avec une fin de support le 31 décembre 2027. Éviter aussi d'activer directement le mode bloquant sur un cluster existant : passer d'abord par *dry-run*, lire les journaux d'audit, puis durcir.
 
 ## Alternatives en logiciel libre
 

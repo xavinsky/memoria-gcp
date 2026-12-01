@@ -1476,7 +1476,7 @@ Outil d'Infrastructure as Code qui décrit les ressources en Python, TypeScript,
 
 ## Config Controller
 
-Plan de contrôle hébergé par Google qui embarque Config Connector, Config Sync et Policy Controller, pour gérer des ressources Google Cloud en GitOps sans installer de cluster soi-même. Voir [Choisir un outil d'Infrastructure as Code](#choisir-un-outil-iac).
+Plan de contrôle hébergé par Google qui embarque Config Connector, Config Sync et Policy Controller (déprécié, fin de support le 31 décembre 2027), pour gérer des ressources Google Cloud en GitOps sans installer de cluster soi-même. Voir [Choisir un outil d'Infrastructure as Code](#choisir-un-outil-iac).
 
 ## Backend Terraform
 
