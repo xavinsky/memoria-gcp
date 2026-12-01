@@ -100,7 +100,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 
 Seuls les modèles dont les poids sont publiés sous une licence libre reconnue par l'OSI figurent ici ; la licence se vérifie modèle par modèle, sur sa fiche.
 
-- **Gemma 4** (Apache 2.0) : modèles multimodaux de Google, de E2B à 31B, réglables et exécutables hors de Google Cloud. Les Gemma 1 à 3, ShieldGemma et EmbeddingGemma relèvent des conditions d'utilisation Gemma, qui ne sont pas une licence libre.
+- **Gemma 4** (Apache 2.0) : modèles multimodaux de Google, de E2B à 31B, et **EmbeddingGemma 2** (Apache 2.0), réglables et exécutables hors de Google Cloud. Les Gemma 1 à 3, ShieldGemma et EmbeddingGemma 300M relèvent des conditions d'utilisation Gemma, qui ne sont pas une licence libre.
 - **Qwen3** (Apache 2.0) : Qwen3, Qwen3.5, Qwen3.8 27B, ainsi que les modèles d'embeddings et de reclassement Qwen3. Les plus gros Qwen3.8 (2.4T, Flash-Next) sont sous licence propre.
 - **Mistral** (Apache 2.0) : Mistral Small 3.x, Magistral Small, Ministral 3, Devstral Small 2 et Mistral Large 3. Mistral Medium, proposé en MaaS, n'a pas de poids sous licence libre.
 - **DeepSeek V3.2 et V4** (MIT), **GLM-5.2** (MIT), **gpt-oss** 20B et 120B (Apache 2.0) : grands modèles de raisonnement aux poids libres, dont plusieurs sont aussi proposés en MaaS. GLM-5.3 a sa propre licence.
