@@ -1,5 +1,6 @@
 ---
 title: Entraîner et servir un modèle
+verifie: 2026-12-01
 ---
 
 Un modèle maison passe par trois étapes sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) : un **job d'entraînement** exécute un conteneur sur des machines louées le temps du job, **Model Registry** garde les versions du modèle produit, puis le modèle répond soit **en ligne** depuis un *endpoint*, soit **par lots** dans un job asynchrone. Deux décisions pèsent sur le coût : comment obtenir les accélérateurs à l'entraînement, et combien de nœuds restent allumés pour servir.
