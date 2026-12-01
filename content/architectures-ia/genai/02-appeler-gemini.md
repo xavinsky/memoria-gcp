@@ -11,6 +11,10 @@ from google import genai
 from google.genai import types
 
 client = genai.Client(enterprise=True, project="PROJECT_ID", location="global")
+
+# Noms repris par les exemples de la page : voir « Choisir un modèle »
+MODELE = "gemini-3.8-flash"
+MODELE_LEGER = "gemini-3.5-flash-lite"
 ```
 
 - `enterprise=True` envoie les requêtes vers Agent Platform (`aiplatform.googleapis.com`) au lieu de la Developer API. Le SDK accepte aussi `vertexai=True`, la forme qu'emploie une bonne partie de la documentation.
@@ -53,12 +57,12 @@ config = types.GenerateContentConfig(
     labels={"app": "support"},
 )
 response = client.models.generate_content(
-    model="gemini-3.8-flash", contents="Comment réinitialiser mon mot de passe ?", config=config,
+    model=MODELE, contents="Comment réinitialiser mon mot de passe ?", config=config,
 )
 print(response.text, response.usage_metadata.total_token_count)
 
 for chunk in client.models.generate_content_stream(
-    model="gemini-3.8-flash", contents="Rédige la procédure détaillée.", config=config,
+    model=MODELE, contents="Rédige la procédure détaillée.", config=config,
 ):
     print(chunk.text or "", end="")
 ```
@@ -74,7 +78,7 @@ class Facture(BaseModel):
     echeance: str
 
 response = client.models.generate_content(
-    model="gemini-3.5-flash-lite",
+    model=MODELE_LEGER,
     contents=[
         types.Part.from_uri(file_uri="gs://BUCKET/factures/f-001.pdf", mime_type="application/pdf"),
         "Extrais le fournisseur, le montant TTC et la date d'échéance.",
@@ -95,14 +99,14 @@ stock = types.FunctionDeclaration(
 config = types.GenerateContentConfig(tools=[types.Tool(function_declarations=[stock])])
 contents = [types.Content(role="user", parts=[types.Part.from_text(text="Reste-t-il du A-42 ?")])]
 
-response = client.models.generate_content(model="gemini-3.8-flash", contents=contents, config=config)
+response = client.models.generate_content(model=MODELE, contents=contents, config=config)
 contents.append(response.candidates[0].content)          # tour du modèle complet, signatures comprises
 reponses = [
     types.Part.from_function_response(name=appel.name, response={"stock": lire_stock(**appel.args)})
     for appel in response.function_calls or []
 ]
 contents.append(types.Content(role="user", parts=reponses))
-final = client.models.generate_content(model="gemini-3.8-flash", contents=contents, config=config)
+final = client.models.generate_content(model=MODELE, contents=contents, config=config)
 ```
 
 Passer une fonction Python dans `tools=` déclenche l'appel automatique (*automatic function calling*) : le SDK exécute la fonction et relance le modèle. Pratique en conversation, mais sans contrôle sur ce qui est exécuté ; pour un agent complet, ADK prend le relais (voir [Construire un agent](#construire-un-agent)).
@@ -111,7 +115,7 @@ Cache explicite d'un gros document réutilisé par de nombreuses requêtes :
 
 ```python
 cache = client.caches.create(
-    model="gemini-3.8-flash",
+    model=MODELE,
     config=types.CreateCachedContentConfig(
         contents=[types.Content(role="user", parts=[
             types.Part.from_uri(file_uri="gs://BUCKET/contrats/cadre.pdf", mime_type="application/pdf"),
@@ -121,7 +125,7 @@ cache = client.caches.create(
     ),
 )
 response = client.models.generate_content(
-    model="gemini-3.8-flash", contents="Quel est le préavis de résiliation ?",
+    model=MODELE, contents="Quel est le préavis de résiliation ?",
     config=types.GenerateContentConfig(cached_content=cache.name),
 )
 ```
@@ -132,7 +136,7 @@ Inférence par lots, depuis une table [BigQuery](#bigquery) :
 
 ```python
 job = client.batches.create(
-    model="gemini-3.5-flash-lite",
+    model=MODELE_LEGER,
     src="bq://PROJECT_ID.DATASET.prompts",
     config=types.CreateBatchJobConfig(dest="bq://PROJECT_ID.DATASET.reponses"),
 )
