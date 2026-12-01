@@ -61,7 +61,7 @@ from google.genai import types
 
 client = genai.Client(enterprise=True, project="PROJECT_ID", location="eu")
 job = client.tunings.tune(
-    base_model="gemini-3.5-flash",
+    base_model="gemini-3.8-flash",
     training_dataset=types.TuningDataset(gcs_uri="gs://BUCKET/reglage/train.jsonl"),
     config=types.CreateTuningJobConfig(
         tuned_model_display_name="tri-tickets-v1",
@@ -79,7 +79,7 @@ print(job.state, job.tuned_model.endpoint, stats.total_billable_token_count)
 reponse = client.models.generate_content(
     model=job.tuned_model.endpoint,  # projects/…/locations/eu/endpoints/…
     contents="Ticket : l'imprimante du 3e affiche l'erreur E-42.",
-    config=types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")),
+    config=types.GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW")),
 )
 ```
 
@@ -104,7 +104,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 
 ## Coût
 
-- **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.5 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
+- **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.8 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
 - **Inférence** : sur 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite, le jeton d'un endpoint réglé hors `global` coûte **1,5 fois** celui du modèle de base (même prix que la base sur `global`) ; sur 3.8 Flash, il est au prix du modèle de base partout. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
 - **Autour** : stockage du jeu dans Cloud Storage, appels du juge et de Cloud Run en renforcement, évaluations. Le réglage supervisé est exclu des SLA.
 

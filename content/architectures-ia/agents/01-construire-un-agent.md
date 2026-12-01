@@ -58,7 +58,7 @@ def stock_produit(sku: str) -> dict:
 
 root_agent = Agent(
     name="assistant_stock",
-    model="gemini-3.5-flash",  # [*]
+    model="gemini-3.8-flash",
     description="Répond aux questions sur le stock des produits.",
     instruction=(
         "Tu réponds aux questions sur le stock. Appelle stock_produit pour chaque "
@@ -72,7 +72,7 @@ root_agent = Agent(
 # assistant_stock/.env : Gemini par Agent Platform plutôt que par une clé API
 GOOGLE_GENAI_USE_ENTERPRISE=TRUE     # ou GOOGLE_GENAI_USE_VERTEXAI=TRUE, même effet
 GOOGLE_CLOUD_PROJECT=PROJECT_ID
-GOOGLE_CLOUD_LOCATION=global         # Gemini 3.5 Flash : global, us, eu ou une région
+GOOGLE_CLOUD_LOCATION=global         # Gemini 3.8 Flash à la demande : global, us ou eu
 ```
 
 ```bash
@@ -82,10 +82,7 @@ adk web --port 8000                  # interface de test, lancée depuis le doss
 adk eval assistant_stock assistant_stock/stock.evalset.json
 ```
 
-`root_agent` est le seul nom imposé. Le dictionnaire renvoyé porte une clé `status` et un message d'erreur lisible : c'est le modèle, pas du code, qui interprète le résultat. `adk web` affiche chaque événement, appel d'outil et changement d'état, mais ne sert qu'au développement. `gemini-3.5-flash` est le Flash GA à date de retrait publiée, au plus tôt le 19 mai 2027, dans la liste des modèles (consultée le 24 septembre 2026) [\*] ; l'alias `gemini-flash-latest` des exemples ADK peut ne pas fonctionner sur un point de terminaison régional (voir [Choisir un modèle](#choisir-un-modele)).
-
-> [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
+`root_agent` est le seul nom imposé. Le dictionnaire renvoyé porte une clé `status` et un message d'erreur lisible : c'est le modèle, pas du code, qui interprète le résultat. `adk web` affiche chaque événement, appel d'outil et changement d'état, mais ne sert qu'au développement. `gemini-3.8-flash` est un modèle GA dont le retrait n'interviendra pas avant le 2 septembre 2027 (liste des modèles consultée le 1er décembre 2026) ; l'alias `gemini-flash-latest` des exemples ADK peut ne pas fonctionner sur un point de terminaison régional (voir [Choisir un modèle](#choisir-un-modele)).
 
 **Évaluer.** Un fichier `*.evalset.json` décrit des conversations de référence : requêtes, outils attendus, réponse attendue. `adk eval` (ou `pytest` avec `AgentEvaluator`) les rejoue et calcule des critères : `tool_trajectory_avg_score` compare la suite d'appels d'outils (seuil par défaut 1,0, soit une correspondance exacte), `response_match_score` la réponse par similarité ROUGE-1 (seuil par défaut 0,8), `final_response_match_v2` la fait juger par un modèle. Les deux premiers sont rapides et stables, faits pour la CI ; l'évaluation à plus grande échelle est traitée dans [Évaluer et sécuriser](#evaluer-et-securiser).
 

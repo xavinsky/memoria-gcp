@@ -52,19 +52,16 @@ config = types.GenerateContentConfig(
     max_output_tokens=1024,
     labels={"app": "support"},
 )
-response = client.models.generate_content(  # [*]
-    model="gemini-3.5-flash", contents="Comment réinitialiser mon mot de passe ?", config=config,
+response = client.models.generate_content(
+    model="gemini-3.8-flash", contents="Comment réinitialiser mon mot de passe ?", config=config,
 )
 print(response.text, response.usage_metadata.total_token_count)
 
 for chunk in client.models.generate_content_stream(
-    model="gemini-3.5-flash", contents="Rédige la procédure détaillée.", config=config,
+    model="gemini-3.8-flash", contents="Rédige la procédure détaillée.", config=config,
 ):
     print(chunk.text or "", end="")
 ```
-
-> [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
 
 Extraction structurée d'un PDF stocké dans [Cloud Storage](#cloud-storage) — l'agent de service de la plateforme doit pouvoir lire l'objet :
 
@@ -98,14 +95,14 @@ stock = types.FunctionDeclaration(
 config = types.GenerateContentConfig(tools=[types.Tool(function_declarations=[stock])])
 contents = [types.Content(role="user", parts=[types.Part.from_text(text="Reste-t-il du A-42 ?")])]
 
-response = client.models.generate_content(model="gemini-3.5-flash", contents=contents, config=config)  # [*]
+response = client.models.generate_content(model="gemini-3.8-flash", contents=contents, config=config)
 contents.append(response.candidates[0].content)          # tour du modèle complet, signatures comprises
 reponses = [
     types.Part.from_function_response(name=appel.name, response={"stock": lire_stock(**appel.args)})
     for appel in response.function_calls or []
 ]
 contents.append(types.Content(role="user", parts=reponses))
-final = client.models.generate_content(model="gemini-3.5-flash", contents=contents, config=config)
+final = client.models.generate_content(model="gemini-3.8-flash", contents=contents, config=config)
 ```
 
 Passer une fonction Python dans `tools=` déclenche l'appel automatique (*automatic function calling*) : le SDK exécute la fonction et relance le modèle. Pratique en conversation, mais sans contrôle sur ce qui est exécuté ; pour un agent complet, ADK prend le relais (voir [Construire un agent](#construire-un-agent)).
@@ -114,7 +111,7 @@ Cache explicite d'un gros document réutilisé par de nombreuses requêtes :
 
 ```python
 cache = client.caches.create(
-    model="gemini-3.5-flash",
+    model="gemini-3.8-flash",
     config=types.CreateCachedContentConfig(
         contents=[types.Content(role="user", parts=[
             types.Part.from_uri(file_uri="gs://BUCKET/contrats/cadre.pdf", mime_type="application/pdf"),
@@ -124,7 +121,7 @@ cache = client.caches.create(
     ),
 )
 response = client.models.generate_content(
-    model="gemini-3.5-flash", contents="Quel est le préavis de résiliation ?",
+    model="gemini-3.8-flash", contents="Quel est le préavis de résiliation ?",
     config=types.GenerateContentConfig(cached_content=cache.name),
 )
 ```
@@ -179,7 +176,7 @@ Sans `retry_options`, le client Python 2.25 ne relance rien : c'est ce que montr
 - **Aucun repli.** Quand les erreurs persistent malgré les relances, un disjoncteur (*circuit breaker*) cesse d'appeler le modèle saturé et bascule sur un repli prévu : modèle plus léger, autre emplacement compatible avec la résidence, réponse en cache ou message dégradé ([Well-Architected Framework, fiabilité](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/reliability)). Le repli se teste et s'évalue comme le chemin principal.
 - **Client recréé à chaque requête.** Créer le client une fois par processus et le fermer (`client.close()`, ou bloc `with`) : chaque instance ouvre son propre pool de connexions.
 - **Recherche et fonctions dans la même requête.** L'ancrage Google Search ne se combine pas avec l'appel de fonctions ni avec l'outil de récupération de RAG Engine dans un même `generateContent` : plusieurs outils ne sont acceptés que s'ils sont tous des outils de recherche. Séparer les appels, ou confier l'orchestration à un agent.
-- **Endpoint et modèle incompatibles.** Tous les modèles ne sont pas sur tous les endpoints : Gemini 3.8 Flash n'existe qu'en `global`, `us` et `eu`, pas en région. Une erreur 404 sur un modèle valide vient souvent de là.
+- **Endpoint et modèle incompatibles.** Tous les modèles ne sont pas sur tous les endpoints : à la demande, Gemini 3.8 Flash n'est servi que sur `global`, `us` et `eu`, pas en région. Une erreur 404 sur un modèle valide vient souvent de là.
 - **Fichier Cloud Storage illisible.** La lecture d'un `gs://` se fait avec l'identité de la plateforme, pas celle de l'appelant : accorder `roles/storage.objectViewer` sur le bucket à l'agent de service `service-PROJECT_NUMBER@gcp-sa-aiplatform.iam.gserviceaccount.com`, et, si un périmètre [VPC Service Controls](#vpc-service-controls) protège le projet, y inclure aussi le projet du bucket.
 
 ## Alternatives en logiciel libre

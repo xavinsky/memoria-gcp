@@ -51,14 +51,14 @@ Instructions et fonctions de BigQuery ML, du `CREATE MODEL` aux fonctions `AI.*`
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Modèle distant sur Gemini | ``CREATE OR REPLACE MODEL `PROJECT_ID.DATASET.gemini` REMOTE WITH CONNECTION DEFAULT OPTIONS (ENDPOINT = 'gemini-3.5-flash')`` | Le compte de service de la connexion doit avoir Agent Platform User (`roles/aiplatform.user`) |
+| Modèle distant sur Gemini | ``CREATE OR REPLACE MODEL `PROJECT_ID.DATASET.gemini` REMOTE WITH CONNECTION DEFAULT OPTIONS (ENDPOINT = 'gemini-3.8-flash')`` | Le compte de service de la connexion doit avoir Agent Platform User (`roles/aiplatform.user`) |
 | Modèle distant sur un modèle d'embedding | `` ... REMOTE WITH CONNECTION `PROJECT_ID.REGION.CONNECTION_ID` OPTIONS (ENDPOINT = 'text-embedding-005') `` | Entrée de `AI.GENERATE_EMBEDDING` |
 | Modèle ouvert déployé par BigQuery | `... REMOTE WITH CONNECTION DEFAULT OPTIONS (HUGGING_FACE_MODEL_ID = 'ORG/MODELE')` | Ou `MODEL_GARDEN_MODEL_NAME` ; `ENDPOINT_IDLE_TTL` libère l'endpoint inactif |
 | Modèle distant sur une API ML | `... OPTIONS (REMOTE_SERVICE_TYPE = 'CLOUD_AI_TRANSLATE_V3')` | Aussi `CLOUD_AI_VISION_V1`, `CLOUD_AI_NATURAL_LANGUAGE_V1`, `CLOUD_AI_DOCUMENT_V1`, `CLOUD_AI_SPEECH_TO_TEXT_V2` |
-| Générer du texte ligne par ligne | `SELECT AI.GENERATE(CONCAT('Résume : ', texte), endpoint => 'gemini-3.5-flash').result FROM DATASET.AVIS` | `STRUCT` avec `result`, `full_response` et `status` ; sans `endpoint`, BigQuery choisit un Gemini stable ; sans connexion, identifiants de l'utilisateur |
+| Générer du texte ligne par ligne | `SELECT AI.GENERATE(CONCAT('Résume : ', texte), endpoint => 'gemini-3.8-flash').result FROM DATASET.AVIS` | `STRUCT` avec `result`, `full_response` et `status` ; sans `endpoint`, BigQuery choisit un Gemini stable ; sans connexion, identifiants de l'utilisateur |
 | Sortie structurée | `AI.GENERATE(('Extrais produit et motif : ', texte), output_schema => 'produit STRING, motif STRING, urgent BOOL')` | `result` remplacé par les champs typés ; le *prompt* peut être un `STRUCT` de chaînes et d'`ObjectRef` |
-| Régler le modèle | `model_params => JSON '{"generation_config": {"temperature": 0, "thinking_config": {"thinking_budget": 0}}}'` | Corps `generateContent` sauf `contents` ; limite les jetons de réflexion facturés |
-| Générer sur une table via un modèle distant | ``SELECT * FROM AI.GENERATE_TEXT(MODEL `PROJECT_ID.DATASET.gemini`, (SELECT texte AS prompt FROM DATASET.AVIS), STRUCT(256 AS max_output_tokens, 0.2 AS temperature))`` | La colonne d'entrée doit s'appeler `prompt` ; sortie `result`, `statistics`, `status` |
+| Régler le modèle | `model_params => JSON '{"generation_config": {"thinking_config": {"thinking_level": "LOW"}}}'` | Corps `generateContent` sauf `contents` ; limite les jetons de réflexion facturés |
+| Générer sur une table via un modèle distant | ``SELECT * FROM AI.GENERATE_TEXT(MODEL `PROJECT_ID.DATASET.gemini`, (SELECT texte AS prompt FROM DATASET.AVIS), STRUCT(256 AS max_output_tokens))`` | La colonne d'entrée doit s'appeler `prompt` ; sortie `result`, `statistics`, `status` |
 | Extraire une table typée | ``AI.GENERATE_TABLE(MODEL `...`, (SELECT ... AS prompt ...), STRUCT('nom STRING, age INT64' AS output_schema))`` | Une colonne par champ du schéma ; modèles Gemini seulement |
 | Filtrer en langage naturel | `SELECT * FROM DATASET.AVIS WHERE AI.IF(('Cet avis signale un défaut de livraison : ', texte))` | `BOOL` ; `NULL` en cas d'erreur de ligne |
 | Classer dans des catégories | `AI.CLASSIFY(texte, categories => ['livraison', 'facturation', 'qualité', 'autre'])` | `STRING` ; `output_mode => 'multi'` rend un `ARRAY<STRING>` |

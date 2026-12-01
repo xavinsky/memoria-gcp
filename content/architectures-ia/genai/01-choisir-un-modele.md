@@ -16,15 +16,15 @@ Le choix se fait en deux temps. D'abord **quel modèle** : un Gemini géré par 
 | Gemini 4 Argon | `gemini-4-argon` | GA, retrait au plus tôt le 13 octobre 2027 | `global`, `us`, `eu` | Non | Travail de fond sur des tâches complexes : code, finance, juridique, cybersécurité, sciences |
 | [!DECONSEILLE] Gemini 4 Hydrogen | `gemini-4-hydrogen` | GA, disponibilité courte : pas de date de retrait annoncée, préavis d'au moins 45 jours | `global`, `us`, `eu` | Non | Rapide et économe, pour le code et les agents courants |
 | [!DECONSEILLE] Gemini 4 Neon, Carbon | `gemini-4-neon`, `gemini-4-carbon` | GA, disponibilité courte ; réservés aux entreprises vérifiées, dans certaines régions | `global`, `us`, `eu` | Non | *Google Frontier Models* : Neon à faible latence, Carbon pour les tâches de fond ; requêtes et réponses journalisées (ci-dessous) |
-| Gemini 3.8 Flash | `gemini-3.8-flash` | GA, retrait au plus tôt le 2 septembre 2027 | `global`, `us`, `eu` | Supervisé | Le plus capable des Flash (agents au long cours, code, raisonnement multi-étapes) : à tester face à 3.5 Flash |
+| Gemini 3.8 Flash | `gemini-3.8-flash` | GA, retrait au plus tôt le 2 septembre 2027 | `global`, `us`, `eu` ; `northamerica-northeast1`, `asia-northeast1` hors paiement à la demande | Supervisé | **Modèle par défaut** : agents au long cours, code, raisonnement multi-étapes |
 | [!DECONSEILLE] Gemini 3.7 Flash, 3.6 Flash | `gemini-3.7-flash`, `gemini-3.6-flash` | GA, **retrait le 28 janvier 2027**, remplacement désigné : `gemini-4-hydrogen` | `global`, `us`, `eu` | Non | Versions précédentes de la même lignée : existant à migrer |
-| Gemini 3.5 Flash | `gemini-3.5-flash` | GA, retrait au plus tôt le 19 mai 2027 | `global`, `us`, `eu`, quelques régions (`europe-west2`, `europe-west3`, Asie) | Supervisé ; par renforcement [!PREVERSION] | **Modèle par défaut** : production à horizon garanti, réglable |
+| Gemini 3.5 Flash | `gemini-3.5-flash` | GA, retrait au plus tôt le 19 mai 2027 | `global`, `us`, `eu`, quelques régions (`europe-west2`, `europe-west3`, Asie) | Supervisé ; par renforcement [!PREVERSION] | Région européenne (débit provisionné) ou réglage par renforcement |
 | Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` | Supervisé | Gros volumes, faible latence, coût minimal |
 | Gemini 3.1 Flash-Lite | `gemini-3.1-flash-lite` | GA, retrait au plus tôt le 7 mai 2027 | `global`, `us`, `eu` | Supervisé ; par renforcement [!PREVERSION] | Gros volumes quand il faut régler le modèle |
 | [!PREVERSION] Gemini 3.1 Pro | `gemini-3.1-pro-preview` | Pré-GA, sans date de retrait | `global` | Non | Raisonnement poussé, gros dépôts de code |
 | [!DECONSEILLE] Gemini 2.5 Pro, Flash, Flash-Lite | `gemini-2.5-pro`… | **Retirés depuis le 20 octobre 2026** | — | — | Existant à migrer : 3.8 Flash, 3.5 Flash ou 3.5 Flash-Lite |
 
-Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » ont une date de retrait publiée, qui peut reculer mais jamais avancer. Les modèles « à disponibilité courte » restent actifs jusqu'à ce qu'une date de retrait soit annoncée, avec au moins 45 jours de préavis : 3.6 et 3.7 Flash en relèvent, et leur retrait est annoncé. 3.5 Flash est le modèle par défaut de ces pages ; 3.8 Flash, plus récent et plus capable, se teste à sa place sur un jeu d'évaluation.
+Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » ont une date de retrait publiée, qui peut reculer mais jamais avancer. Les modèles « à disponibilité courte » restent actifs jusqu'à ce qu'une date de retrait soit annoncée, avec au moins 45 jours de préavis : 3.6 et 3.7 Flash en relèvent, et leur retrait est annoncé. 3.8 Flash est le modèle par défaut de ces pages ; 3.5 Flash reste le choix pour une région européenne en débit provisionné ou pour le réglage par renforcement.
 
 **Appeler un modèle Gemini 4** demande de revoir le code écrit pour un Gemini 3 :
 
@@ -72,7 +72,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 
 | Critère | Ce qui départage |
 |---|---|
-| **Qualité** | 4 Argon pour les tâches de fond les plus difficiles, 3.1 Pro [!PREVERSION] pour le raisonnement ; 3.5 Flash couvre l'essentiel des agents et du code, 3.8 Flash, plus capable, est à tester ; Flash-Lite pour la classification, l'extraction, le routage |
+| **Qualité** | 4 Argon pour les tâches de fond les plus difficiles, 3.1 Pro [!PREVERSION] pour le raisonnement ; 3.8 Flash couvre l'essentiel des agents et du code ; Flash-Lite pour la classification, l'extraction, le routage |
 | **Latence** | Flash-Lite, niveau de réflexion bas, sortie courte, *streaming* ; 3.8 Flash n'accepte pas `MINIMAL` (valeurs `LOW`, `MEDIUM` par défaut, `HIGH`) |
 | **Coût par jeton** | Flash-Lite < Flash < Pro ; lot et Flex PayGo à −50 % ; cache de contexte −90 % sur les jetons en cache (voir [Appeler Gemini](#appeler-gemini)) |
 | **Résidence des données** | Endpoint régional ou multirégional (`us`, `eu`) : le traitement ML reste dans la juridiction. L'endpoint `global` n'en garantit aucune |

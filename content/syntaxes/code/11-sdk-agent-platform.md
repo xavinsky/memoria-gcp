@@ -87,7 +87,7 @@ Deux paquets Python couvrent [Gemini Enterprise Agent Platform](#gemini-enterpri
 | Récupérer et appeler | `agent = client.runtimes.get(name="projects/PROJECT_ID/locations/REGION/reasoningEngines/RESOURCE_ID")`, puis `agent.async_stream_query(user_id=..., message=...)` | `agent.operation_schemas()` liste les méthodes exposées |
 | Mettre à jour, lister, supprimer | `client.runtimes.update(name=..., agent=app, config={...})`, `client.runtimes.list()`, `client.runtimes.delete(name=..., force=True)` | `force=True` supprime aussi sessions et mémoires |
 | Évaluer des réponses | `client.evals.evaluate(dataset=df, metrics=[types.RubricMetric.GENERAL_QUALITY, types.RubricMetric.GROUNDING])` | `df` pandas avec colonnes `prompt`, `response` ; `pip install "google-cloud-agentplatform[evaluation]"` |
-| Générer les réponses à évaluer | `client.evals.run_inference(src=df, model="gemini-3.5-flash")` (ou `agent=` un nom de ressource) | Jeu d'évaluation complété, à passer à `evaluate` |
+| Générer les réponses à évaluer | `client.evals.run_inference(src=df, model="gemini-3.8-flash")` (ou `agent=` un nom de ressource) | Jeu d'évaluation complété, à passer à `evaluate` |
 
 ```python
 from google.cloud import aiplatform

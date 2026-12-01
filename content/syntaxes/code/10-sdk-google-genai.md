@@ -23,11 +23,11 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 2.25) vers Gem
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Génération simple | `r = client.models.generate_content(model="gemini-3.5-flash", contents="...")` [*] | `r.text` ; vide si la réponse est bloquée, coupée ou réduite à des appels de fonction |
+| Génération simple | `r = client.models.generate_content(model="gemini-3.8-flash", contents="...")` | `r.text` ; vide si la réponse est bloquée, coupée ou réduite à des appels de fonction |
 | Consommation de jetons | `r.usage_metadata.prompt_token_count`, `.candidates_token_count`, `.thoughts_token_count`, `.total_token_count` | Base de la facture ; `.traffic_type` dit PayGo ou débit provisionné |
 | Motif d'arrêt | `r.candidates[0].finish_reason`, `r.prompt_feedback` | `STOP`, `MAX_TOKENS`, `SAFETY`… à lire avant de conclure à un bug |
 | Instructions système | `config=types.GenerateContentConfig(system_instruction="...")` | Rôle et règles, hors du fil de conversation |
-| Paramètres d'échantillonnage | `GenerateContentConfig(temperature=0.2, top_p=0.95, max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion ; Gemini 4 ignore `temperature`, `top_p` et `top_k` |
+| Paramètres d'échantillonnage | `GenerateContentConfig(temperature=0.2, top_p=0.95, max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion ; `temperature`, `top_p` et `top_k` sont déconseillés sur Gemini 3 et ignorés par Gemini 4 |
 | Niveau de réflexion | `GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW"))` | `MINIMAL`, `LOW`, `MEDIUM`, `HIGH` selon le modèle ; 3.8 Flash et Gemini 4 refusent `MINIMAL` |
 | Voir le résumé de réflexion | `ThinkingConfig(include_thoughts=True)` | Parties marquées `part.thought == True` dans la réponse |
 | Sortie JSON validée | `GenerateContentConfig(response_mime_type="application/json", response_schema=Facture)` (classe Pydantic) | `r.parsed` est une instance de `Facture` ; pas de `parsed` en flux |
@@ -35,9 +35,6 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 2.25) vers Gem
 | Filtres de contenu | `safety_settings=[types.SafetySetting(category="HARM_CATEGORY_DANGEROUS_CONTENT", threshold="BLOCK_ONLY_HIGH")]` | Seuils `BLOCK_LOW_AND_ABOVE`, `BLOCK_MEDIUM_AND_ABOVE`, `BLOCK_ONLY_HIGH`, `BLOCK_NONE`, `OFF` |
 | Étiqueter pour la facturation | `GenerateContentConfig(labels={"app": "support", "env": "prod"})` | Ventilation dans l'export de facturation |
 | Réponse en flux | `for chunk in client.models.generate_content_stream(model=..., contents=..., config=...): print(chunk.text or "", end="")` | Premier jeton plus tôt ; même coût |
-
-> [!TIP]
-> [*] Gemini 3.8 Flash, plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu`.
 
 ```python
 from pydantic import BaseModel
@@ -69,7 +66,7 @@ facture: Facture = r.parsed
 | Octets en ligne | `types.Part.from_bytes(data=open("photo.jpg", "rb").read(), mime_type="image/jpeg")` | 7 Mo au plus en ligne ; au-delà, passer par Cloud Storage |
 | Texte explicite | `types.Part.from_text(text="...")` | Pour construire un `types.Content(role="user", parts=[...])` |
 | API Files | `client.files.upload(file="doc.pdf")` | **Gemini Developer API seulement** : erreur avec `enterprise=True`, utiliser Cloud Storage |
-| Ouvrir une conversation | `chat = client.chats.create(model="gemini-3.5-flash", config=config)` | Historique tenu par le SDK, renvoyé (donc refacturé) à chaque tour |
+| Ouvrir une conversation | `chat = client.chats.create(model="gemini-3.8-flash", config=config)` | Historique tenu par le SDK, renvoyé (donc refacturé) à chaque tour |
 | Envoyer un message | `chat.send_message("...")`, `chat.send_message_stream("...")` | Même réponse que `generate_content` |
 | Relire l'historique | `chat.get_history()` | Liste de `Content` ; `history=` de `chats.create` pour reprendre une conversation |
 
@@ -92,7 +89,7 @@ def stock_article(sku: str) -> dict:
     return {"sku": sku, "stock": 12}
 
 chat = client.chats.create(
-    model="gemini-3.5-flash",
+    model="gemini-3.8-flash",
     config=types.GenerateContentConfig(
         tools=[stock_article],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(maximum_remote_calls=3),
@@ -105,10 +102,10 @@ print(chat.send_message("Reste-t-il du A-42 ?").text)
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Compter les jetons avant l'envoi | `client.models.count_tokens(model="gemini-3.5-flash", contents=...)` | `.total_tokens` ; `compute_tokens` détaille les jetons |
+| Compter les jetons avant l'envoi | `client.models.count_tokens(model="gemini-3.8-flash", contents=...)` | `.total_tokens` ; `compute_tokens` détaille les jetons |
 | Embedding d'un texte | `client.models.embed_content(model="gemini-embedding-2", contents="...", config=types.EmbedContentConfig(output_dimensionality=768))` | `r.embeddings[0].values` ; 3 072 dimensions par défaut |
 | Préciser la tâche avec `gemini-embedding-2` | `contents="task: search result \| query: QUESTION"` ; documents : `"title: TITRE \| text: CONTENU"` | La tâche se donne en préfixe du texte ; `task_type=` sert à `gemini-embedding-001` |
-| Créer un cache explicite | `cache = client.caches.create(model="gemini-3.5-flash", config=types.CreateCachedContentConfig(contents=[...], system_instruction="...", ttl="3600s"))` | Jetons en cache facturés −90 % ; stockage facturé à la durée |
+| Créer un cache explicite | `cache = client.caches.create(model="gemini-3.8-flash", config=types.CreateCachedContentConfig(contents=[...], system_instruction="...", ttl="3600s"))` | Jetons en cache facturés −90 % ; stockage facturé à la durée |
 | Utiliser le cache | `GenerateContentConfig(cached_content=cache.name)` | `usage_metadata.cached_content_token_count` le confirme |
 | Prolonger, supprimer le cache | `client.caches.update(name=cache.name, config=types.UpdateCachedContentConfig(ttl="7200s"))`, `client.caches.delete(name=cache.name)` | Supprimer dès qu'il ne sert plus |
 | Lancer un lot | `job = client.batches.create(model="gemini-3.5-flash-lite", src="bq://PROJECT_ID.DATASET.prompts", config=types.CreateBatchJobConfig(dest="bq://PROJECT_ID.DATASET.reponses"))` | −50 % ; `src` et `dest` acceptent aussi `gs://BUCKET/...jsonl` |

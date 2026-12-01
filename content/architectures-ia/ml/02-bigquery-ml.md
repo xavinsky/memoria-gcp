@@ -94,7 +94,7 @@ Les fonctions `AI.*` envoient chaque ligne à un modèle Gemini d'Agent Platform
 SELECT avis_id,
   AI.GENERATE(
     ('Extrais le produit cité et le motif de réclamation : ', texte),
-    endpoint => 'gemini-3.5-flash',
+    endpoint => 'gemini-3.8-flash',
     output_schema => 'produit STRING, motif STRING, urgent BOOL') AS extrait
 FROM `PROJECT_ID.DATASET.avis`;
 
@@ -103,7 +103,7 @@ SELECT avis_id, AI.CLASSIFY(texte, ['livraison', 'facturation', 'qualité', 'aut
 FROM `PROJECT_ID.DATASET.avis`;
 ```
 
-`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-3.5-flash-lite` à la date de consultation, novembre 2026 ; passer explicitement `endpoint => 'gemini-3.5-flash'` ou un autre modèle choisi plutôt que de dépendre du défaut) ; les modèles plus récents, dont `gemini-3.5-flash`, ne sont servis que sur les *endpoints* multirégionaux `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
+`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-3.5-flash-lite` à la date de consultation, novembre 2026 ; passer explicitement `endpoint => 'gemini-3.8-flash'` ou un autre modèle choisi plutôt que de dépendre du défaut) ; les modèles plus récents, dont `gemini-3.8-flash`, ne sont servis que sur les *endpoints* multirégionaux `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
 
 ## Embeddings et recherche vectorielle
 

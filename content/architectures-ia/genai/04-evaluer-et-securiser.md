@@ -29,17 +29,14 @@ from vertexai import Client, types
 eval_client = Client(project="PROJECT_ID", location="REGION")
 prompts = pd.DataFrame({"prompt": ["Résume ce ticket : ...", "Quel est le délai de rétractation ?"]})
 
-actuel = eval_client.evals.run_inference(model="gemini-3.5-flash", src=prompts)
-candidat = eval_client.evals.run_inference(model="gemini-3.8-flash", src=prompts)  # [*]
+actuel = eval_client.evals.run_inference(model="gemini-3.8-flash", src=prompts)
+candidat = eval_client.evals.run_inference(model="gemini-3.5-flash-lite", src=prompts)
 resultat = eval_client.evals.evaluate(
     dataset=[actuel, candidat],
     metrics=[types.RubricMetric.GENERAL_QUALITY, types.RubricMetric.INSTRUCTION_FOLLOWING],
 )
 resultat.show()
 ```
-
-> [!TIP]
-> [\*] Gemini 3.8 Flash (`gemini-3.8-flash`), plus récent et plus capable que 3.5 Flash, peut être testé à sa place : son retrait n'interviendra pas avant le 2 septembre 2027 et il se règle en supervisé, mais il n'est servi que sur `global`, `us` et `eu` (voir [Choisir un modèle](#choisir-un-modele)).
 
 - **Ponctuelle ou comparative.** Une évaluation *pointwise* note chaque réponse seule ; une évaluation *pairwise* demande au juge laquelle de deux réponses est la meilleure. Le client GenAI ne propose pas de métriques *pairwise* : on compare deux modèles en passant leurs deux jeux de réponses à `evaluate()`, qui les note sur les mêmes rubriques. Le pipeline AutoSxS garde la comparaison par paires, sur des prédictions déjà produites.
 - **Modèle juge** (*autorater*) : la dernière version de la plupart des métriques gérées prend Gemini 3.5 Flash comme juge (un appel pour `GROUNDING`, six pour `GENERAL_QUALITY`) et n'est disponible que là où ce modèle l'est ; les versions précédentes s'appuient sur Gemini 2.5, retiré. Un juge a ses biais : inversion des réponses pour neutraliser la position, échantillonnage multiple pour stabiliser la note, et validation du juge contre quelques centaines de notes humaines avant de lui faire confiance.
@@ -72,7 +69,7 @@ Model Armor se branche de trois façons : par requête (`model_armor_config` du 
 from google.genai import types  # client google-genai : voir Appeler Gemini
 
 response = client.models.generate_content(
-    model="gemini-3.5-flash",  # [*]
+    model="gemini-3.8-flash",
     contents="Question de l'utilisateur",
     config=types.GenerateContentConfig(model_armor_config=types.ModelArmorConfig(
         prompt_template_name="projects/PROJECT_ID/locations/REGION/templates/entree",

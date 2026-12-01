@@ -90,7 +90,7 @@ scores = index @ vecteurs([question], "RETRIEVAL_QUERY")[0]
 contexte = "\n".join(f"[{i}] {fragments[i]}" for i in np.argsort(-scores)[:5])
 
 reponse = client.models.generate_content(
-    model="gemini-3.5-flash",
+    model="gemini-3.8-flash",
     contents=f"Question : {question}\n\nExtraits :\n{contexte}",
     config=types.GenerateContentConfig(system_instruction=(
         "Réponds uniquement à partir des extraits, cite-les par leur numéro. "
