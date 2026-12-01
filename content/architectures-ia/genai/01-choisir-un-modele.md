@@ -48,13 +48,16 @@ Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » 
 | Mode | Modèles proposés | Appel | Facturation |
 |---|---|---|---|
 | **Gemini** (Google) | Famille ci-dessus | `generateContent`, SDK `google-genai` | Jetons, ou débit provisionné |
-| **Partenaire en MaaS** | Anthropic Claude (Opus 5.5, Opus 5, Sonnet 5, Fable 5, Haiku 4.5…), xAI Grok 4.x, Mistral (Medium 3, Small 3.1, OCR, Codestral 2), AI21 Jamba [!PREVERSION] | API de l'éditeur exposée par la plateforme : format Messages d'Anthropic par `rawPredict`, API compatible OpenAI pour Grok | Jetons, au tarif de l'éditeur ; activation et acceptation des conditions dans Model Garden |
-| **Ouvert en MaaS** | Llama 3.3 et 4 (Maverick, Scout), DeepSeek (R1, V3.1, V3.2, OCR), Qwen3, gpt-oss 20B et 120B, Kimi K2, GLM, MiniMax M2, Gemma 4 26B, embeddings E5 | API *Chat Completions* compatible OpenAI | Jetons, sans machine réservée ; accès à accorder aux utilisateurs |
+| **Partenaire en MaaS** | Anthropic Claude (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2…), xAI Grok (4.7, 4.6), Mistral (Medium 3, Small 3.1, OCR, Codestral 2) ; [!PREVERSION] OpenAI GPT 6, Meta Muse, AI21 Jamba | API de l'éditeur exposée par la plateforme : format Messages d'Anthropic par `rawPredict`, API compatible OpenAI pour Grok | Jetons, au tarif de l'éditeur ; activation et acceptation des conditions dans Model Garden |
+| **Ouvert en MaaS** | gpt-oss 120B, Llama 4 (Maverick, Scout) ; [!PREVERSION] DeepSeek V4.1 Flash, GLM 5.2, Gemma 4 26B | API *Chat Completions* compatible OpenAI | Jetons, sans machine réservée ; accès à accorder aux utilisateurs |
 | **Ouvert auto-déployé** | Gemma, Llama, Qwen, modèles du Hub Hugging Face, poids réglés par soi | *Endpoint* dédié, conteneur vLLM, Hex-LLM (TPU), SGLang, TGI, ou vLLM sur [GKE](#gke) | Machines et accélérateurs, facturés tant que l'endpoint existe |
 
 Le MaaS convient au prototypage, au trafic variable et à qui ne veut pas gérer de GPU. L'auto-déploiement se justifie pour des poids personnalisés, un trafic élevé et prévisible (coût par jeton plus bas à pleine charge), le choix exact du matériel, ou une exigence d'isolement que le service mutualisé ne couvre pas. Le déploiement d'un endpoint est détaillé dans [Entraîner et servir un modèle](#entrainer-et-servir).
 
-Pour les modèles ouverts en MaaS, prompts et réponses ne sont pas partagés avec des tiers ; pour les partenaires comme pour les ouverts, la journalisation des prompts est désactivée par défaut. Les emplacements varient d'un modèle à l'autre : Claude 4.7 et suivants sont proposés sur les endpoints `global`, `us` et `eu`, mais le débit provisionné n'existe pas sur `global`.
+Pour les modèles ouverts en MaaS, prompts et réponses ne sont pas partagés avec des tiers ; pour les partenaires comme pour les ouverts, la journalisation des prompts est désactivée par défaut. Les emplacements varient d'un modèle à l'autre : Claude Opus 5.5 et Sonnet 5.5, par exemple, sont proposés sur les endpoints `global`, `us` et `eu`.
+
+> [!WARNING]
+> Les modèles Claude Fable et Mythos sont une exception : requêtes et réponses sont conservées jusqu'à 30 jours pour la surveillance des abus. L'option sans conservation, *Enterprise Frontier Safeguards* [!PREVERSION], est réservée aux entreprises éligibles ([documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/enterprise-frontier-safeguards)).
 
 ## Adapter le modèle
 
