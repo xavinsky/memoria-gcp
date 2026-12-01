@@ -89,7 +89,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 
 ## Pièges
 
-- **Un ID de modèle qui disparaît.** Un appel vers un modèle retiré échoue. Épingler l'ID complet dans la configuration, suivre la table des retraits et planifier la migration comme une mise à jour de dépendance, évaluation comprise. Au 24 septembre 2026, toute la génération 2.5 doit être migrée avant le 20 octobre.
+- **Un ID de modèle qui disparaît.** Un appel vers un modèle retiré échoue. Épingler l'ID complet dans la configuration, suivre la table des retraits et planifier la migration comme une mise à jour de dépendance, évaluation comprise. La génération 2.5 est retirée depuis le 20 octobre 2026.
 - **L'endpoint `global` pris par défaut.** Il donne la meilleure disponibilité et le moins d'erreurs 429, mais la requête peut être traitée dans n'importe quelle région. Pour une contrainte de résidence, utiliser `us`, `eu` ou une région, et bloquer `global` par la contrainte d'organisation `constraints/gcp.restrictEndpointUsage`. Le réglage et les corpus RAG Engine ne fonctionnent pas sur `global`.
 - **Un endpoint multirégional derrière un accès privé à Google.** Les hôtes `aiplatform.us.rep.googleapis.com` et `aiplatform.eu.rep.googleapis.com` ne passent pas par l'accès privé à Google : il faut un endpoint [Private Service Connect](#private-service-connect) vers les API régionales.
 - **Une *preview* en production.** Gemini 3.1 Pro [!PREVERSION] : pas de CMEK, pas de VPC Service Controls, pas d'engagement de résidence, et des changements possibles sans préavis.
