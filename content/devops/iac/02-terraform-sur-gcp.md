@@ -89,7 +89,7 @@ steps:
 ```
 
 - **Contrôle de conformité avant l'`apply`.** `gcloud beta terraform vet` [!PREVERSION] (composant `terraform-tools`) confronte le plan JSON à une bibliothèque de contraintes et renvoie le code 2 en cas de violation : `terraform show -json tfplan > tfplan.json`, puis `gcloud beta terraform vet tfplan.json --policy-library=POLICY_DIR`. Conftest ou OPA lisent le même JSON avec des règles Rego. Les stratégies d'organisation restent le garde-fou final, appliqué par l'API quel que soit l'outil.
-- **Avec Infrastructure Manager**, la CI ne lance pas Terraform elle-même : `gcloud infra-manager previews create` remplace le `plan`, `gcloud infra-manager deployments apply` l'`apply`, sous un compte de service qui porte `roles/config.agent`. Le module `im_cloudbuild_workspace` (dépôt `terraform-google-modules/bootstrap`) crée les deux déclencheurs Cloud Build : prévisualisation sur *pull request*, déploiement à la fusion. La configuration ne doit pas contenir de bloc `backend`, et Terraform est limité à la version 1.5.7.
+- **Avec Infrastructure Manager**, la CI ne lance pas Terraform elle-même : `gcloud infra-manager previews create` remplace le `plan`, `gcloud infra-manager deployments apply` l'`apply`, sous un compte de service qui porte `roles/config.agent`. Le module `im_cloudbuild_workspace` (dépôt `terraform-google-modules/bootstrap`) crée les deux déclencheurs Cloud Build : prévisualisation sur *pull request*, déploiement à la fusion. La configuration ne doit pas contenir de bloc `backend`. Infrastructure Manager exécute Terraform 1.5.7 par défaut, ou 1.16.5, payant, à demander par `--tf-version-constraint`.
 
 ## Modules de Google
 
