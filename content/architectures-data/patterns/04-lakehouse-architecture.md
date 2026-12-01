@@ -1,6 +1,7 @@
 ---
 title: "Lakehouse : tables ouvertes et gouvernance"
 id: lakehouse-architecture
+verifie: 2026-12-01
 ---
 
 Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un stockage objet, et leur ajoute ce qu'offre un entrepôt : tables transactionnelles, schéma, sécurité fine, performances. Quatre briques le composent : le **stockage objet**, un **format de table ouvert** ([Iceberg](#lexterm-iceberg-apache-iceberg)), un **catalogue partagé** qui tient les métadonnées, et **plusieurs moteurs** qui lisent et écrivent les mêmes tables. La gouvernance — recherche, lignage, qualité, droits — s'applique au-dessus, quel que soit le moteur.
@@ -13,7 +14,7 @@ Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un s
 |---|---|---|
 | Stockage | [Cloud Storage](#cloud-storage) | Fichiers Parquet et métadonnées Iceberg, dans des buckets du client |
 | Format | Apache Iceberg (V2 ; V3 [!PREVERSION], V1 non pris en charge) | Instantanés, évolution du schéma et du partitionnement, *time travel* |
-| Catalogue | Catalogue d'exécution de [Lakehouse](#lakehouse) (BigLake metastore) | Source de vérité des tables ; point de terminaison **Iceberg REST**, point **Hive** [!PREVERSION], catalogue Iceberg adossé à BigQuery |
+| Catalogue | Catalogue d'exécution de [Lakehouse](#lakehouse) (BigLake metastore) | Source de vérité des tables ; point de terminaison **Iceberg REST**, point **Hive**, catalogue Iceberg adossé à BigQuery (intégration héritée) |
 | Moteurs | [BigQuery](#bigquery), [Managed Service for Apache Spark](#managed-service-for-apache-spark), Flink, Trino | Calcul séparé du stockage, facturé par le moteur qui exécute |
 | Gouvernance | [Knowledge Catalog](#knowledge-catalog) | Catalogage automatique des tables, découverte, lignage, qualité, profil, glossaire |
 | Sécurité | IAM, *policy tags*, sécurité des lignes, masquage | Droits portés par BigQuery et le catalogue, jamais par l'accès direct au bucket |
@@ -29,11 +30,11 @@ La question qui tranche est celle du moteur qui écrit : c'est lui qui gère les
 | Type de table | Stockage | Qui écrit | Autres moteurs | Sécurité fine | Maintenance des fichiers |
 |---|---|---|---|---|---|
 | **Table native BigQuery** | Stockage BigQuery | BigQuery | Lecture par l'API Storage Read (connecteurs Spark, Trino) | Colonnes, lignes, masquage, vues autorisées | Aucune |
-| **Table Iceberg gérée** par BigQuery | Vos buckets, Iceberg + Parquet | BigQuery seul (DML, API Storage Write) | Lecture de l'instantané de métadonnées exporté | Colonnes et masquage ; ni sécurité des lignes, ni vues autorisées, ni vues matérialisées | Automatique : compactage, *clustering*, ramasse-miettes, facturés en DCU |
-| **Table Iceberg du catalogue** (REST) | Vos buckets, Iceberg | Moteurs open source ; BigQuery en DML [!PREVERSION] | Lecture et écriture par tout client Iceberg REST | IAM au niveau catalogue, espace de noms ou table | Par vous, ou par Google [!PREVERSION] |
-| [!PREVERSION] **Table Hive du catalogue** | Vos buckets, Parquet, ORC, Avro | Spark, Hive | BigQuery en lecture | IAM au niveau table | Par vous |
+| **Table Iceberg gérée** par BigQuery | Vos buckets, Iceberg + Parquet | BigQuery seul (DML, API Storage Write) | Lecture de l'instantané de métadonnées exporté | Colonnes, lignes, masquage ; ni vues autorisées, ni vues matérialisées | Automatique : compactage, *clustering*, ramasse-miettes, facturés en DCU |
+| **Table Iceberg du catalogue** (REST) | Vos buckets, Iceberg | Moteurs open source ; BigQuery en DML [!PREVERSION] | Lecture et écriture par tout client Iceberg REST | IAM au niveau catalogue, espace de noms ou table ; lignes et masquage par BigQuery | Par vous, ou par Google [!PREVERSION] |
+| **Table Hive du catalogue** | Vos buckets, Parquet, ORC, Avro | Spark, Hive | BigQuery en lecture | IAM au niveau table | Par vous |
 | **Table BigLake** (externe avec connexion) | Cloud Storage, S3 ou Azure (BigQuery Omni) | Le producteur des fichiers ; BigQuery lit seulement | Connecteurs BigQuery, avec les mêmes contrôles | Colonnes, lignes ; masquage sur Cloud Storage | Par le producteur des fichiers |
-| [!PREVERSION] **Accès multicloud** | S3 ou Cloud Storage, catalogue AWS Glue, Databricks Unity, Snowflake Horizon | Le propriétaire du catalogue distant | Lecture par Iceberg REST | IAM au niveau table | Hors Google Cloud |
+| **Accès multicloud** | S3, Azure ou Cloud Storage, catalogue AWS Glue, Databricks Unity, Snowflake Horizon | Le propriétaire du catalogue distant | Lecture par Iceberg REST | IAM au niveau table | Hors Google Cloud |
 
 La documentation Lakehouse recommande par défaut les **tables Iceberg du catalogue, servies par le point Iceberg REST** : c'est la configuration la plus interopérable entre les moteurs open source et BigQuery. Quand BigQuery est le seul à écrire, la table Iceberg gérée offre la même expérience qu'une table native, avec les fichiers dans vos buckets.
 
@@ -66,7 +67,7 @@ EXPORT TABLE METADATA FROM DATASET.ventes;
 - **Les données doivent-elles rester dans un format ouvert ?** Réversibilité, obligation de garder les fichiers dans ses propres buckets, lecture par un outil tiers : tables Iceberg, gérées par BigQuery si lui seul écrit.
 - **Un metastore Hive existe déjà ?** Le point Hive du catalogue le remplace sans réécrire les jobs.
 - **Les données restent chez un autre fournisseur ?** L'accès multicloud interroge un catalogue Glue ou Unity sans migration, ou une table BigLake lit S3 ou Azure par BigQuery Omni.
-- **Faut-il de la sécurité au niveau ligne ?** Elle est disponible sur les tables natives et les tables BigLake, pas sur les tables Iceberg gérées ni sur les tables du catalogue REST : servir la couche exposée en tables natives, ou filtrer par des vues.
+- **Faut-il de la sécurité au niveau ligne ?** Les politiques d'accès aux lignes de BigQuery couvrent les tables natives, BigLake, Iceberg gérées et Iceberg du catalogue d'exécution, pas les catalogues fédérés du multicloud. Sur les tables du catalogue, elles se posent en DDL BigQuery et leur filtre n'admet pas de sous-requête.
 
 ## Organiser en couches (médaillon)
 
@@ -84,7 +85,7 @@ La couche or est en général servie par BigQuery, pour les performances et la s
 
 - **Catalogage** : les tables enregistrées dans le catalogue d'exécution sont inscrites automatiquement dans Knowledge Catalog, comme les datasets et tables BigQuery.
 - **Découverte** : une analyse de découverte parcourt un bucket et crée des tables BigLake ou externes pour les données structurées, des **tables d'objets** pour les fichiers non structurés (réglages ci-dessous).
-- **Lignage** : suivi jusqu'à la colonne, alimenté par BigQuery, Spark, Datastream et Cloud Data Fusion ; il sert l'analyse d'impact avant un changement de schéma.
+- **Lignage** : alimenté automatiquement par BigQuery, Dataflow, Managed Service for Apache Spark, Cloud Data Fusion ou Managed Service for Apache Airflow, jusqu'à la colonne dans BigQuery et sur les tables Iceberg ; il sert l'analyse d'impact avant un changement de schéma.
 - **Qualité et profil** : analyses planifiées sur les tables BigQuery et les tables du catalogue Iceberg REST, résultats publiés dans le catalogue.
 - **Sens métier** : glossaires, descriptions de colonnes, aspects.
 
@@ -150,11 +151,11 @@ Un dossier donne une table : la découverte ne regroupe que des fichiers de mêm
 |---|---|---|---|
 | **IAM** | Projet, dataset, table ; catalogue, espace de noms, table | Tous les types | Rôles BigQuery et `biglake` |
 | ***Policy tags*** | Colonne | Natives, BigLake, Iceberg gérées | Taxonomie de tags posée sur les colonnes ; lecture réservée aux titulaires de *Fine-Grained Reader* sur le tag |
-| **Masquage dynamique** | Colonne | Natives, BigLake sur Cloud Storage, Iceberg gérées | Valeur remplacée à la lecture par `NULL`, une valeur par défaut ou un hachage, selon l'utilisateur |
-| **Politique d'accès aux lignes** | Ligne | Natives, BigLake | Filtre évalué à chaque requête, par groupe |
+| **Masquage dynamique** | Colonne | Natives, BigLake sur Cloud Storage, Iceberg gérées, Iceberg du catalogue (règle posée sur la colonne, sans *policy tag*) | Valeur remplacée à la lecture par `NULL`, une valeur par défaut ou un hachage, selon l'utilisateur |
+| **Politique d'accès aux lignes** | Ligne | Natives, BigLake, Iceberg gérées, Iceberg du catalogue | Filtre évalué à chaque requête, par groupe |
 | **Vue autorisée** | Sous-ensemble de lignes et colonnes | Natives, BigLake | La vue lit la table ; le lecteur n'a de droit que sur la vue |
 | **Dataset autorisé** | Toutes les vues d'un dataset | Idem | Autorise en bloc les vues d'un dataset sur un autre, sans les déclarer une à une |
-| **Credential vending** | Chemin de fichiers | Tables du catalogue Iceberg REST | Le catalogue délivre au moteur un jeton court, limité aux fichiers de la requête |
+| **Credential vending** | Chemin de fichiers | Tables du catalogue Iceberg REST | Le catalogue délivre au moteur un jeton court, limité aux fichiers de la requête ; sur une table à lignes filtrées ou colonnes masquées, seulement à qui a l'accès complet |
 
 ```sql
 CREATE ROW ACCESS POLICY filtre_emea
