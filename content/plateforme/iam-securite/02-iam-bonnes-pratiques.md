@@ -29,7 +29,7 @@ Les stratégies de refus utilisent une autre syntaxe (`principal://goog/subject/
 |---|---|---|
 | **Prédéfini** | `roles/bigquery.dataEditor`, `roles/run.invoker` | Par défaut : maintenu par Google, mis à jour quand le service évolue |
 | **Personnalisé** | `organizations/ORG_ID/roles/lecteurFacturation` | Quand aucun rôle prédéfini ne colle ; 300 par organisation et 300 par projet ; nouvelles permissions à reporter à la main |
-| [!DECONSEILLE] **De base** | Admin, Writer, Reader [!PREVERSION] ; Owner, Editor, Viewer (anciens rôles de base) | Bacs à sable seulement : des milliers de permissions sur tous les services ; ailleurs, rôles prédéfinis |
+| [!DECONSEILLE] **De base** | Admin, Writer, Reader ; Owner, Editor, Viewer (anciens rôles de base) | Bacs à sable seulement : des milliers de permissions sur tous les services ; ailleurs, rôles prédéfinis |
 
 Un rôle personnalisé se construit à partir d'un rôle prédéfini, en retirant des permissions, rarement en partant de zéro. Le rôle **Owner** permet en plus de modifier les stratégies : pour déléguer la gestion des accès sans donner l'accès aux données, *Project IAM Admin* ou *Folder IAM Admin* suffisent.
 
