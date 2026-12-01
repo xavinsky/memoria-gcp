@@ -77,7 +77,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 |---|---|
 | **Qualité** | 4 Argon pour les tâches de fond les plus difficiles, 3.1 Pro [!PREVERSION] pour le raisonnement ; 3.8 Flash couvre l'essentiel des agents et du code ; Flash-Lite pour la classification, l'extraction, le routage |
 | **Latence** | Flash-Lite, niveau de réflexion bas, sortie courte, *streaming* ; 3.8 Flash n'accepte pas `MINIMAL` (valeurs `LOW`, `MEDIUM` par défaut, `HIGH`) |
-| **Coût par jeton** | Flash-Lite < Flash < Pro ; lot et Flex PayGo à −50 % ; cache de contexte −90 % sur les jetons en cache (voir [Appeler Gemini](#appeler-gemini)) |
+| **Coût par jeton** | Flash-Lite < Flash < Pro ; lot et Flex PayGo à −50 % ; cache de contexte −90 % sur les jetons en cache (−95 % sur Gemini 4) (voir [Appeler Gemini](#appeler-gemini)) |
 | **Résidence des données** | Endpoint régional ou multirégional (`us`, `eu`) : le traitement ML reste dans la juridiction. L'endpoint `global` n'en garantit aucune |
 | **Contrôles de sécurité** | CMEK, VPC Service Controls, résidence et Access Transparency sur les modèles GA ; **aucun sur les modèles en *preview*** |
 | **Taille du contexte** | 1 M de jetons pour toute la famille Gemini ; au-delà d'un corpus qui tient dans le prompt, le RAG coûte moins cher qu'un contexte rempli à chaque appel |

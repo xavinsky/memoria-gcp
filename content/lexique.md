@@ -1240,7 +1240,7 @@ Donnée opaque que Gemini joint à son tour de conversation quand il réfléchit
 
 ## Cache de contexte (context caching)
 
-Réutilisation d'un préfixe de prompt déjà traité (document, instructions) : implicite et automatique, ou explicite avec une durée de vie ; les jetons servis depuis le cache coûtent 90 % de moins. Voir [Appeler Gemini depuis du code](#appeler-gemini).
+Réutilisation d'un préfixe de prompt déjà traité (document, instructions) : implicite et automatique, ou explicite avec une durée de vie ; les jetons servis depuis le cache coûtent 90 % de moins sur Gemini 3 (95 % sur Gemini 4). Voir [Appeler Gemini depuis du code](#appeler-gemini).
 
 ## Standard PayGo
 
