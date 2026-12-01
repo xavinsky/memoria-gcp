@@ -12,7 +12,7 @@ Deux bibliothèques : `google-cloud-vision` (module `google.cloud.vision`, API v
 | Texte épars (photo, panneau) | `TEXT_DETECTION` | `text_annotations`, `full_text_annotation` |
 | Texte dense, manuscrit, PDF/TIFF | `DOCUMENT_TEXT_DETECTION` | `full_text_annotation` : page → bloc → paragraphe → mot → symbole |
 | Objets avec boîtes | `OBJECT_LOCALIZATION` | `localized_object_annotations` (sommets normalisés 0-1) |
-| Visages (sans identification) | `FACE_DETECTION` | `face_annotations` : boîte, points, vraisemblance des émotions |
+| Visages (sans identification) | `FACE_DETECTION` | `face_annotations` : boîte et points ; vraisemblance des émotions [!DECONSEILLE] |
 | Monuments, logos | `LANDMARK_DETECTION`, `LOGO_DETECTION` | `landmark_annotations`, `logo_annotations` |
 | Modération | `SAFE_SEARCH_DETECTION` | `safe_search_annotation` : `adult`, `spoof`, `medical`, `violence`, `racy` |
 | Couleurs, recadrage, web | `IMAGE_PROPERTIES`, `CROP_HINTS`, `WEB_DETECTION` | `image_properties_annotation`, `crop_hints_annotation`, `web_detection` |
