@@ -1,5 +1,6 @@
 ---
 title: Speech-to-Text et Text-to-Speech en Python
+verifie: 2026-12-01
 ---
 
 Deux bibliothèques distinctes : `google-cloud-speech` pour la transcription et `google-cloud-texttospeech` pour la synthèse. Pour la transcription, tout code neuf passe par l'**API v2** (module `google.cloud.speech_v2`) : c'est la seule qui expose les *recognizers*, la transcription par lots vers Cloud Storage et le modèle `chirp_3`. Le module `google.cloud.speech` sans suffixe appelle l'API v1. Les deux clients s'authentifient par ADC (voir [Authentifier un appel à une API](#authentifier-un-appel)) ; ce que font les services et leurs tarifs sont dans les fiches [Speech-to-Text](#speech-to-text) et [Text-to-Speech](#text-to-speech).
@@ -38,7 +39,7 @@ La liste à jour des langues et des fonctions par modèle et par emplacement se 
 | Besoin | Méthode | Limites | Résultat |
 |---|---|---|---|
 | Extrait court, réponse immédiate | `client.recognize(request=RecognizeRequest(...))`, audio en `content=` ou `uri=` | 1 minute et 10 Mo | `response.results` |
-| Fichier long | `client.batch_recognize(...)` : opération longue | Audio sur Cloud Storage uniquement ; 8 h par fichier (1 h pour `chirp_3`, 20 min avec horodatage au mot) ; 5 fichiers par requête | En ligne (un seul fichier) ou JSON dans un bucket |
+| Fichier long | `client.batch_recognize(...)` : opération longue | Audio sur Cloud Storage uniquement ; 8 h par fichier (1 h pour `chirp_3`, 20 min avec horodatage au mot) ; 15 fichiers par requête | En ligne (un seul fichier) ou JSON dans un bucket |
 | Direct (micro, téléphonie) | `client.streaming_recognize(requests=générateur)` | 5 minutes par flux, 25 Ko d'audio par message, envoi au rythme du temps réel | Itérateur de réponses, résultats intermédiaires possibles |
 | Coût réduit, délai accepté | `batch_recognize(..., processing_strategy=DYNAMIC_BATCHING)` | Lots uniquement | Facturé 0,003 $ la minute au lieu de 0,016 $ |
 
@@ -50,7 +51,7 @@ config_lot = cloud_speech.RecognitionConfig(
     language_codes=["fr-FR"],
     model="chirp_3",
     features=cloud_speech.RecognitionFeatures(
-        diarization_config=cloud_speech.SpeakerDiarizationConfig(min_speaker_count=2, max_speaker_count=4),
+        diarization_config=cloud_speech.SpeakerDiarizationConfig(),  # nombre de locuteurs détecté
     ),
 )
 operation = client.batch_recognize(request=cloud_speech.BatchRecognizeRequest(
@@ -93,7 +94,7 @@ for reponse in client.streaming_recognize(requests=requetes(lire_micro())):
         print("final" if r.is_final else "provisoire", r.alternatives[0].transcript)
 ```
 
-Les options se posent dans `RecognitionFeatures` : `enable_word_time_offsets`, `enable_word_confidence`, `enable_automatic_punctuation`, `profanity_filter`, `max_alternatives`, `diarization_config` ; le vocabulaire métier passe par `adaptation=SpeechAdaptation(phrase_sets=[...])` (1 000 expressions au plus avec `chirp_3`). Avec `chirp_3`, la diarisation n'est proposée que dans une quinzaine de langues (français compris) ; l'horodatage au mot figure parmi les fonctions non garanties : activable en `recognize` et en lots, avec une perte de précision annoncée et des lots limités à 20 minutes.
+Les options se posent dans `RecognitionFeatures` : `enable_word_time_offsets`, `enable_word_confidence`, `enable_automatic_punctuation`, `profanity_filter`, `max_alternatives`, `diarization_config` ; le vocabulaire métier passe par `adaptation=SpeechAdaptation(phrase_sets=[...])` (1 000 expressions au plus avec `chirp_3`). Avec `chirp_3`, la diarisation n'est proposée que dans une quinzaine de langues (français compris) ; l'horodatage au mot s'active en `recognize` et en lots, pas en flux, peut réduire un peu la précision et limite les lots à 20 minutes.
 
 ## Text-to-Speech
 
@@ -114,7 +115,7 @@ open("message.ogg", "wb").write(reponse.audio_content)
 
 | Famille | Nom de voix | Entrée | Réglages |
 |---|---|---|---|
-| *Chirp 3: HD* | `fr-FR-Chirp3-HD-Charon` (30 styles nommés) | Texte ; SSML partiel, synchrone seulement [!PREVERSION] | Pas de `pitch` ; flux possible ; `speaking_rate` [!PREVERSION] |
+| *Chirp 3: HD* | `fr-FR-Chirp3-HD-Charon` (30 styles nommés) | Texte ; SSML partiel, synchrone seulement | Pas de `pitch` ; flux possible ; `speaking_rate` de 0,25 à 2 |
 | *Gemini-TTS* | `name="Charon"` avec `model_name="gemini-2.5-flash-tts"` | Texte et consigne de style (`SynthesisInput(text=, prompt=)`), 4 000 octets chacun | Style, débit et émotion par la consigne ; dialogue à plusieurs voix |
 | *Studio* | `fr-FR-Studio-A` | SSML sauf `<mark>`, `<emphasis>`, `<prosody pitch>`, `<lang>` | Narration |
 | *Neural2*, *WaveNet*, *Standard* | `fr-FR-Neural2-F`, `fr-FR-Wavenet-F`, `fr-FR-Standard-F` | SSML complet | `speaking_rate`, `pitch`, `volume_gain_db`, `effects_profile_id` |
@@ -142,12 +143,12 @@ lot.result(timeout=1800)
 
 ## Gemini ou API dédiée ?
 
-Gemini prend l'audio en entrée (jusqu'à 8,4 h environ, un fichier par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement — résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel (voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, Gemini-TTS passe par la même API Text-to-Speech : on le choisit pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
+Gemini prend l'audio en entrée (jusqu'à 8,4 h environ et 1 000 fichiers par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement — résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel (voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, Gemini-TTS passe par la même API Text-to-Speech : on le choisit pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Pièges
 
 - **Encodage mal déclaré.** `auto_decoding_config` ne lit que les formats à conteneur (WAV, FLAC, MP3, Ogg, WebM, MP4). Du PCM brut, typique d'un flux micro, exige `explicit_decoding_config` avec `sample_rate_hertz` et `audio_channel_count`, sans quoi la transcription est vide ou incohérente. 16 kHz est le taux recommandé ; ne pas rééchantillonner un audio téléphonique à 8 kHz, choisir `telephony`.
-- **Modèle absent de la région.** Le tableau des langues ne sert `chirp_3` qu'en `us` et `eu`, même si quelques exemples de la documentation l'appellent sur `global` : vérifier par `list_locations` avant de fixer l'emplacement. L'endpoint (`eu-speech.googleapis.com`) et l'emplacement du recognizer doivent être le même.
+- **Modèle absent de la région.** `chirp_3` existe en `us` et `eu`, pas sur l'endpoint `global` : vérifier par `list_locations` avant de fixer l'emplacement. L'endpoint (`eu-speech.googleapis.com`) et l'emplacement du recognizer doivent être le même.
 - **Audio long envoyé en synchrone.** `recognize` refuse au-delà d'une minute. Au-delà, déposer le fichier dans Cloud Storage et passer par `batch_recognize` ; un flux qui dépasse 5 minutes doit être rouvert par l'application.
 - **Bucket d'un autre projet.** La lecture des fichiers d'un lot se fait sous l'identité de l'agent de service `service-PROJECT_NUMBER@gcp-sa-speech.iam.gserviceaccount.com`, qui n'a accès par défaut qu'aux buckets de son projet.
 - **`operation.result()` trop court.** Les exemples de la documentation attendent 120 secondes ; une heure d'audio prend plus. Donner un délai réaliste, ou conserver `operation.operation.name` et interroger plus tard.
