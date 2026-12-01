@@ -1576,7 +1576,7 @@ Ensemble versionné de règles, écrites en Python, TypeScript ou Rego, que Pulu
 
 ## Plafond de dépense (spend cap)
 
-Type de budget Cloud Billing, en aperçu, limité à un projet et à un service éligible (Gemini API, Gemini Enterprise Agent Platform, Cloud Run, Cloud Run functions) : au-delà du montant mensuel, tout nouvel usage du service est mis en pause jusqu'à levée manuelle, sans suppression de ressources. Le déclenchement repose sur des coûts bruts estimés et n'est pas instantané. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
+Type de budget Cloud Billing, limité à un projet et à un service éligible (Gemini API, Gemini Enterprise Agent Platform, Cloud Run, Cloud Run functions) : au-delà du montant mensuel, tout nouvel usage du service est mis en pause jusqu'à la levée manuelle ou au mois suivant, sans suppression de ressources. Le déclenchement repose sur des coûts bruts estimés et n'est pas instantané. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
 
 ## Notification programmatique de budget
 
