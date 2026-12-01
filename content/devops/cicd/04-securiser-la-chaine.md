@@ -1,5 +1,6 @@
 ---
 title: Sécuriser la chaîne logicielle
+verifie: 2026-12-01
 ---
 
 Sécuriser la chaîne logicielle, c'est pouvoir **prouver** que ce qui tourne en production vient d'un code relu, a été construit par un *builder* de confiance à partir de dépendances maîtrisées, et n'a pas été modifié en chemin. Le cadre de référence est [SLSA](#lexterm-slsa-supply-chain-levels-for-software-artifacts) (*Supply-chain Levels for Software Artifacts*). Sur Google Cloud, chaque étape a son contrôle : la provenance signée de [Cloud Build](#cloud-build), l'analyse d'[Artifact Analysis](#artifact-analysis), l'admission par [Binary Authorization](#binary-authorization), et, en transverse, [Secret Manager](#secret-manager) et des identités sans clé.
