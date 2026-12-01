@@ -1,5 +1,6 @@
 ---
 title: Artifact Analysis
+verifie: 2026-12-01
 subgroup: CI/CD
 icon: categories/devops
 aka: Container Analysis
