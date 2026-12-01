@@ -1,5 +1,6 @@
 ---
 title: Le poste de développement
+verifie: 2026-12-01
 ---
 
 Le poste d'un développeur Google Cloud se décide sur deux questions : **où tourne le code** pendant qu'on l'écrit — sa propre machine, [Cloud Shell](#cloud-shell) ou [Cloud Workstations](#cloud-workstations) — et **avec quelle identité** il appelle les APIs. La réponse à la seconde ne varie pas : l'identité du développeur, ou un compte de service emprunté pour une durée courte, jamais une clé de compte de service posée sur le disque.
@@ -15,7 +16,7 @@ Le poste d'un développeur Google Cloud se décide sur deux questions : **où to
 | Identité | `gcloud auth login` et `gcloud auth application-default login` | Compte connecté à la console, autorisé au premier appel | Compte de l'utilisateur après connexion ; sinon, compte de service de la VM |
 | Accès aux ressources privées | Par VPN, Interconnect ou tunnel IAP | Aucun accès au VPC | Direct : le poste est dans le VPC |
 | Persistance | Disque local | 5 Gio dans `$HOME`, effacés après 120 jours sans session | Disque persistant sur `/home`, le reste est recréé à chaque démarrage |
-| Limites | Celles de la machine | 50 h par semaine, 12 h par session, arrêt après 1 h d'inactivité | Délais d'inactivité et de fonctionnement fixés par la configuration |
+| Limites | Celles de la machine | 50 h par semaine, 12 h par session, arrêt après 40 min d'inactivité | Délais d'inactivité et de fonctionnement fixés par la configuration |
 | Coût | Aucun côté Google | Gratuit | VM et disque, 0,05 $ par vCPU et par heure de poste démarré, 0,20 $ par heure et par cluster en permanence |
 | Choisir quand | Développement courant sans contrainte réseau ni de conformité | Dépannage, tutoriel, commande occasionnelle | Ressources privées, code qui ne doit pas quitter le projet, équipe à outiller à l'identique, grosse machine |
 
@@ -37,7 +38,7 @@ La gcloud CLI fournit des émulateurs locaux, en mémoire, qui exposent la même
 | [Firestore](#firestore) | `gcloud emulators firestore start --host-port=localhost:8080` | `FIRESTORE_EMULATOR_HOST` | Comportement transactionnel et limites de production ; index composites non suivis |
 | [Spanner](#spanner) | `gcloud emulators spanner start` (ou l'image Docker `gcr.io/cloud-spanner-emulator/emulator`) | `SPANNER_EMULATOR_HOST=localhost:9010` | TLS, authentification, IAM ; performances non représentatives |
 | [!PREVERSION] [Bigtable](#bigtable) | `gcloud beta emulators bigtable start` | `BIGTABLE_EMULATOR_HOST=localhost:8086` | Persistance, connexion sécurisée |
-| [!PREVERSION] Firestore en mode Datastore | `gcloud beta emulators datastore start` | `DATASTORE_EMULATOR_HOST` | Mêmes réserves que Firestore |
+| Firestore en mode Datastore | `gcloud emulators firestore start --database-mode=datastore-mode` | `DATASTORE_EMULATOR_HOST` | Mêmes réserves que Firestore |
 
 ```bash
 gcloud beta emulators pubsub start --project=PROJECT_ID &
@@ -72,7 +73,7 @@ gcloud auth application-default login --impersonate-service-account SA@PROJECT_I
 ## Pièges
 
 - **Une variable `GOOGLE_APPLICATION_CREDENTIALS` oubliée.** Elle passe avant tout le reste dans l'ordre de recherche des ADC : le code utilise alors une vieille clé au lieu des identifiants du développeur.
-- **Une variable d'émulateur restée définie.** Le client écrit dans l'émulateur en croyant écrire dans le projet, ou l'inverse dans un autre terminal. `gcloud beta emulators datastore env-unset` existe pour Datastore ; pour les autres, `unset`.
+- **Une variable d'émulateur restée définie.** Le client écrit dans l'émulateur en croyant écrire dans le projet, ou l'inverse dans un autre terminal. La retirer avec `unset`.
 - **Le compte de service d'un Cloud Workstations trop large.** Sans connexion de l'utilisateur, les ADC retombent sur le compte de service de la VM : lui donner le strict nécessaire (journaux, métriques, lecture de l'image dans Artifact Registry).
 - **Cloud Shell comme poste de travail ou comme automate.** Quota hebdomadaire, session coupée à 12 h, tâches non interactives arrêtées au bout de 40 minutes, aucun accès au VPC.
 - **Un cluster Cloud Workstations d'essai laissé en place.** Environ 145 $ par mois et par région, sans aucun poste démarré.
