@@ -2,6 +2,7 @@
 title: "gcloud : projets, API et IAM"
 subgroup: gcloud
 type: syntax
+verifie: 2026-12-01
 ---
 
 Un principal s'écrit `user:EMAIL`, `group:EMAIL`, `serviceAccount:EMAIL` ou `domain:DOMAINE`. Un rôle prédéfini s'écrit `roles/SERVICE.ROLE`, un rôle personnalisé `projects/PROJECT_ID/roles/ROLE_ID` ou `organizations/ORG_ID/roles/ROLE_ID`.
