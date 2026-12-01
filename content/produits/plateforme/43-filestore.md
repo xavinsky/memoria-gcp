@@ -43,8 +43,8 @@ docs:
 Serveur de fichiers NFS géré. Une instance Filestore expose un ou plusieurs partages sur un réseau VPC ; VMs [Compute Engine](#compute-engine), clusters [GKE](#gke), services Cloud Run, banques de données VMware Engine et machines sur site montent le même système de fichiers POSIX, en lecture-écriture concurrente.
 
 - **Niveaux de service principaux :**
-  - **Zonal** — calcul à haute performance, rendu, traitements par lots localisés. De 1 Tio à 9,75 Tio par pas de 256 Gio, ou de 10 Tio à 100 Tio par pas de 2,5 Tio.
-  - **Regional** — disponibilité à l'échelle de la région, résistance à la perte d'une zone. De 100 Gio à 9,75 Tio, puis de 10 Tio à 100 Tio ; les instances de moins de 1 Tio ne sont proposées que dans certaines régions et imposent des performances personnalisées.
+  - **Zonal** — calcul à haute performance, rendu, traitements par lots localisés. De 100 Gio à 10 239 Gio par pas de 1 Gio, puis de 10 Tio à 100 Tio par pas de 2,5 Tio ; sous 1 Tio, performances personnalisées obligatoires.
+  - **Regional** — disponibilité à l'échelle de la région, résistance à la perte d'une zone. De 100 Gio à 10 239 Gio, puis de 10 Tio à 100 Tio ; les instances de moins de 1 Tio ne sont proposées que dans certaines régions et imposent des performances personnalisées.
   - **Multishares for GKE (Enterprise)** — plusieurs partages découpés dans une même instance régionale, pour éviter une instance par volume persistant. De 1 Tio à 10 Tio.
   - [!DECONSEILLE] **Basic HDD** et **Basic SSD** — niveaux hérités, capacité extensible seulement à la hausse par pas de 1 Gio, jusqu'à 63,9 Tio, performances fixes ; Zonal ou Regional pour une nouvelle instance.
 - **Protocoles.** NFSv3 sur tous les niveaux ; NFSv4.1 sur Zonal, Regional et Enterprise, avec authentification Kerberos et chiffrement en transit (`krb5p`). Le raccordement passe par l'appairage de VPC, l'accès aux services privés ou Private Service Connect.
