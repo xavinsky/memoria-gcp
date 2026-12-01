@@ -52,8 +52,8 @@ Si les fragments et leurs métadonnées vivent déjà en base, la recherche vect
 |---|---|---|---|---|
 | `gemini-embedding-2` | Texte, image, PDF, audio, vidéo | 3 072, réductible | 8 192 | Préfixe dans le texte : `task: search result \| query: …` |
 | `gemini-embedding-001` | Texte, multilingue et code | 3 072, réductible | 2 048 | `task_type` |
-| `text-embedding-005` | Texte anglais, code | 768 | 2 048 | `task_type` |
-| `text-multilingual-embedding-002` | Texte multilingue | 768 | 2 048 | `task_type` |
+| [!DECONSEILLE] `text-embedding-005` | Texte anglais, code ; retiré le 1er avril 2027 | 768 | 2 048 | `task_type` |
+| [!DECONSEILLE] `text-multilingual-embedding-002` | Texte multilingue ; retiré le 1er avril 2027 | 768 | 2 048 | `task_type` |
 
 - **Tâche asymétrique.** Les fragments s'encodent en `RETRIEVAL_DOCUMENT`, les questions en `RETRIEVAL_QUERY` (ou `QUESTION_ANSWERING`) : une question et sa réponse ne se ressemblent pas, le type de tâche les rapproche.
 - **Dimensions réduites.** `output_dimensionality` (troncature Matryoshka) réduit stockage et latence pour une faible perte. Avec `gemini-embedding-001`, un vecteur tronqué n'est pas normalisé : le renormaliser avant un produit scalaire.
