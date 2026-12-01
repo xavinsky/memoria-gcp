@@ -18,7 +18,7 @@ BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir l
 | Réduire les dimensions, détecter des anomalies | `PCA`, `AUTOENCODER` | BigQuery, Agent Platform | Leur sortie sert aussi d'*embedding* (`AI.GENERATE_EMBEDDING`) |
 | Prévoir une série temporelle | `ARIMA_PLUS`, `ARIMA_PLUS_XREG` (avec covariables) | BigQuery | Saisonnalité, jours fériés (`HOLIDAY_REGION`), anomalies ; des milliers de séries par `TIME_SERIES_ID_COL` |
 | Prévoir sans entraîner | `AI.FORECAST` (TimesFM) | Aucun | Modèle de fondation préentraîné pour séries temporelles |
-| [!PREVERSION] Classer ou régresser sans entraîner | `AI.PREDICT` (TabFM) | Aucun | 50 variables et 10 classes au plus |
+| [!PREVERSION] Classer ou régresser sans entraîner | `AI.PREDICT` (TabFM) | Aucun | 128 variables, 10 classes et 80 000 lignes d'exemples échantillonnées au plus |
 | Expliquer la variation d'un indicateur | `CONTRIBUTION_ANALYSIS` | BigQuery | Quelles dimensions expliquent l'écart d'un indicateur entre des données de test et de contrôle (deux périodes, par exemple) |
 | Réutiliser un modèle entraîné ailleurs | `ONNX`, `TENSORFLOW`, `TENSORFLOW_LITE`, `XGBOOST` | Hors BigQuery | Chargé depuis Cloud Storage ; prédiction dans BigQuery ; 450 Mo au plus pour ONNX |
 | Appeler un modèle servi ailleurs | Modèle distant (`REMOTE WITH CONNECTION`) | Hors BigQuery | Gemini, modèles partenaires et ouverts, endpoint Agent Platform, API ML |

@@ -125,7 +125,7 @@ Tarifs de base publiés par la [page de tarification](https://cloud.google.com/p
 | Situation | Choix | Pourquoi |
 |---|---|---|
 | Données dans BigQuery, équipe SQL, besoin de référence rapide | [BigQuery ML](#bigquery-ml), arbres boostés d'abord | Aucune donnée à déplacer, coût à la requête ; `AUTOML_CLASSIFIER` si la référence ne suffit pas |
-| [!PREVERSION] Prédiction tabulaire ponctuelle, peu de variables, sans entraînement | `AI.PREDICT` (TabFM) | Rien à entraîner ni à servir ; 50 variables et 10 classes au plus |
+| [!PREVERSION] Prédiction tabulaire ponctuelle, peu de variables, sans entraînement | `AI.PREDICT` (TabFM) | Rien à entraîner ni à servir ; 128 variables et 10 classes au plus |
 | Images étiquetées, équipe sans spécialiste | AutoML image | Meilleur rapport effort-qualité, service géré |
 | Image lue ou décrite, pas de catégorie maison | Gemini ou [Vision AI](#vision-ai) | Aucun entraînement ; voir [Choisir un modèle](#choisir-un-modele) |
 | Texte ou vidéo à classer | Gemini par *prompt*, puis réglage supervisé | AutoML ne couvre plus ces données |

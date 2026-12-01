@@ -22,7 +22,7 @@ Une approche de *machine learning* se choisit d'abord sur la **nature de la tâc
 
 - **Deux chemins pour Gemini.** Depuis une application, le SDK `google-genai` (voir [Appeler Gemini](#appeler-gemini)). Depuis l'entrepôt, les fonctions `AI.GENERATE`, `AI.CLASSIFY` ou `AI.IF` de BigQuery appliquent le même modèle à chaque ligne d'une table, sans pipeline.
 - **Les API aussi s'appellent en SQL.** Un modèle distant BigQuery rend Vision, Translation, Natural Language, Document AI et Speech-to-Text appelables par `ML.ANNOTATE_IMAGE`, `ML.TRANSLATE`, `ML.UNDERSTAND_TEXT`, `ML.PROCESS_DOCUMENT` et `ML.TRANSCRIBE`. Le choix de l'API ne dépend donc pas de l'endroit où sont les données.
-- **Tabulaire sans entraînement.** `AI.PREDICT` [!PREVERSION] de BigQuery fait de la régression ou de la classification avec **TabFM**, un modèle de fondation pour données tabulaires : la requête reçoit une table d'exemples et une table à prédire, sans `CREATE MODEL`. Il accepte jusqu'à 50 variables et 10 classes.
+- **Tabulaire sans entraînement.** `AI.PREDICT` [!PREVERSION] de BigQuery fait de la régression ou de la classification avec **TabFM**, un modèle de fondation pour données tabulaires : la requête reçoit une table d'exemples et une table à prédire, sans `CREATE MODEL`. Il accepte jusqu'à 128 variables et 10 classes, avec au plus 80 000 lignes d'exemples échantillonnées.
 
 ## Questions qui départagent
 
