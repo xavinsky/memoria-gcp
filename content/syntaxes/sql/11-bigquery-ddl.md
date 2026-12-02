@@ -30,7 +30,7 @@ Créer et modifier datasets, tables, vues, fonctions et politiques en SQL. Le ch
 | Clustering | `CLUSTER BY client_id, statut` | Jusqu'à quatre colonnes de premier niveau, l'ordre compte |
 | Options de gestion | `OPTIONS (partition_expiration_days = 400, require_partition_filter = TRUE, description = '...', labels = [('env', 'prod')])` | Expiration par partition et filtre de partition obligatoire, pour une table partitionnée seulement |
 | Table qui expire | `OPTIONS (expiration_timestamp = TIMESTAMP_ADD(CURRENT_TIMESTAMP(), INTERVAL 7 DAY))` | Table supprimée à cette date |
-| Colonne d'identité | `id INT64 GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1)` | Valeurs générées ; `BY DEFAULT` accepte aussi une valeur fournie ; des valeurs peuvent être sautées |
+| [!PREVERSION] Colonne d'identité | `id INT64 GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1)` | Valeurs générées ; `BY DEFAULT` accepte aussi une valeur fournie ; des valeurs peuvent être sautées |
 | Clés primaire et étrangère | `PRIMARY KEY (id) NOT ENFORCED`, `FOREIGN KEY (client_id) REFERENCES DATASET.CLIENTS(id) NOT ENFORCED` | Non vérifiées par BigQuery, qui s'en sert pour optimiser les requêtes : l'unicité reste à garantir |
 | Créer depuis une requête (CTAS) | `CREATE TABLE DATASET.TABLE PARTITION BY jour CLUSTER BY client_id AS SELECT ...` | Schéma déduit de la requête ; `NOT NULL` n'est pas propagé |
 | Même schéma, sans données | `CREATE TABLE DATASET.T2 LIKE DATASET.T1` | Schéma et métadonnées copiés |
@@ -79,7 +79,7 @@ Créer et modifier datasets, tables, vues, fonctions et politiques en SQL. Le ch
 | Partitionnement Hive détecté | `CREATE EXTERNAL TABLE DATASET.EXT WITH PARTITION COLUMNS OPTIONS (format = 'PARQUET', uris = ['gs://BUCKET/ventes/*'], hive_partition_uri_prefix = 'gs://BUCKET/ventes', require_hive_partition_filter = TRUE)` | Colonnes déduites de chemins `.../jour=2026-06-01/pays=FR/...` ; les lister dans `WITH PARTITION COLUMNS (jour DATE, pays STRING)` pour les typer |
 | Table BigLake (accès délégué) | `` CREATE EXTERNAL TABLE DATASET.EXT WITH CONNECTION `PROJECT_ID.REGION.CONNECTION_ID` OPTIONS (format = 'PARQUET', uris = [...], max_staleness = INTERVAL 4 HOUR, metadata_cache_mode = 'AUTOMATIC') `` | Les utilisateurs n'ont plus besoin de droits sur le bucket ; cache de métadonnées. `WITH CONNECTION DEFAULT` utilise la connexion par défaut |
 | Table d'objets (fichiers non structurés) | `CREATE EXTERNAL TABLE DATASET.DOCS WITH CONNECTION DEFAULT OPTIONS (object_metadata = 'SIMPLE', uris = ['gs://BUCKET/pdf/*'])` | Une ligne de métadonnées par objet, entrée des fonctions `AI.*` |
-| Table Iceberg gérée | `CREATE TABLE DATASET.ICE (id INT64, jour DATE) CLUSTER BY id WITH CONNECTION DEFAULT OPTIONS (file_format = 'PARQUET', table_format = 'ICEBERG', storage_uri = 'gs://BUCKET/ice/')` | Données Parquet dans le bucket du client, DML et streaming complets ; ni `COPY`, ni `CLONE`, ni `SNAPSHOT`, ni renommage |
+| [!PREVERSION] Table Iceberg gérée | `CREATE TABLE DATASET.ICE (id INT64, jour DATE) CLUSTER BY id WITH CONNECTION DEFAULT OPTIONS (file_format = 'PARQUET', table_format = 'ICEBERG', storage_uri = 'gs://BUCKET/ice/')` | Données Parquet dans le bucket du client, DML et streaming complets ; ni `COPY`, ni `CLONE`, ni `SNAPSHOT`, ni renommage |
 | Publier l'instantané Iceberg pour d'autres moteurs | `EXPORT TABLE METADATA FROM DATASET.ICE` | Métadonnées Iceberg V2 écrites sous `storage_uri`, lisibles par Spark ; facturé en slots Enterprise |
 
 ### Fonctions, procédures, sécurité par ligne
@@ -89,7 +89,7 @@ Créer et modifier datasets, tables, vues, fonctions et politiques en SQL. Le ch
 | UDF SQL persistante | `CREATE OR REPLACE FUNCTION DATASET.ttc(ht NUMERIC, taux NUMERIC) RETURNS NUMERIC AS (ht * (1 + taux))` | Appel `DATASET.ttc(prix, 0.2)` depuis toute requête |
 | UDF temporaire | `CREATE TEMP FUNCTION norm(s STRING) AS (LOWER(TRIM(s)));` | Vit le temps de la requête ; nom sans dataset |
 | UDF JavaScript | `CREATE TEMP FUNCTION f(x FLOAT64) RETURNS FLOAT64 LANGUAGE js AS r"""return x * 2;""";` | `RETURNS` obligatoire ; plus lente qu'une UDF SQL |
-| UDF Python | `CREATE FUNCTION DATASET.f(x FLOAT64) RETURNS FLOAT64 LANGUAGE python OPTIONS (entry_point = 'f', runtime_version = 'python-3.11', packages = ['pandas==2.2']) AS r"""..."""` | Exécutée dans un conteneur géré |
+| [!PREVERSION] UDF Python | `CREATE FUNCTION DATASET.f(x FLOAT64) RETURNS FLOAT64 LANGUAGE python OPTIONS (entry_point = 'f', runtime_version = 'python-3.11', packages = ['pandas==2.2']) AS r"""..."""` | Exécutée dans un conteneur géré |
 | Fonction distante | `` CREATE FUNCTION DATASET.f(x STRING) RETURNS STRING REMOTE WITH CONNECTION `PROJECT_ID.REGION.CONNECTION_ID` OPTIONS (endpoint = 'https://...') `` | Appelle un service Cloud Run par lots de lignes |
 | Fonction de table (TVF) | `CREATE OR REPLACE TABLE FUNCTION DATASET.ventes_de(j DATE) AS SELECT * FROM DATASET.VENTES WHERE jour = j` | `SELECT * FROM DATASET.ventes_de('2026-06-01')` : une vue paramétrée |
 | Procédure stockée | `CREATE OR REPLACE PROCEDURE DATASET.purge(IN jours INT64, OUT nb INT64) BEGIN ... END` | Script SQL réutilisable, appelé par `CALL` |

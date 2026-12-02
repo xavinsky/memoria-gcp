@@ -53,7 +53,7 @@ for f in envois:
 | Pull synchrone | `subscriber.pull(subscription=sub, max_messages=100)`, puis `acknowledge(subscription=sub, ack_ids=[...])` | Job par lots qui vide un abonnement puis s'arrête |
 | *Push* | Pub/Sub appelle une URL HTTPS | Cloud Run ou Cloud Run functions, sans processus à maintenir |
 
-En *streaming pull*, le client prolonge lui-même le délai d'accusé des messages en cours (jusqu'à `max_lease_duration`, une heure par défaut) et lance le rappel dans un pool de threads. `FlowControl` borne le nombre de messages en mémoire (1 000 et 100 Mo par défaut).
+En *streaming pull*, le client prolonge lui-même le délai d'accusé des messages en cours (jusqu'à `max_lease_duration`, une heure par défaut) et lance le rappel dans un pool de threads. `FlowControl` borne le nombre de messages en mémoire (1 000 messages et 100 Mio par défaut).
 
 ```python
 from google.cloud import pubsub_v1

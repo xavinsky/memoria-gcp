@@ -56,12 +56,12 @@ La journalisation des requêtes et réponses vers [BigQuery](#bigquery) [!PREVER
 
 ## Couches de protection
 
-- **Filtres non configurables** : contenus pédopornographiques, données personnelles sensibles (arrêt `SPII`), récitation de contenus protégés (arrêt `RECITATION`). Toujours actifs.
+- **Filtres non configurables** : contenus pédopornographiques, données personnelles sensibles (arrêt `SPII`). Toujours actifs. Le filtre de citation (arrêt `RECITATION`) est distinct des filtres de sécurité.
 - **Filtres de contenu configurables** : quatre catégories (`HARM_CATEGORY_HATE_SPEECH`, `HARASSMENT`, `SEXUALLY_EXPLICIT`, `DANGEROUS_CONTENT`), chacune avec un seuil (`BLOCK_LOW_AND_ABOVE`, `BLOCK_MEDIUM_AND_ABOVE`, `BLOCK_ONLY_HIGH`, `BLOCK_NONE`, `OFF`) et une méthode (`SEVERITY` par défaut, ou `PROBABILITY`). Une réponse bloquée s'arrête avec `finish_reason = SAFETY` et un contenu vide.
 - **Instructions système** : elles orientent le modèle (sujets à refuser, ton, marque), sans rien garantir face à un utilisateur déterminé.
 - **Gemini comme filtre** : un appel à un modèle léger (Flash-Lite) qui classe l'entrée ou la sortie selon une politique propre à l'entreprise, pour les cas que les filtres génériques ne couvrent pas.
 - **[Sensitive Data Protection](#sensitive-data-protection)** : détection et masquage des données personnelles avant l'envoi au modèle ou avant l'affichage.
-- **Model Armor** : service Google Cloud (GA) qui inspecte prompts et réponses contre des **modèles** (*templates*) de filtres : injection de prompt et contournement (*jailbreak*), catégories d'IA responsable, données sensibles (par Sensitive Data Protection), URL malveillantes, texte des PDF. Chaque filtre a un seuil de confiance (`HIGH`, `MEDIUM_AND_ABOVE`, `LOW_AND_ABOVE`) et un mode : inspection seule, journalisée dans Cloud Logging, ou inspection et blocage.
+- **Model Armor** : service Google Cloud (GA) qui inspecte prompts et réponses contre des **modèles** (*templates*) de filtres : injection de prompt et contournement (*jailbreak*), catégories d'IA responsable, données sensibles (par Sensitive Data Protection), URL malveillantes, et texte des documents (PDF, CSV, DOCX…) par l'API directe seulement, pas par l'intégration à Gemini. Chaque filtre a un seuil de confiance (`HIGH`, `MEDIUM_AND_ABOVE`, `LOW_AND_ABOVE`) et un mode : inspection seule, journalisée dans Cloud Logging, ou inspection et blocage.
 
 Model Armor se branche de trois façons : par requête (`model_armor_config` du SDK, avec un modèle pour l'entrée et un pour la sortie), pour tout un projet par des **paramètres plancher** (*floor settings*) appliqués à chaque `generateContent`, ou sur Agent Gateway pour tous les agents qui y passent. Il s'intègre aussi à [Apigee](#apigee) et s'appelle directement par son API pour une application hors Google Cloud.
 
@@ -95,7 +95,7 @@ Une réponse ancrée cite ses sources : avec l'ancrage Google Search, Agent Sear
 - **Résidence.** Les données au repos restent dans l'emplacement choisi. Le traitement ML reste dans la juridiction avec un endpoint régional ou `us` / `eu` ; l'endpoint `global` ne donne aucune garantie. L'endpoint `eu` couvre les seuls États membres de l'Union : ni le Royaume-Uni ni la Suisse.
 - **Minimisation.** Jeux de réglage, jeux d'évaluation, journaux de requêtes et traces ne gardent que les données utiles ; les données personnelles y entrent pseudonymisées par Sensitive Data Protection, qui peut aussi masquer ce que l'application écrit dans ses journaux ([Well-Architected Framework, sécurité](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/security)).
 - **Périmètre.** [VPC Service Controls](#vpc-service-controls) enferme l'API de la plateforme, les buckets et les tables dans un périmètre contre l'exfiltration ; l'accès privé passe par [Private Service Connect](#private-service-connect). Un nouveau périmètre se pose d'abord en [mode simulation](https://docs.cloud.google.com/vpc-service-controls/docs/dry-run-mode) (*dry run*) : les violations sont journalisées sans être bloquées, ce qui révèle les flux légitimes à autoriser.
-- **Chiffrement.** CMEK par [Cloud KMS](#cloud-kms) sur l'inférence en ligne, les lots, le cache et le réglage, selon le modèle.
+- **Chiffrement.** CMEK par [Cloud KMS](#cloud-kms) sur l'inférence en ligne, les lots et le réglage, selon le modèle ; le cache durable ne la prend pas en charge.
 - **Accès.** Une règle d'administration Model Garden limite les modèles utilisables à une liste validée ; `constraints/gcp.restrictEndpointUsage` bloque l'endpoint `global`.
 
 ## Matrice risque → contrôle

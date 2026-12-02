@@ -3,6 +3,7 @@ title: Gemini Code Assist
 subgroup: Poste de développement
 icon: categories/developer-tools
 aka: Duet AI for Developers
+deprecie: "Nouveaux abonnements fermés depuis le 9 octobre 2026 : les abonnements existants vont jusqu'au terme du contrat, avec un renouvellement annuel possible jusqu'au 31 janvier 2027 et mensuel jusqu'au 31 décembre 2027. L'assistance agentique passe par Antigravity."
 schema:
   size: [760, 300]
   zones:
@@ -50,6 +51,7 @@ docs:
 
 Assistance au code adossée aux modèles Gemini, vendue par licence nommée dans deux éditions, **Standard** et **Enterprise**, au sein de l'offre Gemini for Google Cloud.
 
+- **Fin des ventes.** Les nouveaux abonnements Standard et Enterprise ne s'achètent plus depuis le 9 octobre 2026 ; l'agentique se poursuit dans [Antigravity](#antigravity), inclus dans les éditions Gemini Enterprise. Le mode agent de l'extension VS Code s'appuie sur Gemini CLI, que la documentation dit non optimisé pour les derniers modèles.
 - **Dans l'IDE.** Extension pour VS Code, les IDE JetBrains (IntelliJ, PyCharm) et Android Studio ; disponible aussi dans l'éditeur [Cloud Shell](#cloud-shell) et dans les images [Cloud Workstations](#cloud-workstations). Elle apporte la complétion au fil de la frappe, la génération de blocs à partir d'un commentaire, un chat conversationnel qui voit les fichiers ouverts, des *smart actions* au clic droit et des commandes préfixées par `/` (générer, expliquer, tester, corriger). Le code proposé est présenté en différentiel avant d'être accepté.
 - **Contexte local.** La *local codebase awareness* étend la lecture au-delà du fichier courant, sur les dossiers et fichiers désignés dans le tiroir de contexte. Un fichier `.aiexclude` retire des chemins du contexte envoyé.
 - [!PREVERSION] **Mode agent** (VS Code et IntelliJ). Le prompt part avec une liste d'outils : lecture et écriture de fichiers, `grep`, terminal, recherche Google, plus les serveurs **MCP** déclarés. Pour une tâche complexe, l'agent propose un plan à approuver, puis enchaîne action et évaluation ; toute opération modifiante demande une autorisation, qui peut être accordée une fois ou durablement. Les citations de sources ne sont pas disponibles dans ce mode.

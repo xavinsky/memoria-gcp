@@ -22,7 +22,7 @@ Chaque classe porte un code HTTP (`e.code`) et, pour gRPC, un statut (`e.grpc_st
 | `DeadlineExceeded` (sous `GatewayTimeout`) | 504 | `DEADLINE_EXCEEDED` | Délai du client dépassé | Seulement si l'appel est idempotent |
 | `RetryError` | — | — | Budget de relance épuisé ; `e.cause` porte la dernière erreur | Non : remonter |
 
-Le prédicat `google.api_core.retry.if_transient_error` retient `InternalServerError`, `TooManyRequests`, `ServiceUnavailable` et les erreurs de connexion.
+Le prédicat `google.api_core.retry.if_transient_error` retient `InternalServerError`, `TooManyRequests`, `ServiceUnavailable` et certaines erreurs de transport (`ConnectionError` et `ChunkedEncodingError` de `requests`, `TransportError` de `google-auth`).
 
 ## Relances par défaut
 
@@ -31,7 +31,7 @@ Chaque bibliothèque fixe sa politique, méthode par méthode :
 | Bibliothèque | Relance par défaut | Exemple |
 |---|---|---|
 | Clients générés (gRPC : Pub/Sub, Secret Manager, Tasks...) | Politique propre à chaque méthode, lisible dans `transports/base.py` du client ; aucune relance sur les méthodes non idempotentes | Pub/Sub `publish` : `Aborted`, `Cancelled`, `DeadlineExceeded`, `InternalServerError`, `ResourceExhausted`, `ServiceUnavailable`, `Unknown`, 600 s au total. Secret Manager `access_secret_version` : `ResourceExhausted` et `ServiceUnavailable`, 60 s ; `add_secret_version` : aucune |
-| [Cloud Storage](#cloud-storage) (`google-cloud-storage` 3.x) | `DEFAULT_RETRY` : 408, 429, 500, 502, 503, 504 et erreurs réseau, délai de 1 à 60 s, 120 s au total | Envoi, téléchargement et suppression relancés ; `rewrite` seulement si une précondition `if_generation_match` est donnée (`ConditionalRetryPolicy`) |
+| [Cloud Storage](#cloud-storage) (`google-cloud-storage` 3.x) | `DEFAULT_RETRY` : 408, 429, 500, 502, 503, 504 et erreurs réseau, délai de 1 à 60 s, 120 s au total | Envoi, téléchargement et suppression relancés ; `rewrite` seulement si une génération ou une précondition `if_generation_match` est donnée (`ConditionalRetryPolicy`) |
 | [BigQuery](#bigquery) (`google-cloud-bigquery`) | `DEFAULT_RETRY` sur les raisons `rateLimitExceeded`, `backendError`, `internalError`, `badGateway`, 600 s ; `job_retry` relance toute la requête sur `jobRateLimitExceeded`, `jobBackendError`, `jobInternalError` | `quotaExceeded` n'est jamais relancé ; `job_retry` ne s'applique pas si un `job_id` explicite est fourni |
 
 Quand le budget est épuisé, `Retry` lève `RetryError` ; une erreur hors prédicat remonte telle quelle dès la première tentative.

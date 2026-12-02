@@ -4,7 +4,7 @@ subgroup: IA
 type: syntax
 ---
 
-Appels du SDK `google-genai` (`pip install google-genai`, version 2.25) vers Gemini sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
+Appels du SDK `google-genai` (`pip install google-genai`, version 3.6) vers Gemini sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
 
 ### Client
 

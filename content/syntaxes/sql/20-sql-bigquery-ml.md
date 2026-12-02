@@ -77,7 +77,7 @@ Instructions et fonctions de BigQuery ML, du `CREATE MODEL` aux fonctions `AI.*`
 | Créer un index vectoriel | `CREATE VECTOR INDEX idx ON DATASET.DOCS_EMB(embedding) STORING (langue) OPTIONS (index_type = 'IVF', distance_type = 'COSINE', ivf_options = '{"num_lists": 1000}')` | Recherche approchée ; `TREE_AH` (ScaNN) en alternative ; un index par table ; colonnes stockées pour préfiltrer |
 | Régler le compromis rappel / vitesse | `options => '{"fraction_lists_to_search": 0.1}'` | Plus de listes lues : meilleur rappel, plus lent |
 | Forcer la recherche exacte | `options => '{"use_brute_force": true}'` | Ignore l'index |
-| Rechercher sur une colonne à embeddings autonomes | `AI.SEARCH(TABLE DATASET.DOCS, 'texte', 'délai de remboursement', mode => 'HYBRID', top_k => 5)` | Colonne source (et non la colonne vectorielle) d'une table à embeddings générés par `AI.EMBED` ; `mode` vaut `AUTO` par défaut, hybride si l'index vectoriel a des colonnes lexicales |
+| [!PREVERSION] Rechercher sur une colonne à embeddings autonomes | `AI.SEARCH(TABLE DATASET.DOCS, 'texte', 'délai de remboursement', mode => 'HYBRID', top_k => 5)` | Colonne source (et non la colonne vectorielle) d'une table à embeddings générés par `AI.EMBED` ; `mode` vaut `AUTO` par défaut, hybride si l'index vectoriel a des colonnes lexicales |
 | Supprimer l'index | `DROP VECTOR INDEX idx ON DATASET.DOCS_EMB` | — |
 
 > [!TIP]

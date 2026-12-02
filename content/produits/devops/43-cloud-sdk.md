@@ -37,6 +37,7 @@ docs:
   CLI bq: https://docs.cloud.google.com/bigquery/docs/reference/bq-cli-reference
   Outil gsutil: https://docs.cloud.google.com/storage/docs/gsutil
   Notes de version: https://docs.cloud.google.com/sdk/docs/release-notes
+verifie: 2026-12-02
 ---
 
 ## Ce que c'est
@@ -48,7 +49,7 @@ L'outil en ligne de commande de Google Cloud. La documentation distingue deux ni
 - **Niveaux de publication** : GA (stable, sans étiquette), `preview`, `beta`, `alpha`. Les commandes sont organisées en groupes imbriqués — `gcloud compute instances list`, `gcloud beta compute`.
 - **Configurations.** Une configuration est un jeu nommé de **propriétés** (projet, région, zone, compte actif, verbosité, invites). Les fichiers vivent dans `~/.config/gcloud` (ou `%APPDATA%\gcloud`, ou le chemin de `CLOUDSDK_CONFIG`). Plusieurs configurations cohabitent, activées par `gcloud config configurations activate` ou choisies à la commande par `--configuration`. Voir [Configurations gcloud](#gcloud-config).
 - **Authentification.** `gcloud init` enchaîne connexion et configuration. Ensuite : identifiants stockés (`gcloud auth login`), fichier d'identifiants (fédération d'identité de charge de travail ou clé de compte de service), ou jeton d'accès fourni directement pour les environnements sans stockage. `gcloud auth application-default login` écrit les *Application Default Credentials* que lisent les bibliothèques clientes — deux mécanismes distincts, à ne pas confondre (voir [Authentifier un appel](#authentifier-un-appel)). Sur une VM Compute Engine, dans Cloud Run ou dans Cloud Build, le serveur de métadonnées fournit les identifiants sans configuration ; dans [Cloud Shell](#cloud-shell), c'est le compte de la console.
-- **Sortie et scripts** : `--format` (json, yaml, csv, value), `--filter`, projections ; `gcloud topic formats`, `filters` et `projections` documentent la syntaxe. Un serveur MCP distant [!PREVERSION] expose `gcloud` et `bq` à une application d'IA.
+- **Sortie et scripts** : `--format` (json, yaml, csv, value), `--filter`, projections ; `gcloud topic formats`, `filters` et `projections` documentent la syntaxe. Un serveur MCP distant expose `gcloud` et `bq` à une application d'IA.
 - **Facturation** : l'outil est gratuit ; seules les ressources qu'il crée sont facturées.
 
 > [!WARNING]

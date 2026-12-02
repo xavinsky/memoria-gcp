@@ -41,7 +41,7 @@ docs:
 Service **serverless** de capture de changements (*change data capture*, CDC) et de réplication : il lit le journal de transactions d'une base de production et rejoue les modifications dans une destination analytique, sans requête lourde sur la source.
 
 - **Trois objets** : une **configuration de connectivité privée** (appairage VPC ou interface Private Service Connect) pour joindre une source sans passer par l'internet ; des **profils de connexion**, un par extrémité ; un **flux** (*stream*) qui relie un profil source à un profil de destination et choisit les tables.
-- **Sources** : bases MySQL, Oracle, PostgreSQL (dont AlloyDB), SQL Server, MongoDB, Spanner ; applications Salesforce, Salesforce Marketing Cloud, Microsoft Dataverse et ServiceNow.
+- **Sources** : bases MySQL, Oracle, PostgreSQL (dont AlloyDB), SQL Server, MongoDB, Spanner ; applications Salesforce, puis, en préversion [!PREVERSION], Salesforce Marketing Cloud, Microsoft Dataverse, ServiceNow et Workday.
 - **Destinations** : BigQuery, Cloud Storage, et les tables Apache Iceberg gérées par BigLake.
 - **Deux phases** : un **remplissage initial** (*backfill*) qui lit les tables entières, puis la capture continue des événements. Chaque événement est traduit dans un **type unifié**, représentation commune des types de toutes les sources.
 - **Écriture dans BigQuery** : en mode **fusion**, la table de destination reflète l'état courant de la source (`UPSERT`) ; en mode **ajout seul**, chaque changement devient une ligne, avec son type d'opération. Une colonne `datastream_metadata` porte l'identifiant de l'événement et l'horodatage de la source.

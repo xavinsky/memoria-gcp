@@ -15,10 +15,10 @@ Les salariés passent par Gemini Enterprise, les clients par une interface sur C
 | Ce qu'on déploie | Code ADK, LangChain, LangGraph, AG2, LlamaIndex ; ou conteneur qui respecte le contrat d'exécution (HTTP sur le port 8080) | Conteneur : serveur d'API ADK (FastAPI) généré, ou application maison | Conteneur et manifestes Kubernetes |
 | Commande | `adk deploy agent_engine`, `agents-cli deploy`, SDK `client.runtimes.create()` | `adk deploy cloud_run`, `gcloud run deploy` | `adk deploy gke` |
 | Sessions et mémoire | Gérées : Sessions, Memory Bank | À brancher : `--session_service_uri` vers Agent Platform Sessions (`agentengine://ID`) ou une base SQL ; en mémoire par défaut | Idem Cloud Run |
-| Mise à l'échelle | `min_instances` de 0 à 10 (1 par défaut), `max_instances` de 1 à 1 000 (100), 1 à 8 vCPU et 1 à 32 Gio par conteneur, `container_concurrency` 9 par défaut | Autoscaling de Cloud Run, jusqu'à zéro instance | Autoscaling des pods et des nœuds, GPU disponibles |
+| Mise à l'échelle | `min_instances` de 0 à 75 (1 par défaut), `max_instances` de 1 à 1 000 (100), 1, 2, 4, 6 ou 8 vCPU et 1 à 32 Gio par conteneur, `container_concurrency` 9 par défaut | Autoscaling de Cloud Run, jusqu'à zéro instance | Autoscaling des pods et des nœuds, GPU disponibles |
 | Identité | Identité d'agent (SPIFFE), ou compte de service | Compte de service du service ; identité d'agent prise en charge | Workload Identity Federation for GKE |
 | Réseau privé | Interface Private Service Connect vers un VPC ; VPC Service Controls | Sortie VPC directe ; VPC Service Controls | Réseau du cluster |
-| Exposition | Enregistrement dans Gemini Enterprise app ; *playground* de la console ; A2A [!PREVERSION] | URL HTTPS, point de terminaison A2A (`--a2a`) | Service, load balancer |
+| Exposition | Enregistrement dans Gemini Enterprise app ; *playground* de la console ; A2A [!PREVERSION] | URL HTTPS, point de terminaison A2A (`to_a2a()`) | Service, load balancer |
 | Facturation | vCPU-heure et Gio-heure allouées, à la seconde ; l'attente entre deux tours n'est pas facturée | Tarif Cloud Run | Nœuds du cluster |
 | Quand la choisir | Par défaut pour un agent en production, et obligatoire pour un agent ADK publié dans Gemini Enterprise | L'agent fait partie d'une application web, ou il faut maîtriser le serveur HTTP | Cluster existant, modèle ouvert servi à côté (vLLM), contraintes de plateforme |
 

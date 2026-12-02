@@ -7,7 +7,7 @@ subgroup: Calcul et réseau
 
 ![Arbre de décision : protocole, provenance des clients, puis portée du load balancer](../../svg/choix-load-balancer.svg)
 
-- **Protocole.** HTTP, HTTPS, HTTP/2, gRPC, WebSockets : **Application Load Balancer**, qui route sur l'hôte, le chemin, les en-têtes. TCP, avec déchargement TLS en option : **Network Load Balancer proxy**. UDP, ESP, GRE, ICMP, ou besoin que le backend voie l'adresse IP du client : **Network Load Balancer passthrough**, où les réponses repartent directement vers le client.
+- **Protocole.** HTTP, HTTPS, HTTP/2, gRPC, WebSockets : **Application Load Balancer**, qui route sur l'hôte, le chemin, les en-têtes. TCP, avec déchargement TLS en option : **Network Load Balancer proxy**. UDP, ESP, GRE, ICMP et ICMPv6, ou besoin que le backend voie l'adresse IP du client : **Network Load Balancer passthrough**, où les réponses repartent directement vers le client.
 - **Clients.** Internet : variante *externe*. Réseau VPC, réseau appairé, VPN ou Interconnect : variante *interne*.
 - **Portée.** Un load balancer **global** externe présente une adresse *anycast* unique et répartit vers plusieurs régions ; son équivalent interne est **interrégional**, joignable depuis toutes les régions par une adresse interne régionale. Un load balancer **régional** termine les connexions et le TLS dans une seule région : c'est le choix imposé par une exigence de juridiction.
 
@@ -23,8 +23,8 @@ subgroup: Calcul et réseau
 | **Network LB proxy externe global** | TCP, TLS en option | Plusieurs régions | GFE fondé sur Envoy | Premium | Protocole TCP non HTTP exposé mondialement |
 | **Network LB proxy externe régional** | TCP | Une région | Envoy | Premium ou Standard | TCP avec contrainte de juridiction |
 | **Network LB proxy interne** (régional, interrégional) | TCP sans déchargement TLS | Une ou plusieurs régions | Envoy | Premium | Service TCP interne derrière une adresse stable |
-| **Network LB passthrough externe** | TCP, UDP, ESP, GRE, ICMP | Régional ; global [!PREVERSION] | Maglev | Premium ou Standard (régional) | Adresse du client conservée, protocoles non TCP |
-| **Network LB passthrough interne** | TCP, UDP, ICMP, SCTP, ESP, AH, GRE | Régional ; accès global en option | Andromeda | Premium | Appliances réseau, saut suivant de routes, bases en haute disponibilité |
+| **Network LB passthrough externe** | TCP, UDP, ESP, GRE, ICMP, ICMPv6 | Régional ; global [!PREVERSION] | Maglev | Premium ou Standard (régional) | Adresse du client conservée, protocoles non TCP |
+| **Network LB passthrough interne** | TCP, UDP, ICMP, ICMPv6, SCTP, ESP, AH, GRE | Régional ; accès global en option | Andromeda | Premium | Appliances réseau, saut suivant de routes, bases en haute disponibilité |
 
 Les load balancers globaux externes n'existent qu'en niveau Premium ; tous les load balancers internes utilisent le réseau de Google. Pour un service Cloud Run, les **NEG sans serveur** ne se branchent que sur les Application Load Balancers — jamais sur un Network LB.
 
@@ -39,7 +39,7 @@ Les load balancers globaux externes n'existent qu'en niveau Premium ; tous les l
 | **[Cloud DNS](#cloud-dns)** | Enregistrement A ou AAAA vers l'adresse du load balancer ; autorisation DNS des certificats | Zone publique ou privée |
 | **[Identity-Aware Proxy](#identity-aware-proxy)** | N'admet que des utilisateurs authentifiés, par IAM | Service de backend d'un Application LB ; incompatible avec Cloud CDN sur un même service de backend à NEG sans serveur |
 
-Un Application LB interne interrégional n'a pas d'adresse anycast : on lui donne une règle de transfert, donc une adresse interne, dans chaque région où se trouvent des clients, et une politique de routage DNS géographique de Cloud DNS envoie chaque client vers l'adresse de sa région.
+Un Application LB interne interrégional n'a pas d'adresse anycast : on lui donne une règle de transfert globale par région, qui utilise une adresse IP interne régionale, dans chaque région où se trouvent des clients, et une politique de routage DNS géographique de Cloud DNS envoie chaque client vers l'adresse de sa région.
 
 ## Exemple Pulumi : Cloud Run derrière un Application LB externe global
 
@@ -101,7 +101,7 @@ Le certificat géré par le load balancer n'est émis qu'une fois l'enregistreme
 - **Affinité de session sur un NEG sans serveur.** Elle ne s'applique pas ; utiliser l'affinité de session de Cloud Run.
 - **Le port 80 oublié.** Une règle de transfert HTTPS ne répond que sur 443 ; ajouter une seconde règle sur 80, avec un mappage d'URL qui redirige vers HTTPS.
 - **Activer un jeu WAF directement en blocage.** Passer d'abord la règle Cloud Armor en `preview`, lire les journaux, puis bloquer.
-- **Les NEG sans serveur en régional.** Le trafic vers les NEG sans serveur des load balancers régionaux, externes et internes, est plafonné à 5 000 requêtes par seconde par projet, tous load balancers confondus.
+- **Les NEG sans serveur en régional.** Le trafic vers les NEG sans serveur des load balancers régionaux, externes et internes, est plafonné à 5 000 requêtes par seconde par projet et par région, tous load balancers confondus.
 
 ## Alternatives en logiciel libre
 

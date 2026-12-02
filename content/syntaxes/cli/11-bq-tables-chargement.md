@@ -82,7 +82,7 @@ Les tables se désignent `DATASET.TABLE`, ou `PROJECT_ID:DATASET.TABLE` hors du 
 | Instantané (*snapshot*) | `bq cp --snapshot --no_clobber --expiration=2592000 DATASET.TABLE DATASET.TABLE_SNAP` | Lecture seule, facturé sur les seuls octets qui diffèrent de la table de base ; expire après 30 jours |
 | Instantané d'un état passé | `bq cp --snapshot --no_clobber 'DATASET.TABLE@-3600000' DATASET.TABLE_SNAP` | État d'il y a une heure (décalage en millisecondes) |
 | Clone modifiable | `bq cp --clone --no_clobber DATASET.TABLE DATASET.TABLE_CLONE` | Table inscriptible qui ne facture que ses propres modifications |
-| Restaurer depuis un instantané | `bq cp --restore --no_clobber DATASET.TABLE_SNAP DATASET.TABLE_RESTAUREE` | Table standard, inscriptible ; `--force` à la place de `--no_clobber` pour écraser la table d'origine |
+| Restaurer depuis un instantané | `bq cp --no_clobber DATASET.TABLE_SNAP DATASET.TABLE_RESTAUREE` | Table standard, inscriptible ; `--force` à la place de `--no_clobber` pour écraser une table existante ; `--restore` est [!DECONSEILLE] (en cours d'abandon) ; `--clone` donne une table inscriptible qui ne facture que ses modifications |
 | Restaurer une table supprimée ou abîmée | `bq cp 'DATASET.TABLE@1767225600000' DATASET.TABLE_RESTAUREE` | État à cet horodatage en millisecondes (`date -d '2026-01-01 00:00:00Z' +%s000`), dans la fenêtre de time travel |
 
 > [!TIP]

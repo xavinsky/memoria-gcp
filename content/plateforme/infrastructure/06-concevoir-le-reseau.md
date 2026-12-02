@@ -56,7 +56,7 @@ gcp.compute.RouterNat(
 | Mécanisme | Ce qui est partagé | Transitif | Recouvrement d'adresses | Quand le choisir |
 |---|---|---|---|---|
 | **Shared VPC** | Un seul réseau, dans un projet hôte ; les projets de service y créent leurs ressources | Sans objet | Impossible | Plusieurs équipes, une administration réseau centrale : le choix par défaut dans une organisation |
-| **Hub [NCC](#network-connectivity-center)**, spokes VPC | Routes de sous-réseau entre jusqu'à 250 réseaux, entre projets et organisations | Oui | Non, sauf NAT entre VPC | Plus de deux ou trois réseaux ; la méthode que recommande le guide de conception |
+| **Hub [NCC](#network-connectivity-center)**, spokes VPC | Routes de sous-réseau entre jusqu'à 250 spokes VPC actifs par hub, entre projets et organisations | Oui | Non, sauf NAT entre VPC | Plus de deux ou trois réseaux ; la méthode que recommande le guide de conception |
 | **Appairage de VPC** | Routes de sous-réseau entre deux réseaux ; ni pare-feu, ni DNS | Non | Non | Deux réseaux seulement, ou insertion d'appliances réseau tierces |
 | **[Private Service Connect](#private-service-connect)** | Un seul service, derrière une adresse interne du consommateur | Non | Oui | Consommer ou publier un service entre équipes ou éditeurs sans ouvrir le réseau |
 | **[HA VPN](#cloud-vpn)** entre VPC | Routes BGP à travers des tunnels | Oui | Non | Chiffrement exigé, ou points d'accès de services non propagés par NCC ; débit limité par tunnel |
@@ -68,7 +68,7 @@ Un projet est hôte ou de service, jamais les deux, et un projet de service n'a 
 
 ## Sortie Internet et accès aux API Google
 
-- **Pas d'adresse externe sur les VM** : la contrainte d'organisation `compute.vmExternalIpAccess` la refuse. La sortie passe par [Cloud NAT](#cloud-nat), une passerelle par réseau et par région, avec des adresses statiques quand un partenaire filtre par adresse source.
+- **Pas d'adresse externe sur les VM** : la contrainte d'organisation `compute.vmExternalIpAccess` (ou sa version gérée `compute.managed.vmExternalIpAccess`) la refuse. La sortie passe par [Cloud NAT](#cloud-nat), une passerelle par réseau et par région, avec des adresses statiques quand un partenaire filtre par adresse source.
 - **API Google** : l'**[accès privé à Google](#lexterm-acces-prive-a-google)**, activé par sous-réseau, suffit pour des VM sans adresse externe ; il ne passe pas par Cloud NAT. Pour des clients du site, ou pour ne laisser joindre que les API compatibles VPC Service Controls, on résout `*.googleapis.com` vers `private.googleapis.com` (`199.36.153.8/30`) ou `restricted.googleapis.com` (`199.36.153.4/30`).
 - **Endpoint Private Service Connect pour les API** : une adresse interne choisie par le projet, liée au paquet `all-apis` ou `vpc-sc`. C'est la forme à retenir pour annoncer l'accès aux API vers le site par BGP, ou pour avoir des adresses différentes selon le réseau.
 - **Services managés** (Cloud SQL, AlloyDB, Memorystore...) : Private Service Connect quand le service le propose ; l'accès aux services privés par appairage demande de réserver une plage par producteur et n'est pas transitif.

@@ -13,7 +13,7 @@ Le code reste en général chez son hébergeur (GitHub, GitLab, Bitbucket) : on 
 | **Secure Source Manager** | Forge hébergée par Google | Fichier `.cloudbuild/triggers.yaml` dans le dépôt ; webhooks vers Jenkins ou autre | `gcloud source-manager`, API | Developer Connect (proxy Git), Cloud Build | 1 000 $ par instance et par mois |
 | **Déclencheur webhook** seul | Toute forge capable d'appeler une URL (Gitea, Forgejo, Azure Repos…) | Webhook, filtré sur la charge utile | `gcloud builds triggers create webhook` | Cloud Build | Gratuit |
 
-- **Developer Connect par défaut.** Une seule connexion sert plusieurs produits et plusieurs projets, et son proxy Git ramène l'accès au dépôt à une autorisation IAM, sans jeton manipulé par l'appelant. Le proxy ne sert que la lecture : `git clone` passe, `git push` non.
+- **Developer Connect par défaut.** Une seule connexion sert plusieurs produits et plusieurs projets, et son proxy Git ramène l'accès au dépôt à une autorisation IAM, sans jeton manipulé par l'appelant. Le proxy sert la lecture ; les écritures (`git push`) demandent le rôle `roles/developerconnect.gitProxyUser` sur une connexion système, et ne passent pas pour un dépôt Secure Source Manager.
 - **2ᵉ génération** quand Cloud Build doit être déclenché par autre chose qu'un événement de dépôt (appel manuel, message Pub/Sub, webhook d'un outil tiers), ou quand toute la connexion doit être décrite en Terraform, jetons compris.
 - **Webhook seul** pour une forge qu'aucun des deux mécanismes ne connaît : Cloud Build reçoit l'événement sur une URL authentifiée par un secret de Secret Manager, et clone le dépôt dans une étape, avec une clé SSH elle aussi rangée dans Secret Manager.
 

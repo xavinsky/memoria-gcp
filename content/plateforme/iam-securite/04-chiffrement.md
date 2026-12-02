@@ -15,11 +15,11 @@ Le pilier sécurité du [Well-Architected Framework](#well-architected) résume 
 |---|---|---|---|---|
 | **Chiffrement par défaut** | Google, clés internes invisibles | Rien | Inclus | Aucune |
 | **CMEK logiciel** (`SOFTWARE`) | Cloud KMS, projet du client | Emplacement, rotation, désactivation, destruction, IAM, journaux d'accès | 0,06 $ par version active et par mois ; 0,03 $ les 10 000 opérations | Trousseaux, clés, rôles et rotation à gérer |
-| **Autokey** | Cloud KMS, clés `HSM` créées à la demande | Comme une clé HSM ; l'administrateur KMS garde la main | Prix des clés HSM ; 100 versions gratuites par mois | Configuration unique par dossier ou projet |
+| **Autokey** | Cloud KMS, clés `HSM` créées à la demande | Comme une clé HSM ; l'administrateur KMS garde la main | Prix des clés HSM, sans frais supplémentaires pour Autokey | Configuration unique par dossier ou projet |
 | **Cloud HSM** (`HSM`) | Modules matériels Google certifiés FIPS 140-2 niveau 3, partagés | Idem CMEK, plus une attestation par clé | 1 $ par version et par mois (AES-256, RSA 2048) ; 2,50 $ pour RSA 3072/4096 et EC | Comme CMEK logiciel |
-| **Cloud HSM mono-locataire** (`HSM_SINGLE_TENANT`) | Partitions HSM dédiées, administrées par le client | Isolement cryptographique, accès de Google accordé ou retiré, quorum d'administrateurs | 3 500 $ par instance et par mois, clés comprises jusqu'à 15 000 versions | Quorum, clés de contrôle hors Google, rafraîchissement tous les 730 jours ; régions limitées |
+| **Cloud HSM mono-locataire** (`HSM_SINGLE_TENANT`) | Partitions HSM dédiées, administrées par le client | Isolement cryptographique, accès de Google accordé ou retiré, quorum d'administrateurs | 3 500 $ par instance et par mois, clés comprises jusqu'à 15 000 versions | Quorum, clés de contrôle hors Google, rafraîchissement au plus tous les 730 jours ; régions limitées |
 | **Cloud EKM** (`EXTERNAL`, `EXTERNAL_VPC`) | Gestionnaire externe d'un partenaire | Google ne voit jamais le matériel de la clé ; le gestionnaire peut refuser chaque opération | 3 $ par version et par mois, plus la facture du partenaire | Disponibilité du gestionnaire externe à garantir ; tous les services CMEK ne l'acceptent pas |
-| **CSEK** (clé fournie à chaque requête) | Le client, hors de Google | Tout, y compris la perte définitive | Inclus | Clé à transmettre à chaque appel ; Cloud Storage seulement |
+| **CSEK** (clé fournie à chaque requête) | Le client, hors de Google | Tout, y compris la perte définitive | Inclus | Clé à transmettre à chaque appel ; Cloud Storage, et Compute Engine où elle est dépréciée |
 
 Tarifs de la [page de prix Cloud KMS](https://cloud.google.com/kms/pricing), consultée en septembre 2026. Tout est facturé au projet qui porte la clé, même quand elle protège une ressource d'un autre projet. Une version désactivée ou programmée pour destruction reste facturée ; seule une version détruite est gratuite.
 

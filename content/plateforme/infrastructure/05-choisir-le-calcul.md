@@ -18,7 +18,7 @@ La première question porte sur la **forme de la charge** : un service qui répo
 | **GKE Autopilot** | API Kubernetes complète, pas d'accès aux nœuds | Volumes persistants, StatefulSets | GPU et TPU demandés par le Pod | Pods protégés de l'éviction jusqu'à 7 jours |
 | **Cloud Run service** | Conteneur, CPU, mémoire, concurrence ; x86 seulement | Aucun : système de fichiers en mémoire ; montages Cloud Storage ou NFS | L4 ou RTX PRO 6000, un par instance | 60 minutes par requête |
 | **Cloud Run functions** | Code source et déclencheur ; mêmes réglages qu'un service | Aucun | Oui | 60 minutes en HTTP, 9 minutes en événementiel créé par l'API Cloud Functions v2 |
-| **Cloud Run job** | Tâches indexées en parallèle, relances | Aucun | Oui | 168 heures par tâche, 1 heure avec GPU |
+| **Cloud Run job** | Tâches indexées en parallèle, relances | Aucun | Oui | 168 heures par tâche, 12 heures avec GPU |
 | **Cloud Run worker pool** | Consommateur sans URL ni requête entrante | Aucun | Oui | Aucune |
 | **Batch** | Job de VM : séries, Spot, réservations, MPI | Disques, Filestore, Cloud Storage FUSE | Séries A et G | 14 jours en exécution, 7 jours en Flex-start |
 

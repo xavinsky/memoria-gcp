@@ -68,7 +68,7 @@ Service de métriques de **Google Cloud Observability**, le nom d'ensemble sous 
 - **Facturation** au volume ingéré : les métriques Google Cloud sont gratuites, les autres sont facturées à partir de 150 Mio par compte de facturation et par mois. Les métriques Prometheus sont comptées en échantillons. Les appels d'API en écriture ne sont pas facturés ; la lecture l'est au-delà d'un quota gratuit, sauf depuis la console.
 
 > [!WARNING]
-> La rétention n'est pas la même partout : six semaines pour les métriques Google Cloud, vingt-quatre mois pour les métriques personnalisées, externes et Prometheus, avec un ré-échantillonnage progressif. Une analyse sur plusieurs trimestres suppose donc soit une métrique personnalisée, soit un export vers [BigQuery](#bigquery).
+> La rétention n'est pas la même partout : six semaines pour la plupart des métriques Google Cloud (vingt-quatre mois pour celles de Compute Engine, GKE, Cloud Storage, BigQuery, Cloud SQL et des load balancers), vingt-quatre mois pour les métriques personnalisées, externes et Prometheus, avec un ré-échantillonnage progressif. Une analyse sur plusieurs trimestres suppose donc soit une métrique personnalisée, soit un export vers [BigQuery](#bigquery).
 
 ## À quoi ça sert
 

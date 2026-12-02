@@ -22,7 +22,7 @@ Le *Runner* pilote la boucle : il transmet le message à l'agent, fait appeler l
 | **Serveur MCP** | `McpToolset` (extra `google-adk[mcp]`), `ToolboxToolset` pour MCP Toolbox | Les outils d'un serveur MCP, local ou distant (voir [MCP et A2A](#protocoles-mcp-a2a)) |
 | **Agent comme outil** | `AgentTool(agent)` | Le parent appelle l'agent comme une fonction et garde la main |
 | **Sous-agents** | `sub_agents=[...]`, avec `mode="chat"`, `"task"` ou `"single_turn"` | Le modèle délègue par un appel `transfer_to_agent` ; le mode fixe si le sous-agent parle à l'utilisateur et quand il rend la main |
-| **Workflow** | `Workflow(edges=[...])` ; `SequentialAgent`, `ParallelAgent`, `LoopAgent` | Un graphe de nœuds (agents, fonctions, outils) au routage explicite ; les trois agents de flux restent disponibles pour les enchaînements simples |
+| **Workflow** | `Workflow(edges=[...])` ; `SequentialAgent`, `ParallelAgent`, `LoopAgent` | Un graphe de nœuds (agents, fonctions, outils) au routage explicite ; les trois agents de flux historiques sont supplantés par les workflows à base de graphe |
 | **Session et état** | `SessionService` : en mémoire, base SQL (SQLAlchemy), `VertexAiSessionService` | Historique d'une conversation ; l'état se partage par préfixe : aucun (session), `user:`, `app:`, `temp:` (une seule invocation) |
 | **Mémoire** | `MemoryService` : en mémoire, `VertexAiMemoryBankService` ; outils `load_memory`, `preload_memory` | Ce que l'agent retient d'une session à l'autre ; Memory Bank en extrait les faits utiles par un modèle |
 | **Callbacks** | `before_` et `after_` `agent`, `model`, `tool` | Code exécuté à chaque étape. Renvoyer un objet court-circuite l'étape : garde-fou, cache, réponse simulée |
@@ -84,7 +84,7 @@ adk eval assistant_stock assistant_stock/stock.evalset.json
 
 `root_agent` est le seul nom imposé. Le dictionnaire renvoyé porte une clé `status` et un message d'erreur lisible : c'est le modèle, pas du code, qui interprète le résultat. `adk web` affiche chaque événement, appel d'outil et changement d'état, mais ne sert qu'au développement. `gemini-3.8-flash` est un modèle GA dont le retrait n'interviendra pas avant le 2 septembre 2027 (liste des modèles consultée le 1er décembre 2026) ; l'alias `gemini-flash-latest` des exemples ADK peut ne pas fonctionner sur un point de terminaison régional (voir [Choisir un modèle](#choisir-un-modele)).
 
-**Évaluer.** Un fichier `*.evalset.json` décrit des conversations de référence : requêtes, outils attendus, réponse attendue. `adk eval` (ou `pytest` avec `AgentEvaluator`) les rejoue et calcule des critères : `tool_trajectory_avg_score` compare la suite d'appels d'outils (seuil par défaut 1,0, soit une correspondance exacte), `response_match_score` la réponse par similarité ROUGE-1 (seuil par défaut 0,8), `final_response_match_v2` la fait juger par un modèle. Les deux premiers sont rapides et stables, faits pour la CI ; l'évaluation à plus grande échelle est traitée dans [Évaluer et sécuriser](#evaluer-et-securiser).
+**Évaluer.** Un fichier `*.evalset.json` décrit des conversations de référence : requêtes, outils attendus, réponse attendue. `adk eval` (ou `pytest` avec `AgentEvaluator`) les rejoue et calcule des critères : `tool_trajectory_avg_score` compare la suite d'appels d'outils (correspondance exacte par défaut ; seuil de 1,0 dans l'exemple de la documentation), `response_match_score` la réponse par similarité ROUGE-1 (seuil de 0,8 dans l'exemple de la documentation), `final_response_match_v2` la fait juger par un modèle. Les deux premiers sont rapides et stables, faits pour la CI ; l'évaluation à plus grande échelle est traitée dans [Évaluer et sécuriser](#evaluer-et-securiser).
 
 ## Déléguer : sous-agent, agent comme outil ou A2A
 
@@ -108,7 +108,7 @@ Le coordinateur choisit un sous-agent sur sa `description` : deux descriptions v
 | Demande ouverte, outils choisis selon la question, dialogue | `Agent` avec outils | C'est le cas d'usage de la boucle |
 | Plusieurs domaines, plusieurs équipes | Coordinateur et sous-agents, puis A2A entre services | Un agent par domaine garde des instructions courtes et testables |
 
-**Autres cadres.** Agent Runtime, le service de déploiement d'[Agent Platform](#gemini-enterprise-agent-platform), intègre ADK complètement ; LangChain, LangGraph, AG2 et LlamaIndex [!PREVERSION] y ont des modèles prêts à l'emploi dans le SDK ; CrewAI et tout autre cadre passent par un conteneur qui respecte le contrat d'exécution (HTTP sur le port 8080). Sans code, Agent Studio sur Agent Platform et [Customer Experience Agent Studio](#customer-experience-agent-studio), construit sur ADK, couvrent le même terrain. Le déploiement est traité dans [Déployer un agent](#deployer-un-agent).
+**Autres cadres.** Agent Runtime, le service de déploiement d'[Agent Platform](#gemini-enterprise-agent-platform), intègre ADK complètement ; LangChain, LangGraph, AG2 et LlamaIndex [!PREVERSION] (LlamaIndex seul) y ont des modèles prêts à l'emploi dans le SDK ; CrewAI et tout autre cadre passent par un conteneur qui respecte le contrat d'exécution (HTTP sur le port 8080). Sans code, Agent Studio sur Agent Platform et [Customer Experience Agent Studio](#customer-experience-agent-studio), construit sur ADK, couvrent le même terrain. Le déploiement est traité dans [Déployer un agent](#deployer-un-agent).
 
 ## Pièges
 

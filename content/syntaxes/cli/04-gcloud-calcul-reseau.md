@@ -52,7 +52,7 @@ Les ressources zonales demandent `--zone`, les régionales `--region` ; `gcloud 
 | Disque régional | `gcloud compute disks create DISK --region=REGION --replica-zones=ZONE_A,ZONE_B --size=200GB --type=pd-balanced` | Réplication synchrone entre deux zones |
 | Attacher un disque | `gcloud compute instances attach-disk VM --disk=DISK --zone=ZONE` | Disque visible dans la VM, à formater et monter |
 | Agrandir un disque | `gcloud compute disks resize DISK --zone=ZONE --size=500GB` | À chaud ; étendre ensuite le système de fichiers ; réduire est impossible |
-| Instantané ponctuel | `gcloud compute snapshots create SNAP --source-disk=DISK --source-disk-zone=ZONE` | Instantané incrémental, stocké en multirégion par défaut ; `--storage-location=REGION` pour le fixer |
+| Instantané ponctuel | `gcloud compute snapshots create SNAP --source-disk=DISK --source-disk-zone=ZONE` | Instantané incrémental, emplacement régional ou multirégional proche choisi automatiquement ; `--storage-location=REGION` pour le fixer |
 | Planifier des instantanés | `gcloud compute resource-policies create snapshot-schedule SCHED --region=REGION --daily-schedule --start-time=02:00 --max-retention-days=14` puis `gcloud compute disks add-resource-policies DISK --zone=ZONE --resource-policies=SCHED` | Instantané quotidien, conservé 14 jours ; heure en UTC |
 | Restaurer un disque | `gcloud compute disks create DISK-2 --zone=ZONE --source-snapshot=SNAP` | Nouveau disque, dans n'importe quelle zone |
 | Instantanés d'un disque | `gcloud compute snapshots list --filter="sourceDisk~DISK" --sort-by="~creationTimestamp"` | Du plus récent au plus ancien |

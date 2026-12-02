@@ -46,8 +46,8 @@ docs:
 Service de bases de données relationnelles géré, pour trois moteurs du marché : **MySQL**, **PostgreSQL** et **SQL Server**. Google administre la machine, le système, les correctifs et les sauvegardes ; le moteur reste celui d'origine, avec ses outils et ses clients habituels.
 
 - **Une instance, une machine.** Chaque instance est une VM avec un disque persistant et une adresse IP statique. On choisit son nombre de vCPU et sa mémoire ; le stockage s'étend automatiquement, jusqu'à 64 To.
-- **Versions** : MySQL 5.6 à 9.7, PostgreSQL 12 à 18, SQL Server 2017 à 2025. À partir de MySQL 8.4 et de PostgreSQL 16, l'édition Enterprise Plus est celle retenue par défaut.
-- **Deux éditions.** *Enterprise* couvre les besoins courants ; *Enterprise Plus* ajoute le cache de données sur SSD local, les pools de lecture gérés, le *Managed Connection Pooling*, la reprise après sinistre inter-régions, une maintenance sans coupure perceptible et une rétention des journaux jusqu'à 35 jours (7 jours en Enterprise).
+- **Versions** : MySQL 5.6 à 9.7, PostgreSQL 9.6 à 18 (9.6 à 11 en support étendu), SQL Server 2017 à 2025. À partir de MySQL 8.4 et de PostgreSQL 16, l'édition Enterprise Plus est celle retenue par défaut.
+- **Deux éditions.** *Enterprise* couvre les besoins courants ; *Enterprise Plus* ajoute le cache de données sur SSD local, les pools de lecture gérés, le *Managed Connection Pooling*, la reprise après sinistre inter-régions, une maintenance à coupure de moins d'une seconde et une rétention des journaux jusqu'à 35 jours (7 jours en Enterprise).
 - **Disponibilité** : en configuration haute disponibilité, une VM de secours dans une autre zone bascule automatiquement. SLA de 99,95 % en Enterprise (hors maintenance) et 99,99 % en Enterprise Plus (maintenance comprise).
 - **Réplication** : réplicas de lecture dans la même région ou ailleurs, réplication depuis ou vers un serveur externe.
 - **Reprise** : sauvegardes automatiques, restauration à un instant donné à partir des journaux de transactions, clonage d'instance.

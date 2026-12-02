@@ -77,7 +77,7 @@ curl -s -X POST -H "Content-Type: application/json" -H "x-goog-api-key: ${API_KE
 
 L'en-tête `x-goog-api-key` est préférable au paramètre `?key=API_KEY`, qui finit dans les journaux des proxys et l'historique des navigateurs.
 
-[!DECONSEILLE] Une **clé d'autorisation** est une clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Elle sert à l'exploration rapide, par exemple Vertex AI en mode express ou l'API Gemini ; la contrainte `iam.managed.disableServiceAccountApiKeyCreation`, active par défaut, en limite la création, et la documentation déconseille de s'en servir en production pour les API qui créent ou gèrent des ressources : un compte de service dédié, par ADC, reste la voie normale.
+[!DECONSEILLE] Une **clé d'autorisation** [!PREVERSION] est une clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Elle sert à l'exploration rapide, par exemple Vertex AI en mode express ou l'API Gemini ; la contrainte `iam.managed.disableServiceAccountApiKeyCreation`, active par défaut, en limite la création, et la documentation déconseille de s'en servir en production pour les API qui créent ou gèrent des ressources : un compte de service dédié, par ADC, reste la voie normale.
 
 ## Compte de service dédié
 

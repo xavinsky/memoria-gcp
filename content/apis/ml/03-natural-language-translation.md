@@ -18,7 +18,7 @@ Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde 
 | Sentiment par entité | `analyze_entity_sentiment` | — | oui | |
 | Syntaxe (jetons, nature, dépendances) | `analyze_syntax` | — | oui | |
 
-La v2 [!PREVERSION] s'appuie sur des modèles plus récents pour le sentiment et les entités, et chaque réponse porte `language_code` et `language_supported` : une langue non prise en charge officiellement est traitée au mieux au lieu d'échouer. Seule la v1 fournit la syntaxe et le sentiment par entité. Rien n'empêche de mêler les deux modules dans un même programme.
+La v2 s'appuie sur des modèles plus récents pour le sentiment et les entités, et chaque réponse porte `language_code` et `language_supported` : une langue non prise en charge officiellement est traitée au mieux au lieu d'échouer. Seule la v1 fournit la syntaxe et le sentiment par entité. Rien n'empêche de mêler les deux modules dans un même programme.
 
 ```python
 from google.cloud import language_v2
@@ -62,7 +62,7 @@ Tout appel passe par un `parent` de la forme `projects/PROJECT_ID/locations/LOCA
 | Style calqué sur des exemples | `adaptive_mt_translate` | une région | Jusqu'à 5 paires dans la requête, ou un jeu de données de 5 à 30 000 paires |
 | Modèle entraîné sur ses paires | `translate_text` | celle du modèle | `.../models/MODEL_ID` |
 | Fichiers dans Cloud Storage | `batch_translate_text`, `batch_translate_document` | `us-central1` | Opération longue ; `models=` et `glossaries=` par langue cible |
-| Document bureautique en ligne | `translate_document` | `global` ou région | PDF de 20 Mo, 20 pages scannées ou 300 natives |
+| Document bureautique en ligne | `translate_document` | `global` ou région | PDF de 20 Mo, 20 pages scannées ou 300 natives (avec `is_translate_native_pdf_only`) |
 | Détecter la langue | `detect_language` | `global` | `languages[0].language_code`, `confidence` |
 
 ```python
@@ -117,7 +117,7 @@ resultat = operation.result(timeout=3600)
 print(resultat.translated_characters, resultat.failed_characters)
 ```
 
-Le compte appelant doit lire le bucket source et écrire dans le bucket de destination, et le préfixe de sortie doit être **vide** au lancement. Le service y tient à jour un `index.csv` qui donne, pour chaque fichier et chaque langue cible, le fichier traduit et le fichier d'erreurs : c'est lui qu'on lit pour retrouver les résultats. Un fichier TSV est traduit ligne à ligne (10 000 points de code par ligne au plus), un fichier texte ou HTML d'un seul bloc.
+Le compte appelant doit lire le bucket source et écrire dans le bucket de destination, et le préfixe de sortie doit être **vide** au lancement. Le service y tient à jour un `index.csv` qui donne, pour chaque fichier et chaque langue cible, le fichier traduit et le fichier d'erreurs : c'est lui qu'on lit pour retrouver les résultats. Un fichier TSV est traduit ligne à ligne (de préférence moins de 10 000 points de code par ligne), un fichier texte ou HTML d'un seul bloc.
 
 La v2, dite *Basic* (`translate_v2.Client`), ne connaît ni glossaire, ni document, ni lots, ni modèle personnalisé : tout code neuf part de la v3. Pour la résidence, les endpoints multirégionaux `translate-eu.googleapis.com` et `translate-us.googleapis.com` se passent en `client_options` ; ils n'acceptent que le modèle NMT préentraîné, et les ressources créées par un endpoint ne sont pas visibles de l'autre.
 
@@ -132,13 +132,13 @@ La frontière est tracée dans [Choisir une approche ML](#choisir-une-approche-m
 
 - **Mauvaise version importée.** `from google.cloud import language` donne la v1, pas la v2. Les champs diffèrent (`language` en v1, `language_code` en v2) : un code écrit pour l'une échoue en silence ou à l'exécution sur l'autre.
 - **Positions à −1 ou décalées.** Sans `encoding_type`, pas de positions ; avec `UTF8`, des positions en octets qui ne tombent plus juste sur une `str` dès qu'un accent apparaît. En Python, `UTF32`.
-- **`classify_text` sur un texte court.** La fonction attend au moins 20 mots : elle n'est pas faite pour un titre, une étiquette ou un message bref.
+- **`classify_text` sur un texte court.** Avec le modèle V1, la fonction attend au moins 20 mots : elle n'est pas faite pour un titre, une étiquette ou un message bref.
 - **Glossaire introuvable.** Un glossaire vit dans `us-central1` et ne s'utilise qu'avec un `parent` dans cette même région. Une requête en `global` qui le cite échoue.
 - **Réponse vide avec un glossaire contextuel.** Avec `contextual_translation_enabled=True`, la traduction est dans `glossary_translations` et `translations` est vide.
 - **Requête trop longue.** 30 000 points de code par requête en v3 (erreur 400 au-delà), 5 000 recommandés pour la latence. Découper le texte côté client, par paragraphes plutôt qu'au caractère près. Le quota est de 6 000 requêtes par minute en v3, 900 pour le Translation LLM.
 - **Texte brut lu comme du HTML.** Sans `mime_type`, `translate_text` suppose `text/html` : les sauts de ligne sont perdus et un `<` ou un `&` du texte est interprété comme du balisage. Passer `mime_type="text/plain"` pour du texte brut. Le XML et les autres balisages ne sont pas pris en charge : le résultat est indéfini.
-- **Traduction adaptative en parallèle.** `adaptive_mt_translate` est limitée à une requête par seconde et par projet : ce n'est pas un chemin pour le volume.
-- **Lot mal placé.** `batch_translate_text` et `batch_translate_document` refusent la *location* `global` : le `parent` est `us-central1`. Le préfixe de sortie doit être vide, et un lot annulé laisse dans la destination les fichiers déjà traduits.
+- **Traduction adaptative en parallèle.** `adaptive_mt_translate` a son propre quota (900 requêtes par minute et par projet) : ce n'est pas un chemin pour le volume.
+- **Lot mal placé.** `batch_translate_document` refuse la *location* `global`, et la documentation de `batch_translate_text` prend `us-central1` pour `parent`. Le préfixe de sortie doit être vide, et un lot annulé laisse dans la destination les fichiers déjà traduits.
 
 ## Alternatives en logiciel libre
 

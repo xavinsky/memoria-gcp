@@ -62,7 +62,7 @@ Un service [Cloud Run](#cloud-run) ou une fonction Cloud Run qui exige l'authent
 | Service Cloud Run, fonction Cloud Run | URL du service (`https://SERVICE-HASH-REGION.a.run.app`), ou une audience personnalisée déclarée sur le service | `Authorization: Bearer`, ou `X-Serverless-Authorization` si l'application utilise déjà `Authorization` | `roles/run.invoker` |
 | Ressource derrière [IAP](#identity-aware-proxy) | ID client OAuth 2.0 utilisé par IAP | `Authorization: Bearer`, ou `Proxy-Authorization: Bearer` | *IAP-secured Web App User* |
 
-L'URL du service reste l'audience même pour un appel vers une URL d'étiquette de trafic ; un domaine personnalisé ne peut pas servir d'audience. Le schéma service à service est toujours le même : chaque service appelant a son compte de service attaché, qui reçoit `roles/run.invoker` sur le seul service appelé, et obtient ses jetons par le serveur de métadonnées.
+L'URL du service reste l'audience même pour un appel vers une URL d'étiquette de trafic ; un domaine personnalisé ne sert d'audience que déclaré comme audience personnalisée du service. Le schéma service à service est toujours le même : chaque service appelant a son compte de service attaché, qui reçoit `roles/run.invoker` sur le seul service appelé, et obtient ses jetons par le serveur de métadonnées.
 
 ```python
 from google.auth.transport.requests import AuthorizedSession, Request

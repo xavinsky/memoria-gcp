@@ -44,6 +44,7 @@ docs:
   Quotas et limites: https://docs.cloud.google.com/iam/quotas
   Tarifs: https://cloud.google.com/iam/pricing
   Notes de version: https://docs.cloud.google.com/iam/docs/release-notes
+verifie: 2026-12-02
 ---
 
 ## Ce que c'est

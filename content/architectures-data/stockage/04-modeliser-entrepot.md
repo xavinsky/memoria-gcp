@@ -1,5 +1,6 @@
 ---
 title: "Modéliser l'entrepôt BigQuery"
+verifie: 2026-12-02
 ---
 
 Dans [BigQuery](#bigquery), le schéma d'un entrepôt se choisit sur les **requêtes** qu'il sert, pas sur la forme de la base source. Un moteur en colonnes distribué paie cher les jointures entre grosses tables, et peu le stockage : la règle par défaut est de **dénormaliser**, en gardant les relations parent-enfant dans des champs imbriqués et répétés. Le schéma en étoile reste valable dans des cas précis. L'organisation physique (partitionnement, clustering, types de tables) est dans [BigQuery : organiser les tables](#organiser-bigquery).
@@ -121,7 +122,7 @@ Syntaxe et options de rafraîchissement : [BigQuery : organiser les tables](#org
 
 BI Engine est un cache en mémoire avec un moteur vectorisé, placé devant BigQuery. Il accélère les requêtes `SELECT` qui passent par l'API, donc la console, les pilotes JDBC/ODBC, [Data Studio](#data-studio), [Looker](#looker), Tableau ou Power BI, sans changer les requêtes.
 
-- **Réservation** : une capacité en Gio de mémoire, par projet et par région (la région des données), de 1 à 250 Gio par défaut, facturée à la Gio-heure. Disponible avec les éditions Enterprise et Enterprise Plus et en tarification à la demande, pas avec l'édition Standard.
+- **Réservation** : une capacité en Gio de mémoire, par projet et par région (la région des données), de 1 à 250 Gio (maximum actuel, relevable sur demande), facturée à la Gio-heure. Disponible avec les éditions Enterprise et Enterprise Plus et en tarification à la demande, pas avec l'édition Standard.
 - **Tables préférées** : limitent l'accélération à une liste de tables ; les autres requêtes utilisent les slots habituels. Une requête multi-tables n'est accélérée que si toutes ses tables sont dans la liste ; une vue matérialisée, seulement avec ses tables de base.
 - **Ce qu'il accélère** : les étapes feuilles (lecture, filtre, calcul, agrégation, tri) et les jointures `INNER` ou `LEFT OUTER` d'une grosse table de faits avec **quatre dimensions au plus**, chacune sous 5 millions de lignes et 5 Gio (1 Gio de partitions lues si elle est partitionnée). Le reste retombe sur les slots, sans échec.
 - **Ce qu'il n'accélère pas** : tables génériques, tables externes, sécurité au niveau des lignes, UDF non SQL, colonnes `JSON` ; fenêtres seulement sur une table unique, non partitionnée, de moins de 5 millions de lignes.

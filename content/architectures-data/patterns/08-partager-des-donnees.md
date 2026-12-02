@@ -18,7 +18,7 @@ Partager une donnée BigQuery, c'est d'abord choisir **qui la consomme** : une �
 | **Salle blanche** (*data clean room*) | Partenaire avec qui croiser des données sensibles | Non | Contributeur : stockage ; abonné : requêtes | Règles d'analyse, modèles de requêtes, export bloqué |
 | **Connected Sheets** | Utilisateurs de Google Sheets | Aperçu et extraits dans la feuille | Le projet choisi dans la feuille paie les requêtes | IAM BigQuery ; sans droit BigQuery, pas d'actualisation |
 | **[Data Studio](#data-studio) ou [Looker](#looker)** | Lecteurs de tableaux de bord, internes ou externes | Non (cache) | Le projet des identifiants utilisés | Identifiants du propriétaire ou du lecteur ; modèle LookML |
-| **Export vers Cloud Storage** | Outil ou plateforme hors de BigQuery | Oui | Export par job d'extraction sans frais de traitement ; transfert facturé s'il change de région | Droits sur le bucket ; la donnée échappe aux contrôles BigQuery |
+| **Export vers Cloud Storage** | Outil ou plateforme hors de BigQuery | Oui | Export par job d'extraction sans frais de traitement dans la limite de 50 Tio par jour ; transfert facturé s'il change de région | Droits sur le bucket ; la donnée échappe aux contrôles BigQuery |
 
 ## Partage BigQuery
 
@@ -30,7 +30,7 @@ Le partage BigQuery (*BigQuery sharing*, ex-Analytics Hub) publie des datasets e
 - **Rôles** : *Analytics Hub Admin* crée les échanges et gère les droits ; *Publisher* crée les fiches, *Listing Admin* les modifie, les supprime et les partage sans en créer ; *Subscriber* s'abonne, *Subscription Owner* gère ses abonnements ; *Viewer* parcourt les fiches et peut demander l'accès.
 - **Restrictions d'export** (*data egress*), choisies sur la fiche : bloquer la copie et l'export du dataset partagé, ou aussi celui des résultats de requête, ou l'export des tables par l'API. Une fois bloqués : ni copie, clone, instantané ou export, ni BigQuery Data Transfer Service, ni `CREATE TABLE AS SELECT` ou table de destination.
 - **Fiches commerciales** : un échange public intégré à Google Cloud Marketplace vend des abonnements payants, gratuits ou d'essai, pour une durée donnée. L'abonné achète depuis Marketplace ou depuis la page de partage.
-- **Suivi** : la vue `INFORMATION_SCHEMA.SHARED_DATASET_USAGE` donne à l'éditeur les jobs, les projets et organisations abonnés, les lignes et octets traités. La journalisation des e-mails des abonnés est une option de l'échange ; une fois enregistrée, elle ne se désactive qu'en recréant l'échange.
+- **Suivi** : la vue `INFORMATION_SCHEMA.SHARED_DATASET_USAGE` donne à l'éditeur les jobs, les projets et organisations abonnés, les lignes et octets traités. La journalisation des e-mails des abonnés est une option de l'échange ; dans une salle blanche, une fois enregistrée, elle ne se désactive qu'en recréant la salle.
 - **Coût** : échanges et fiches ne sont pas facturés ; l'éditeur paie le stockage, l'abonné ses requêtes, à la demande ou en slots.
 
 ## Salles blanches
@@ -85,7 +85,7 @@ Les deux se rejoignent : les datasets et sujets partagés sont indexés dans Kno
 
 - **Vue partagée sans autorisation.** Pour interroger une vue d'un dataset lié, l'abonné doit avoir un droit sur le dataset source, sauf si la vue est autorisée. Partager des vues autorisées évite de lui ouvrir la source.
 - **Définitions visibles.** Le plan de requête révèle le SQL des vues et routines partagées, avec les ID de projets et les datasets qu'elles lisent : rien de sensible dans ce SQL.
-- **Sécurité de lignes et coût de l'abonné.** Une table partagée avec une politique d'accès aux lignes ou un masquage exige de l'abonné une édition Enterprise ou Enterprise Plus pour l'interroger.
+- **Sécurité de lignes et coût de l'abonné.** Une table partagée avec une politique d'accès aux lignes ou un masquage interdit à l'abonné une réservation Standard : il l'interroge à la demande ou en édition Enterprise ou Enterprise Plus.
 - **Droits au niveau table dans un dataset lié.** Impossible : IAM et tags se posent sur le dataset lié entier.
 - **Politique d'organisation.** `iam.allowedPolicyMemberDomains` empêche d'accorder un rôle à une identité d'une autre organisation (voir [Hiérarchie des ressources](#hierarchie-des-ressources)).
 - **Périmètre VPC Service Controls.** Un échange ou un dataset partagé dans un périmètre demande des règles d'entrée et de sortie pour les projets de l'éditeur, de l'échange et de l'abonné (voir [Périmètres VPC Service Controls](#perimetres-vpc-sc)). Pour Connected Sheets, il faut une règle de sortie vers le projet de Sheets, et une actualisation planifiée échoue si le périmètre filtre sur le contexte de l'utilisateur (adresse IP, appareil).

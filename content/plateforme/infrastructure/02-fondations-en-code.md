@@ -18,7 +18,7 @@ Les fondations décrites dans [Organiser l'environnement](#hierarchie-des-ressou
 ## Pourquoi Pulumi en Python
 
 - **Licence libre.** Le moteur, le SDK Python et le fournisseur `gcp` sont sous Apache 2.0 ; Terraform est sous BSL. Le CLI, un état dans Cloud Storage et des règles exécutées localement couvrent tout ce qui suit sans service payant.
-- **Même couverture que Terraform.** Le fournisseur `pulumi_gcp` (version 9.x) est construit à partir du fournisseur Terraform `google-beta` : mêmes ressources, mêmes arguments, mêmes comportements, y compris les protections contre la suppression.
+- **Même couverture que Terraform.** Le fournisseur `pulumi_gcp` (version 10.x) est construit à partir du fournisseur Terraform `google-beta` : mêmes ressources, mêmes arguments, mêmes comportements, y compris les protections contre la suppression.
 - **Le langage du reste du site.** Boucles, fonctions, tests unitaires avec `pytest`, paquets Python : une *project factory* est une boucle sur un dictionnaire.
 - **Automation API.** Le module `pulumi.automation` pilote les stacks depuis un programme Python, par exemple un portail interne qui crée un projet sur demande sans passer par le CLI.
 - **Quand rester en Terraform.** Pour reprendre une fondation existante en HCL, ou pour déployer tel quel `terraform-example-foundation` ou FAST de Cloud Foundation Fabric, les deux fondations de référence de Google.

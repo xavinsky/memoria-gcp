@@ -12,7 +12,7 @@ BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir l
 | Classer en 2 à 50 classes | `LOGISTIC_REG` | BigQuery | `AUTO_CLASS_WEIGHTS` pour des classes déséquilibrées |
 | Classification ou régression plus précise sur tableau | `BOOSTED_TREE_CLASSIFIER` / `_REGRESSOR` (XGBoost), `RANDOM_FOREST_*` | Agent Platform | Souvent le meilleur rapport qualité-effort sur des données tabulaires |
 | Variables creuses, nombreuses catégories | `DNN_*`, `DNN_LINEAR_COMBINED_*` (*Wide & Deep*) | Agent Platform | Réseaux TensorFlow ; poids consultables seulement après `EXPORT MODEL` |
-| Meilleur modèle tabulaire sans réglage | `AUTOML_CLASSIFIER` / `_REGRESSOR` | Agent Platform (AutoML) | Ingénierie des variables et hyperparamètres automatiques ; environ 1 000 slots `ML_EXTERNAL` en éditions |
+| Meilleur modèle tabulaire sans réglage | `AUTOML_CLASSIFIER` / `_REGRESSOR` | Agent Platform (AutoML) | Ingénierie des variables et hyperparamètres automatiques ; jusqu'à 1 000 classes en classification |
 | Segmenter des clients, des appareils | `KMEANS` | BigQuery | Sans étiquette ; `ML.DETECT_ANOMALIES` repère les points éloignés des centroïdes |
 | Recommander des produits | `MATRIX_FACTORIZATION` | BigQuery | Retours explicites (notes) ou implicites (clics) ; **éditions uniquement**, pas à la demande |
 | Réduire les dimensions, détecter des anomalies | `PCA`, `AUTOENCODER` | BigQuery, Agent Platform | Leur sortie sert aussi d'*embedding* (`AI.GENERATE_EMBEDDING`) |

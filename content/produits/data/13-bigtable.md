@@ -57,7 +57,7 @@ Base NoSQL à **colonnes larges**, conçue pour un très haut débit de lectures
 - **Performance** : un nœud SSD sert jusqu'à 17 000 lectures et 14 000 écritures par seconde, à moins de 5 ms.
 - **Accès** : bibliothèques clientes, extension de la bibliothèque **Apache HBase** pour Java, CLI `cbt`, et requêtes **GoogleSQL** depuis Bigtable Studio.
 - **Calcul séparé** : *Data Boost* exécute les gros travaux de lecture sur un calcul serverless, sans toucher aux nœuds qui servent l'application.
-- **Deux éditions** : *Enterprise* pour l'usage courant, *Enterprise Plus* pour la lecture ponctuelle sous la milliseconde (niveau en mémoire), une densité de stockage par nœud plus élevée et le SQL sur Data Boost.
+- **Deux éditions** : *Enterprise* pour l'usage courant, *Enterprise Plus* pour la lecture ponctuelle sous la milliseconde (niveau en mémoire [!PREVERSION]), une densité de stockage par nœud plus élevée et le SQL sur Data Boost.
 - **Facturation** : nœuds provisionnés (ou autoscaling), stockage SSD ou HDD, sauvegardes et sortie réseau.
 
 > [!WARNING]

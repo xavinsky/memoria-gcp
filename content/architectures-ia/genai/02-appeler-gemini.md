@@ -2,7 +2,7 @@
 title: Appeler Gemini depuis du code
 ---
 
-En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 2.25 du SDK (septembre 2026) ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
+En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 2.25 du SDK (septembre 2026) ; la version 3 apporte des changements incompatibles, listés dans le README du dépôt ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
 
 ## Le client
 
@@ -34,10 +34,10 @@ MODELE_LEGER = "gemini-3.5-flash-lite"
 | Réflexion | `thinking_config=types.ThinkingConfig(thinking_level="LOW")` | Gemini 3 : `MINIMAL`, `LOW`, `MEDIUM`, `HIGH` selon le modèle ; jetons de réflexion facturés en sortie |
 | Sortie structurée | `response_mime_type="application/json"` avec `response_schema=` (classe Pydantic) ou `response_json_schema=` (JSON Schema) | `response.parsed` rend l'objet validé ; ne pas répéter le schéma dans le prompt |
 | Appel de fonctions | `tools=[types.Tool(function_declarations=[...])]`, `tool_config=` | `response.function_calls` ; exécution par l'application |
-| Fichier Cloud Storage | `types.Part.from_uri(file_uri="gs://...", mime_type=...)` | Jusqu'à 30 Mo par image et 50 Mo par PDF depuis Cloud Storage, 7 Mo en ligne |
+| Fichier Cloud Storage | `types.Part.from_uri(file_uri="gs://...", mime_type=...)` | Jusqu'à 2 Gio moins 500 Kio par fichier depuis Cloud Storage, 256 Mo en ligne, 15 Mio pour une URL HTTP publique |
 | Ancrage Google Search | `tools=[types.Tool(google_search=types.GoogleSearch())]` | Sources dans `candidates[0].grounding_metadata` |
 | Cache de contexte | `client.caches.create(...)`, puis `cached_content=cache.name` | Implicite et automatique ; explicite pour garantir la remise |
-| Inférence par lots | `client.batches.create(model=, src="bq://..." ou "gs://...")` | −50 %, résultat sous 24 h en général |
+| Inférence par lots | `client.batches.create(model=, src="bq://..." ou "gs://...")` | −50 %, la plupart des jobs finissent dans les 24 h après leur démarrage, la file d'attente pouvant durer jusqu'à 72 h |
 | Compter les jetons | `client.models.count_tokens(...)`, `compute_tokens(...)` | Avant l'envoi, pour tenir une limite ou estimer un coût |
 | Filtres de contenu | `safety_settings=[types.SafetySetting(...)]` | Voir [Évaluer et sécuriser](#evaluer-et-securiser) |
 | Model Armor | `model_armor_config=types.ModelArmorConfig(...)` | Exclusif avec `safety_settings` |
@@ -143,7 +143,7 @@ job = client.batches.create(
 print(client.batches.get(name=job.name).state)
 ```
 
-Un lot contient jusqu'à 200 000 requêtes (fichier JSONL de 1 Go au plus depuis Cloud Storage). Le service relance lui-même les requêtes en échec ; les remises du lot et du cache ne se cumulent pas, celle du cache l'emporte.
+Un lot contient jusqu'à 200 000 requêtes (fichier JSONL de 1 Go au plus depuis Cloud Storage). Le service relance lui-même les requêtes en échec ; sur Gemini 3 et suivants, les remises du lot et du cache se cumulent (95 % au total) ; sur Gemini 2.5, celle du cache l'emporte.
 
 ## Débit, quotas et erreurs 429
 
@@ -169,7 +169,7 @@ client = genai.Client(
 )
 ```
 
-Sans `retry_options`, le client Python 2.25 ne relance rien : c'est ce que montre son code source (`retry_args(None)` arrête à la première tentative), même si la page *Retry strategy* annonce des relances par défaut. Le déclarer explicitement lève l'ambiguïté. Les codes relancés par défaut sont 408, 429 et 5xx ; 400, 401 et 403 ne se relancent pas. Les erreurs remontent en `errors.ClientError` (4xx) et `errors.ServerError` (5xx), avec `e.code` et `e.message`.
+La page *Retry strategy* annonce des relances automatiques par défaut (cinq tentatives, délai de 1 à 60 s) ; déclarer `retry_options` fixe le comportement quelle que soit la version du client. Les codes relancés par défaut sont 408, 429 et 5xx ; 400, 401 et 403 ne se relancent pas. Les erreurs remontent en `errors.ClientError` (4xx) et `errors.ServerError` (5xx), avec `e.code` et `e.message`.
 
 ## Pièges
 

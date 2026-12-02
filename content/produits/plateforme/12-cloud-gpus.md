@@ -46,11 +46,11 @@ Des accélérateurs NVIDIA attachés à des instances [Compute Engine](#compute-
 - **Pilotes.** Rien n'est préinstallé sur une image publique ordinaire : il faut installer le pilote NVIDIA, puis la boîte à outils CUDA si le code en a besoin, chacun dans une version compatible avec le modèle de carte — les générations récentes demandent CUDA 13 ou plus, tandis que CUDA 12 est le dernier à couvrir l'architecture Pascal. Trois chemins : les **images Deep Learning VM**, qui arrivent avec pilote et CUDA ; le script d'installation fourni par Google, appelable depuis un script de démarrage ; l'installation manuelle de la boîte à outils CUDA.
 - **Quotas.** Les GPU consomment un quota d'allocation propre, régional et par modèle, plus un quota global `GPUS_ALL_REGIONS`. Un quota `preemptible` distinct existe pour les cartes attachées à des [Spot VMs](#spot-vms). Un projet neuf a un quota nul sur la plupart des modèles : la demande d'augmentation précède la première instance.
 - **Disponibilité et maintenance.** Chaque modèle n'existe que dans certaines zones. Les instances à GPU ne migrent pas à chaud comme les autres : lors d'un événement de maintenance, elles sont arrêtées puis redémarrées selon la règle configurée, avec un préavis d'une heure pour les instances standard.
-- **Réseau.** Les séries A3 Ultra, A4 et A4X exposent **GPUDirect** et le RDMA sur réseau dédié, pour que les cartes de plusieurs machines communiquent sans passer par la pile réseau de l'hôte — condition d'un entraînement distribué efficace.
+- **Réseau.** Les séries A3 Ultra, A4 et A4X exposent le RDMA (RoCE) sur réseau dédié, pour que les cartes de plusieurs machines communiquent sans passer par la pile réseau de l'hôte — condition d'un entraînement distribué efficace.
 - **Facturation.** À la seconde, par carte attachée, en plus du type de machine et des disques. Les remises à l'usage soutenu ne couvrent que les GPU attachés à des N1 ; les autres passent par un engagement ou par le modèle Spot.
 
 > [!WARNING]
-> Les modèles T4 et P4 approchent de leur fin de support. Un nouveau projet qui vise l'inférence à petite échelle ou le transcodage a intérêt à partir sur L4 (G2) ou RTX PRO 6000 (G4).
+> Les modèles T4 et P4 atteignent la fin de leur support le 1er août 2027. Un nouveau projet qui vise l'inférence à petite échelle ou le transcodage a intérêt à partir sur L4 (G2) ou RTX PRO 6000 (G4).
 
 ## À quoi ça sert
 
