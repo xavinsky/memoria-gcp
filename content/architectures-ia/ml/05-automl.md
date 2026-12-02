@@ -110,14 +110,14 @@ Les métriques sont calculées sur le jeu de test et visibles dans l'onglet *Eva
 
 | Poste | Images | Tableau (classification, régression) | Prévision |
 |---|---|---|---|
-| Entraînement | 3,465 $ par nœud-heure ; 18 $ pour un modèle Edge | 21,252 $ par nœud-heure | 21,252 $ par nœud-heure |
-| Endpoint en ligne | 1,375 $ par nœud-heure (classification), 2,002 $ (détection) | Tarif des modèles maison, selon la machine | Non disponible |
-| Lots | 2,222 $ par nœud-heure | Tarif des modèles maison | 0,20 $ pour 1 000 points prévus (premier million du mois), dégressif au-delà |
+| Entraînement | Nœud-heure ; tarif propre à un modèle Edge | Nœud-heure, plusieurs fois le tarif de l'image | Nœud-heure, même tarif que le tabulaire |
+| Endpoint en ligne | Nœud-heure, un peu plus élevé en détection qu'en classification | Tarif des modèles maison, selon la machine | Non disponible |
+| Lots | Nœud-heure | Tarif des modèles maison | Par point prévu, dégressif avec le volume |
 
-Tarifs de base publiés par la [page de tarification](https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing), consultée en septembre 2026. Un point prévu est un pas de l'horizon pour une série : un horizon de 7 jours sur 1 000 séries fait 7 000 points. Ordres de grandeur :
+Tarifs sur la [page de tarification](https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing) ; chiffrer un cas avec le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator). Un point prévu est un pas de l'horizon pour une série : un horizon de 7 jours sur 1 000 séries fait 7 000 points. Repères :
 
-- Classification d'images au budget par défaut : au plus 192 × 3,465 ≈ 665 $ ; un endpoint d'un nœud gardé un mois, environ 1 000 $.
-- Tabulaire : 21 $ pour un nœud-heure, 1 530 $ au budget maximal de 72.
+- Classification d'images au budget par défaut : au plus 192 nœuds-heures facturés ; un endpoint d'un nœud gardé un mois représente environ 730 nœuds-heures, soit de l'ordre du millier de dollars (ordre de grandeur, variable selon la région et le modèle).
+- Tabulaire : le budget maximal de 72 nœuds-heures coûte plusieurs fois celui d'un entraînement d'image du même nombre d'heures, le nœud-heure étant plus cher.
 - Un entraînement qui échoue n'est pas facturé ; un entraînement annulé l'est.
 
 ## AutoML ou autre chose
@@ -138,7 +138,7 @@ Tarifs de base publiés par la [page de tarification](https://cloud.google.com/p
 - **Laisser le SDK choisir les colonnes.** Sans `column_specs`, un identifiant, une date d'extraction ou une variable calculée après l'événement entrent comme variables : métriques excellentes, modèle inutilisable. Lister les colonnes et relire l'importance des variables.
 - **Découpage aléatoire sur des données datées.** Le test contient alors des lignes contemporaines de l'entraînement. Utiliser le découpage chronologique ou manuel.
 - **Classe rare sans découpage manuel.** Pas de stratification : quelques exemples positifs peuvent manquer au test, et les métriques ne veulent plus rien dire.
-- **Oublier l'endpoint.** Un nœud d'image déployé coûte environ 1 000 $ par mois sans une seule requête. Préférer les lots pour des scores quotidiens, et `endpoint.undeploy_all()` en fin d'essai.
+- **Oublier l'endpoint.** Un nœud d'image déployé coûte de l'ordre du millier de dollars par mois sans une seule requête (ordre de grandeur, variable selon la région et le modèle ; [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)). Préférer les lots pour des scores quotidiens, et `endpoint.undeploy_all()` en fin d'essai.
 - **Viser un modèle Edge de détection.** Il est en maintenance ; pour un usage embarqué neuf, entraîner un modèle ouvert.
 - **Dépendre des attributions par prédiction.** Vertex Explainable AI s'arrête le 16 mars 2027 ; prévoir SHAP côté application si l'explication de chaque décision est exigée.
 - **Chercher le modèle BigQuery ML dans la console AutoML.** Un modèle `AUTOML_*` entraîné depuis BigQuery n'y apparaît pas et ne sert ni en ligne ni par lots côté AutoML : les prédictions passent par `ML.PREDICT`.

@@ -17,7 +17,7 @@ Le poste d'un développeur Google Cloud se décide sur deux questions : **où to
 | Accès aux ressources privées | Par VPN, Interconnect ou tunnel IAP | Aucun accès au VPC | Direct : le poste est dans le VPC |
 | Persistance | Disque local | 5 Gio dans `$HOME`, effacés après 120 jours sans session | Disque persistant sur `/home`, le reste est recréé à chaque démarrage |
 | Limites | Celles de la machine | 50 h par semaine, 12 h par session, arrêt après 40 min d'inactivité | Délais d'inactivité et de fonctionnement fixés par la configuration |
-| Coût | Aucun côté Google | Gratuit | VM et disque, 0,05 $ par vCPU et par heure de poste démarré, 0,20 $ par heure et par cluster en permanence |
+| Coût | Aucun côté Google | Gratuit | VM et disque, frais de gestion par vCPU et par heure de poste démarré, frais horaires par cluster en permanence |
 | Choisir quand | Développement courant sans contrainte réseau ni de conformité | Dépannage, tutoriel, commande occasionnelle | Ressources privées, code qui ne doit pas quitter le projet, équipe à outiller à l'identique, grosse machine |
 
 Pour Cloud Workstations, l'administrateur crée un **cluster** (région, VPC), puis des **configurations** (type de machine, disque, image, IDE, délais) ; chaque développeur crée son poste à partir d'une configuration. L'accès se fait par le navigateur, par SSH, ou depuis un IDE local à travers `gcloud workstations start-tcp-tunnel`. Le cluster facturé à l'heure en permanence rend le service coûteux pour une équipe de deux personnes : c'est à l'échelle d'une équipe, ou sous contrainte de conformité, qu'il se justifie.
@@ -76,7 +76,7 @@ gcloud auth application-default login --impersonate-service-account SA@PROJECT_I
 - **Une variable d'émulateur restée définie.** Le client écrit dans l'émulateur en croyant écrire dans le projet, ou l'inverse dans un autre terminal. La retirer avec `unset`.
 - **Le compte de service d'un Cloud Workstations trop large.** Sans connexion de l'utilisateur, les ADC retombent sur le compte de service de la VM : lui donner le strict nécessaire (journaux, métriques, lecture de l'image dans Artifact Registry).
 - **Cloud Shell comme poste de travail ou comme automate.** Quota hebdomadaire, session coupée à 12 h, tâches non interactives arrêtées au bout de 40 minutes, aucun accès au VPC.
-- **Un cluster Cloud Workstations d'essai laissé en place.** Environ 145 $ par mois et par région, sans aucun poste démarré.
+- **Un cluster Cloud Workstations d'essai laissé en place.** De l'ordre de 150 $ par mois et par région, sans aucun poste démarré (ordre de grandeur, variable selon la région ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)).
 - **Déployer depuis le poste.** Un `gcloud run deploy` lancé depuis un portable n'est ni revu ni reproductible : la production passe par une chaîne CI (voir [La chaîne CI/CD](#chaine-cicd)).
 
 ## Alternatives en logiciel libre

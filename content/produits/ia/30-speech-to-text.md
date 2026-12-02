@@ -52,7 +52,7 @@ API de **reconnaissance vocale** : on envoie de l'audio, le service renvoie du t
 - **Ressources de l'API v2** : un *recognizer* fige une configuration réutilisable (langue, modèle, options) ; `_` désigne le recognizer implicite. Les appels sont régionalisés (`global`, `eu`, `us`, régions dédiées).
 - **Options** : ponctuation automatique, horodatage par mot, plusieurs alternatives, filtrage des grossièretés, séparation des locuteurs, **adaptation** par `PhraseSet` (jusqu'à 5 000 expressions par requête, 1 000 avec `chirp_3`) pour les noms propres et le vocabulaire métier.
 - **Entrées** : 10 Mo maximum quand l'audio est passé en ligne dans la requête ; aucune limite de taille quand il est référencé par une URI `gs://`. Chaque canal est facturé séparément.
-- **Facturation** à la seconde d'audio traité, par paliers mensuels (0,016 $ la minute sur le premier palier de l'API v2). Le *dynamic batch*, qui traite l'audio avec un niveau d'urgence moindre, est facturé 0,003 $ la minute.
+- **Facturation** à la seconde d'audio traité, par paliers mensuels dégressifs. Le *dynamic batch*, qui traite l'audio avec un niveau d'urgence moindre, est facturé à un tarif réduit. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet d'estimer le coût d'un volume donné.
 
 > [!TIP]
 > Une transcription qui dérape sur des noms de produits ou des références clients se corrige avec l'adaptation (`PhraseSet`) avant d'envisager un modèle personnalisé : c'est gratuit et l'effet est immédiat.

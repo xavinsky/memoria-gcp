@@ -13,6 +13,8 @@ Trois décisions fixent le coût et la résilience d'un bucket [Cloud Storage](#
 | **Coldline** | `COLDLINE` | 90 jours | 0,02 $/Gio | 99,9 % / 99,95 % | Au plus une fois par trimestre |
 | **Archive** | `ARCHIVE` | 365 jours | 0,05 $/Gio | 99,9 % / 99,95 % | Moins d'une fois par an : archives légales, reprise après sinistre |
 
+Les frais de récupération sont des ordres de grandeur, variables selon la région ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
+
 - **Durée minimale** : un objet supprimé, remplacé ou déplacé avant ce délai est facturé comme s'il était resté jusqu'au bout (frais de *suppression anticipée*). Réécrire un objet pour changer sa classe compte comme un remplacement ; un changement de classe par une règle de cycle de vie, non.
 - **Frais de récupération** : dus à chaque lecture, copie ou réécriture d'un objet d'une classe froide, en plus des opérations et du réseau, au volume réellement lu. Ils ne s'appliquent ni dans un bucket Autoclass, ni à la restauration d'un objet supprimé de façon réversible.
 - Les *SLA* de disponibilité sont un cran en dessous des valeurs typiques : 99,95 % (bi- et multirégion) ou 99,9 % (région) en Standard, 99,9 % ou 99,0 % pour les trois classes froides.

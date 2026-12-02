@@ -47,7 +47,7 @@ Passerelle d'API managée, sans serveur ni mandataire à administrer. On lui fou
 - **gRPC.** Une passerelle gRPC accepte un descripteur de service et **transcode** HTTP/JSON en appels gRPC, ce qui permet à un client navigateur d'atteindre un serveur gRPC. Elle ne gère que des backends Cloud Run, ne compresse pas les charges utiles et limite à un mégaoctet la requête ou la réponse transcodée (au-delà, une erreur 500 est possible).
 - **Réseau.** La passerelle est régionale et publique. On la place derrière un load balancer d'application externe par un *groupe de points de terminaison du réseau sans serveur* pour lui donner un domaine propre, un certificat géré et un CDN.
 - [!PREVERSION] **MCP et routage de modèles.** Une passerelle peut exposer ses opérations REST comme outils d'un **serveur MCP** pour des agents, et faire du **routage de modèles** : elle accepte des requêtes au format OpenAI, les transcode à la volée et les dirige vers des modèles de Model Garden.
-- **Facturation** à l'appel, par compte de facturation : les deux premiers millions d'appels mensuels sont gratuits, puis 3 $ par million jusqu'à un milliard et 1,50 $ au-delà. Le trafic sortant est facturé au tarif réseau Premium.
+- **Facturation** à l'appel, par compte de facturation : le prix par million d'appels diminue au-delà d'un très gros volume mensuel. Le trafic sortant est facturé au tarif réseau Premium. Estimation dans le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
 > [!WARNING]
 > Une configuration d'API ne se modifie pas. Toute correction, même d'un chemin, impose de créer une configuration et de la redéployer ; il faut donc versionner la description OpenAPI dans le dépôt et automatiser le déploiement.

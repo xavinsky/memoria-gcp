@@ -52,10 +52,10 @@ Environnements de développement gérés, décrits une fois et distribués à to
 - **Images.** Des images de base préconfigurées fournissent l'éditeur maison **Code OSS for Cloud Workstations** (extensions Open VSX, [Cloud Code](#cloud-code) préinstallé) ou des IDE JetBrains (IntelliJ IDEA Ultimate, PyCharm Professional, GoLand, WebStorm, CLion, PhpStorm, Rider, RubyMine). Une image personnalisée étend une image de base ou repart d'un conteneur Linux quelconque ; publiée dans Artifact Registry, elle est tirée au démarrage.
 - **Démarrage.** Un *pool* de VM et de disques préchauffés (option « démarrage rapide ») supprime l'attente de création ; l'*image streaming* réduit le temps de récupération de l'image de minutes à secondes, à condition que l'image soit dans Artifact Registry et que la configuration porte un compte de service.
 - **Accès.** Navigateur, IDE local (VS Code ou JetBrains via un tunnel ouvert par `gcloud workstations start-tcp-tunnel`), ou SSH.
-- **Facturation.** Les ressources Compute Engine et Persistent Disk au tarif habituel, plus des frais de gestion de 0,05 $ par vCPU et par heure de poste démarré, plus 0,20 $ par heure et par cluster — ce dernier étant facturé même sans poste actif.
+- **Facturation.** Les ressources Compute Engine et Persistent Disk au tarif habituel, plus des frais de gestion par vCPU et par heure de poste démarré, plus des frais horaires par cluster — ces derniers étant facturé même sans poste actif.
 
 > [!WARNING]
-> Le cluster de postes coûte 0,20 $/h en permanence, poste allumé ou non : environ 145 $ par mois et par région. Un projet d'essai laissé en place se paie sans rien produire.
+> Le cluster de postes est facturé à l'heure en permanence, poste allumé ou non : de l'ordre de 150 $ par mois et par région (ordre de grandeur, variable selon la région ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)). Un projet d'essai laissé en place se paie sans rien produire.
 
 ## À quoi ça sert
 

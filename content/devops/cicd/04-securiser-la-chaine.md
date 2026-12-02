@@ -64,7 +64,7 @@ Les images du champ `images` ne sont poussées qu'une fois toutes les étapes r�
 | Suivi | Réactualisée plusieurs fois par jour ; arrêtée pour une image non tirée depuis 30 jours | Aucun : résultats figés, conservés 48 heures |
 | Usage | Tableau de bord continu, contrôles de validation continue | Bloquer un build avant publication |
 | Rôle requis | — | `roles/ondemandscanning.admin` pour le compte de build |
-| Prix | 0,26 $ par *digest*, une seule fois | 0,26 $ par image analysée |
+| Facturation | Par *digest*, une seule fois | À chaque image analysée ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) |
 
 - **[SBOM](#lexterm-sbom-software-bill-of-materials).** `gcloud artifacts sbom export --uri=IMAGE` produit la nomenclature au format SPDX 2.3 dans un bucket `artifactanalysis-REGION-PROJECT_NUMBER`, créé au besoin ; un SBOM produit ailleurs peut aussi être importé.
 - **[VEX](#lexterm-vex-vulnerability-exploitability-exchange).** Une déclaration au format CSAF 2.0 attribue à chaque CVE de l'image un statut `known_affected`, `known_not_affected`, `under_investigation` ou `fixed`. Elle se charge par `gcloud artifacts vulnerabilities load-vex --uri=IMAGE --source=vex.json` et évite de retraiter le même faux positif à chaque analyse.

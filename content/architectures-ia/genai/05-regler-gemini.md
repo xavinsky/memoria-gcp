@@ -30,10 +30,10 @@ Ne se règlent pas : Gemini 4, 3.7 et 3.6 Flash, 3.1 Pro. Le réglage par renfor
 
 | Méthode | Besoin | Données minimales | Coût du réglage |
 |---|---|---|---|
-| **Supervisé** | Comportement fixe : format, classification, extraction, style, appel d'outils | 100 exemples pour commencer, 100 à 500 recommandés, des milliers si besoin | Jetons du jeu × *epochs* : 10 $ par million sur 3.8 Flash et 3.5 Flash, 3 $ sur 3.5 Flash-Lite et 3.1 Flash-Lite |
-| **Préférence** | Qualité jugée par comparaison (ton, utilité), sans sortie exacte | Paires notées 1 (préférée) et 0 (rejetée), après un réglage supervisé sur les réponses préférées | Jetons du prompt × 2, plus ceux des deux réponses : 5 $ par million sur 2.5 Flash |
-| **Renforcement** | Objectif vérifiable par programme : raisonnement, respect de consignes complexes, calcul | Jusqu'à 5 000 prompts, avec les valeurs attendues dans `references` | 10 $ par million de jetons de la phase d'entraînement sur 3.5 Flash, plus les appels du juge ou de Cloud Run |
-| **Modèle ouvert géré** | Posséder les poids, servir hors de Google | Paires prompt → réponse ou conversations, séquences de 8 192 jetons pour la plupart des modèles | Par million de jetons (Gemma 3 27B : 6,83 $), puis un endpoint dédié facturé à l'heure |
+| **Supervisé** | Comportement fixe : format, classification, extraction, style, appel d'outils | 100 exemples pour commencer, 100 à 500 recommandés, des milliers si besoin | Jetons du jeu × *epochs* ; le million de jetons d'entraînement coûte plus cher sur les modèles Flash que sur les Flash-Lite |
+| **Préférence** | Qualité jugée par comparaison (ton, utilité), sans sortie exacte | Paires notées 1 (préférée) et 0 (rejetée), après un réglage supervisé sur les réponses préférées | Jetons du prompt × 2, plus ceux des deux réponses |
+| **Renforcement** | Objectif vérifiable par programme : raisonnement, respect de consignes complexes, calcul | Jusqu'à 5 000 prompts, avec les valeurs attendues dans `references` | Jetons de la phase d'entraînement sur 3.5 Flash, plus les appels du juge ou de Cloud Run |
+| **Modèle ouvert géré** | Posséder les poids, servir hors de Google | Paires prompt → réponse ou conversations, séquences de 8 192 jetons pour la plupart des modèles | Par million de jetons d'entraînement, puis un endpoint dédié facturé à l'heure |
 
 ![Cycle de réglage d'un modèle Gemini](../../svg/cycle-reglage-gemini.svg)
 
@@ -104,7 +104,7 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 
 ## Coût
 
-- **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons, soit 90 $ sur 3.8 Flash. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
+- **Réglage** : jetons d'entraînement = jetons du jeu × *epochs*. 2 000 exemples de 1 500 jetons sur trois *epochs* font 9 millions de jetons facturés à l'entraînement. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) en donne le coût selon le modèle. Chaque nouvelle version et chaque réglage continu se paient à nouveau.
 - **Inférence** : sur 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite, le jeton d'un endpoint réglé hors `global` coûte **1,5 fois** celui du modèle de base (même prix que la base sur `global`) ; sur 3.8 Flash, il est au prix du modèle de base partout. Pour un trafic dominé par l'entrée, le prompt doit donc raccourcir d'au moins un tiers pour que l'appel réglé coûte moins cher ; le gain vient surtout des exemples *few-shot* et des longues consignes qu'on retire.
 - **Autour** : stockage du jeu dans Cloud Storage, appels du juge et de Cloud Run en renforcement, évaluations. Le réglage supervisé est exclu des SLA.
 

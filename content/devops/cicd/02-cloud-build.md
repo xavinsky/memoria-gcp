@@ -112,7 +112,7 @@ Google recommande un **compte de service choisi par l'utilisateur** ; en pratiqu
 | Types de machines | `e2-standard-2` par défaut, `E2_MEDIUM`, `E2_HIGHCPU_8`, `E2_HIGHCPU_32` ; `N1_HIGHCPU_8` et `N1_HIGHCPU_32` au prix des E2 | 64, en familles E2, N2D et C3 |
 | Builds simultanés | 30 | Plus de 100, selon les quotas de CPU par région |
 | Région | `global` ou une région | Celle du pool |
-| Facturation | À la minute de build (0,006 $ la minute en `e2-standard-2`), à la seconde près, sans compter l'attente en file ; 2 500 minutes gratuites par mois et par compte de facturation sur `e2-standard-2` | À la minute de build, sans palier gratuit ; le pool redescend à zéro |
+| Facturation | À la minute de build, selon le type de machine, à la seconde près, sans compter l'attente en file ; un palier gratuit mensuel existe sur `e2-standard-2` ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | À la minute de build, sans palier gratuit ; le pool redescend à zéro |
 
 Le pool privé s'impose dès qu'un build doit atteindre une ressource sans adresse publique (base de données, dépôt d'artefacts interne, cluster GKE à point de terminaison privé) ou rester dans un périmètre VPC Service Controls. La contrainte `constraints/cloudbuild.allowedWorkerPools` interdit alors le pool par défaut à toute l'organisation.
 

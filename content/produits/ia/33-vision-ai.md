@@ -50,7 +50,7 @@ docs:
 - **Trois points d'entrée.** `images:annotate` en synchrone, jusqu'à 20 Mo par image et 10 Mo pour la requête JSON entière. `files:annotate` pour un PDF ou un TIFF court. `images:asyncBatchAnnotate` et `files:asyncBatchAnnotate` pour les lots : **opération longue**, les fichiers sont lus dans Cloud Storage et le JSON d'annotations y est écrit.
 - **Entrées** : JPEG, PNG, GIF, BMP, WEBP, RAW, ICO, PDF, TIFF. 640×480 suffit pour la plupart des fonctions, 1024×768 pour l'OCR, 1600×1200 pour les visages ; au-delà de 75 millions de pixels, l'image est redimensionnée pour l'OCR.
 - **Modèles versionnés** : `builtin/stable`, `builtin/latest` et `builtin/legacy` dans le champ `model` d'une fonction, pour essayer un nouveau modèle avant qu'il ne devienne le défaut.
-- **Facturation par unité** = une fonction appliquée à une image ou à une page. Les 1 000 premières unités du mois sont gratuites, puis 1,50 $ les 1 000 unités jusqu'à 5 millions. SafeSearch est gratuit quand il accompagne la détection de labels.
+- **Facturation par unité** = une fonction appliquée à une image ou à une page. Le tarif unitaire est dégressif par palier mensuel ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)). SafeSearch est gratuit quand il accompagne la détection de labels.
 
 > [!WARNING]
 > Pour un PDF, chaque page compte comme une image facturée, et chaque fonction demandée comme une unité distincte : une requête à trois fonctions sur un document de 40 pages coûte 120 unités.

@@ -43,7 +43,7 @@ docs:
 - **Deux versions**. La **v2** porte le sentiment, les entités, la classification et la modération ; la **v1** ajoute l'analyse syntaxique (`analyzeSyntax` : segmentation, nature grammaticale, arbre de dépendances) et le sentiment par entité, absents de la v2.
 - **La langue est détectée** si elle n'est pas fournie ; chaque réponse renvoie `language_code`. Une langue hors du périmètre provoque une erreur en v1 ; en v2, la réponse l'indique (`language_supported` à `false`) et le texte est traité au mieux.
 - **Limites par requête** : 1 Mo de texte, 100 000 jetons analysés, 5 000 mentions d'entités.
-- **Facturation par unité de 1 000 caractères** Unicode arrondie au supérieur, balises comprises, par palier mensuel : 1 $ les 1 000 unités pour le sentiment et les entités, 0,50 $ pour la syntaxe, 2 $ pour le sentiment par entité et pour la classification. La modération se compte par tranches de 100 caractères, à 5 $ les 1 000 unités. Un `annotateText` est facturé comme la somme des fonctions demandées.
+- **Facturation par unité de 1 000 caractères** Unicode arrondie au supérieur, balises comprises, par palier mensuel, avec un tarif qui varie selon la fonction (sentiment, entités, syntaxe, sentiment par entité, classification). La modération se compte par tranches de 100 caractères. Un `annotateText` est facturé comme la somme des fonctions demandées. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet d'estimer le coût d'un volume donné.
 
 > [!TIP]
 > `classifyText` exige un texte d'au moins 20 mots : la fonction n'est pas faite pour des titres, des étiquettes ou des messages courts.

@@ -85,13 +85,13 @@ Sans le SDK, le même appel est un POST sur `…/reasoningEngines/RESOURCE_ID:st
 
 ## Coûts
 
-| Poste | Unité (tarifs consultés le 24 septembre 2026) |
+| Poste | Unité de facturation |
 |---|---|
 | Modèle | Jetons d'entrée et de sortie à chaque tour de la boucle : le plus souvent le poste principal (voir [Choisir un modèle](#choisir-un-modele)) |
-| Agent Runtime, Code Execution | 0,085 $ par vCPU-heure et 0,009 $ par Gio-heure, à la seconde ; 50 vCPU-heures et 100 Gio-heures gratuites par mois |
-| Sessions, Memory Bank | Stockage à 0,30 $ par Gio-mois ; une vCPU-heure par million d'écritures et par trois millions de lectures |
-| Agent Gateway (sortie) | Une vCPU-heure par 15 000 appels ou autorisations |
-| Gemini Enterprise app | Postes utilisateurs selon l'édition, en plus du coût de l'agent |
+| Agent Runtime, Code Execution | vCPU-heure et Gio-heure allouées, à la seconde |
+| Sessions, Memory Bank | Gio-mois stockés ; des vCPU-heures consommées par les écritures et les lectures |
+| Agent Gateway (sortie) | vCPU-heures consommées par les appels et les autorisations |
+| Gemini Enterprise app | Postes utilisateurs selon l'édition, en plus du coût de l'agent ; estimer le total avec le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) |
 
 La facture totale ne dit pas si l'agent est rentable : suivre un coût unitaire, par conversation ou par tâche menée à bien, à partir des jetons de chaque trace et des étiquettes de facturation, et le rapporter à la valeur métier visée ([Well-Architected Framework, optimisation des coûts](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/cost-optimization)).
 

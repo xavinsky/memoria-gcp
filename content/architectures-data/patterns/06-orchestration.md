@@ -10,7 +10,7 @@ Un orchestrateur décide **quand** un traitement démarre et **dans quel ordre**
 
 | Outil | Déclenchement | Définition | Dépendances | Réessais et rattrapage | Coût au repos | Cas typique |
 |---|---|---|---|---|---|---|
-| **[Cloud Scheduler](#cloud-scheduler)** | Horaire `unix-cron` | Une tâche, une cible (HTTP, Pub/Sub) | Aucune | Réessais ; pas de rattrapage | 0,10 $ par tâche et par mois, 3 gratuites par compte de facturation | Démarrer un job, un workflow, un DAG à heure fixe |
+| **[Cloud Scheduler](#cloud-scheduler)** | Horaire `unix-cron` | Une tâche, une cible (HTTP, Pub/Sub) | Aucune | Réessais ; pas de rattrapage | Par tâche et par mois, quelques tâches gratuites par compte de facturation ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | Démarrer un job, un workflow, un DAG à heure fixe |
 | **Requête planifiée BigQuery** | Horaire, 5 minutes au plus court | Une requête GoogleSQL | Aucune entre requêtes | Relance manuelle sur une plage de dates passée | Rien, la requête est facturée | Agrégat quotidien, table de rapport |
 | **[Dataform](#dataform)** | Horaire (configuration de workflow) ou appel d'API | Fichiers SQLX, `ref()` | Graphe déduit du SQL, dans BigQuery seulement | Assertions qui arrêtent le graphe ; tables incrémentales | Rien, les requêtes sont facturées | Couches brut, nettoyé, métier dans BigQuery |
 | **[Workflows](#workflows)** | Appel HTTP, Cloud Scheduler, Eventarc | YAML ou JSON, étapes et connecteurs | Séquence, conditions, branches parallèles | `try`/`retry` par étape ; pas de rattrapage | Rien, facturé à l'étape exécutée | Enchaîner quelques API, attendre un rappel |

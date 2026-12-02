@@ -50,10 +50,10 @@ Plateforme d'**extraction de données documentaires**. On crée un **processeur*
 - **Entrées** : PDF, TIFF, GIF, JPEG, PNG, BMP, WebP, et HTML, DOCX, PPTX, XLSX pour le Layout Parser. Les scans doivent être à 200 dpi au minimum, 300 dpi de préférence.
 - **Intégration SQL** : un **modèle distant** BigQuery déclaré avec `remote_service_type = 'CLOUD_AI_DOCUMENT_V1'` rend le processeur appelable depuis `ML.PROCESS_DOCUMENT` sur une table d'objets.
 - **Capacité** : les processeurs génératifs sont servis sur un palier *provisioned* garanti et un palier *best effort* sans engagement de service ; la capacité réservée s'achète à l'heure.
-- **Facturation à la page** traitée, selon le processeur : 1,50 $ les 1 000 pages pour l'OCR (1 000 pages gratuites par mois), 30 $ les 1 000 pages pour le Custom Extractor et le Form Parser, 10 $ pour le Layout Parser, 5 $ pour les classifieurs. Les processeurs spécialisés se facturent au document, par tranches de 10 pages : 0,10 $ pour une facture ou une note de frais. Un processeur personnalisé déployé coûte en plus 0,05 $ l'heure d'hébergement.
+- **Facturation à la page** traitée, selon le processeur : l'OCR est la famille la moins chère, le Custom Extractor et le Form Parser les plus chers, le Layout Parser et les classifieurs se situent entre les deux. Les processeurs spécialisés se facturent au document, par tranches de 10 pages. Un processeur personnalisé déployé coûte en plus une heure d'hébergement par version déployée. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet d'estimer le coût d'un volume donné.
 
 > [!WARNING]
-> Un processeur personnalisé déployé est facturé même sans trafic — environ 438 $ par an et par version. Annuler le déploiement des versions qui ne servent plus.
+> Un processeur personnalisé déployé est facturé même sans trafic — de l'ordre de 400 $ par an et par version (ordre de grandeur, variable selon la région ; voir le calculateur de prix cité dans la facturation). Annuler le déploiement des versions qui ne servent plus.
 
 ## À quoi ça sert
 

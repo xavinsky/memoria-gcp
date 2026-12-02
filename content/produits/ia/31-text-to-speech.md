@@ -45,7 +45,7 @@ API de **synthèse vocale** : on envoie du texte et le choix d'une voix, le serv
 - **Trois modes.** *Synchrone* (`text:synthesize`), limité à **5 000 octets** par requête, réponse audio en base64. *Textes longs* (`synthesizeLongAudio`), jusqu'à **1 Mo** de texte : opération longue dont la sortie est écrite directement dans un bucket Cloud Storage. *Flux bidirectionnel*, pour vocaliser au fil de l'eau la sortie d'un modèle de langue.
 - **Sorties** : LINEAR16, MP3, OGG Opus, MULAW et ALAW, avec choix du taux d'échantillonnage, de la vitesse, de la hauteur et du gain.
 - **Voix personnalisées** : la réplication de voix de Gemini 3.8 TTS [!PREVERSION]. Le clonage instantané de Chirp 3 (*Instant Custom Voice*) n'accepte plus de nouvelles demandes d'accès.
-- **Facturation au caractère envoyé**, espaces et balises SSML compris, par palier mensuel gratuit puis par million de caractères : 30 $ pour Chirp 3: HD, 16 $ pour Neural2, 4 $ pour Standard et WaveNet. Les modèles Gemini-TTS sont facturés en jetons d'entrée et de sortie.
+- **Facturation au caractère envoyé**, espaces et balises SSML compris, par palier mensuel, avec un tarif qui dépend de la famille de voix (Chirp 3: HD, Neural2, Standard, WaveNet). Les modèles Gemini-TTS sont facturés en jetons d'entrée et de sortie. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet de comparer les familles pour un volume donné.
 
 > [!WARNING]
 > La limite de 5 000 **octets** n'est pas une limite de 5 000 caractères : un texte accentué, et plus encore un texte en japonais ou en arabe, atteint le plafond bien avant. Découper sur les phrases, ou passer par la synthèse de textes longs.

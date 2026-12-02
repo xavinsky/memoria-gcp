@@ -135,10 +135,12 @@ Sans index, `VECTOR_SEARCH` compare la requête à toutes les lignes : résultat
 
 | Opération | À la demande | Éditions |
 |---|---|---|
-| `CREATE MODEL` interne (linéaire, logistique, k-means, PCA, ARIMA, contribution) | 312,50 $ par Tio lu (us-central1) | Slots de l'affectation `QUERY` |
-| `CREATE MODEL` externe (arbres, DNN, AutoML) | 6,25 $ par Tio pour le prétraitement, plus le coût d'entraînement d'Agent Platform | Slots d'une affectation `ML_EXTERNAL`, non préemptibles |
-| Évaluation, inspection, prédiction | Tarif des requêtes, 6,25 $ par Tio ; incluses dans le Tio gratuit mensuel | Slots |
+| `CREATE MODEL` interne (linéaire, logistique, k-means, PCA, ARIMA, contribution) | Tio lu, à un tarif plus élevé que celui d'une requête ordinaire | Slots de l'affectation `QUERY` |
+| `CREATE MODEL` externe (arbres, DNN, AutoML) | Tio lu pour le prétraitement, au tarif des requêtes, plus le coût d'entraînement d'Agent Platform | Slots d'une affectation `ML_EXTERNAL`, non préemptibles |
+| Évaluation, inspection, prédiction | Tarif des requêtes, au Tio lu ; couvertes par le palier gratuit mensuel de la requête | Slots |
 | Modèles distants et fonctions `AI.*` | Octets lus, plus les jetons ou unités facturés par Agent Platform ou l'API appelée | Idem |
+
+Pour chiffrer un cas, utiliser le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
 BigQuery ML n'est pas disponible dans une réservation Standard : Enterprise, Enterprise Plus ou la tarification à la demande. La factorisation de matrices exige une réservation. L'entraînement s'arrête à 50 itérations pour les modèles itératifs. Les coûts Agent Platform d'une requête se retrouvent dans Cloud Billing par le libellé `bigquery_job_id_prefix`.
 

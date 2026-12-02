@@ -35,7 +35,7 @@ La forge (GitHub, GitLab) sait aussi faire l'intégration continue et déployer 
 | Chaîne logicielle | Provenance SLSA niveau 3 signée, lue par Binary Authorization | Attestations de la forge, à relier soi-même à Binary Authorization |
 | Revue et visibilité | Statut du build renvoyé sur la PR, journaux dans la console Google Cloud | Tout dans l'interface de la forge, à côté du code et de la revue |
 | Écosystème | Builders officiels et images publiques | Catalogue d'actions et de composants, matrices de jobs |
-| Coût | Minutes de build, dont 2 500 gratuites par mois sur `e2-standard-2` ; 5 $ par pipeline Cloud Deploy multicible actif au-delà du premier | Minutes de *runner* de la forge, ou machines auto-hébergées |
+| Coût | Minutes de build, selon le type de machine ; forfait par pipeline Cloud Deploy multicible actif au-delà du premier ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | Minutes de *runner* de la forge, ou machines auto-hébergées |
 
 - **Tout Google Cloud** quand les builds doivent atteindre des ressources privées, rester dans un périmètre VPC Service Controls, ou produire une provenance exigée par Binary Authorization.
 - **La forge pour l'intégration continue, Cloud Deploy pour la livraison** quand l'équipe vit dans GitHub ou GitLab mais doit enchaîner plusieurs environnements avec approbation et canary. GitHub Actions dispose des actions `google-github-actions/auth` et `create-cloud-deploy-release`, GitLab.com de composants CI/CD Google (Artifact Registry, Cloud Run, Cloud Deploy).

@@ -41,7 +41,7 @@ La liste à jour des langues et des fonctions par modèle et par emplacement se 
 | Extrait court, réponse immédiate | `client.recognize(request=RecognizeRequest(...))`, audio en `content=` ou `uri=` | 1 minute et 10 Mo | `response.results` |
 | Fichier long | `client.batch_recognize(...)` : opération longue | Audio sur Cloud Storage uniquement ; 8 h par fichier (1 h pour `chirp_3`, 20 min avec horodatage au mot) ; 15 fichiers par requête | En ligne (un seul fichier) ou JSON dans un bucket |
 | Direct (micro, téléphonie) | `client.streaming_recognize(requests=générateur)` | 5 minutes par flux, 25 Ko d'audio par message, envoi au rythme du temps réel | Itérateur de réponses, résultats intermédiaires possibles |
-| Coût réduit, délai accepté | `batch_recognize(..., processing_strategy=DYNAMIC_BATCHING)` | Lots uniquement | Facturé 0,003 $ la minute au lieu de 0,016 $ |
+| Coût réduit, délai accepté | `batch_recognize(..., processing_strategy=DYNAMIC_BATCHING)` | Lots uniquement | Facturé à un tarif réduit par rapport au traitement standard |
 
 Transcription par lots avec diarisation, résultat écrit dans Cloud Storage :
 
@@ -120,7 +120,7 @@ open("message.ogg", "wb").write(reponse.audio_content)
 | *Studio* | `fr-FR-Studio-A` | SSML sauf `<mark>`, `<emphasis>`, `<prosody pitch>`, `<lang>` | Narration |
 | *Neural2*, *WaveNet*, *Standard* | `fr-FR-Neural2-F`, `fr-FR-Wavenet-F`, `fr-FR-Standard-F` | SSML complet | `speaking_rate`, `pitch`, `volume_gain_db`, `effects_profile_id` |
 
-Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. Les modèles Gemini 3.8 Flash TTS et Flash-Lite TTS ne passent pas par l'API Text-to-Speech, mais par Agent Platform. La tarification suit la famille : au caractère, de 4 $ (Standard) à 160 $ (Studio) le million, 30 $ pour Chirp 3: HD ; aux jetons pour Gemini-TTS.
+Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. Les modèles Gemini 3.8 Flash TTS et Flash-Lite TTS ne passent pas par l'API Text-to-Speech, mais par Agent Platform. La tarification suit la famille : au caractère pour Standard, WaveNet, Neural2, Studio et Chirp 3: HD, aux jetons pour Gemini-TTS ; le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet de comparer.
 
 | Besoin | Méthode | Limite |
 |---|---|---|

@@ -45,17 +45,19 @@ Un cas courant, de bout en bout : un assistant interne qui répond à partir des
 
 ## Chiffrer le cas
 
-Hypothèses : 100 000 questions par mois ; 6 000 jetons en entrée (consignes, cinq passages, historique) et 500 en sortie par question. Tarifs standard de l'endpoint `eu` en dollars, consultés en décembre 2026. Pour 3.8 Flash, ceux qui s'appliquent à partir du 1er janvier 2027 (moitié prix jusqu'au 31 décembre 2026).
+> Ordres de grandeur pour un trafic donné, variables selon la région, le modèle et la date ; calculer avec le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
+
+Hypothèses : 100 000 questions par mois ; 6 000 jetons en entrée (consignes, cinq passages, historique) et 500 en sortie par question, sur l'endpoint `eu`.
 
 | Poste | Calcul | Par mois |
 |---|---|---|
-| Gemini 3.8 Flash, entrée | 600 millions de jetons × 1,65 $ | 990 $ |
-| Gemini 3.8 Flash, sortie | 50 millions × 8,25 $ | 412,50 $ |
-| Juge sur 5 % du trafic | 5 000 évaluations de 7 000 jetons en entrée et 300 en sortie, en 3.5 Flash | 73 $ |
-| Embeddings des questions | 3 millions de jetons × 0,20 $ (`gemini-embedding-2`) | moins de 1 $ |
-| Cloud Run | 500 000 s d'1 vCPU et 1 Gio (5 s par question, sans partage d'instance), tarif de niveau 1, hors gratuité | 13 $ |
+| Gemini 3.8 Flash, entrée | 600 millions de jetons en entrée | de l'ordre de 1 000 $ |
+| Gemini 3.8 Flash, sortie | 50 millions de jetons en sortie | de l'ordre de 400 $ |
+| Juge sur 5 % du trafic | 5 000 évaluations de 7 000 jetons en entrée et 300 en sortie, en 3.5 Flash | de l'ordre de 70 $ |
+| Embeddings des questions | 3 millions de jetons (`gemini-embedding-2`) | négligeable, moins de 1 $ |
+| Cloud Run | 500 000 s d'1 vCPU et 1 Gio (5 s par question, sans partage d'instance), facturés à la vCPU-seconde et à la Gio-seconde | de l'ordre de 10 $ |
 
-Le même trafic en **3.5 Flash-Lite** coûte 198 $ en entrée et 138 $ en sortie, au lieu de 1 402,50 $. L'indexation initiale de 10 000 passages de 800 jetons coûte moins de 2 $.
+Le même trafic en **3.5 Flash-Lite** coûte de l'ordre de 200 $ en entrée et de 140 $ en sortie, soit environ quatre fois moins que les 1 400 $ par mois de 3.8 Flash. L'indexation initiale de 10 000 passages de 800 jetons coûte de l'ordre de quelques dollars.
 
 Ne sont **pas** comptés : l'index (son coût dépend du service choisi et se paie souvent à l'heure), Model Armor, les journaux, le réseau et les documents stockés. Les jetons du modèle dominent ici : les premiers leviers sont la longueur du prompt (nombre de passages), le choix du modèle et le [cache de contexte](#appeler-gemini).
 
