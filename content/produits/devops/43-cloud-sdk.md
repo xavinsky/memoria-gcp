@@ -37,7 +37,6 @@ docs:
   CLI bq: https://docs.cloud.google.com/bigquery/docs/reference/bq-cli-reference
   Outil gsutil: https://docs.cloud.google.com/storage/docs/gsutil
   Notes de version: https://docs.cloud.google.com/sdk/docs/release-notes
-verifie: 2026-12-02
 ---
 
 ## Ce que c'est

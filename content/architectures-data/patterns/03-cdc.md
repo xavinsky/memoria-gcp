@@ -1,6 +1,5 @@
 ---
 title: "CDC : répliquer une base vers l'analytique"
-verifie: 2026-12-01
 ---
 
 La capture de changements (*change data capture*, CDC) lit le **journal de transactions** d'une base — *binlog* MySQL, WAL PostgreSQL, *redo logs* Oracle — et rejoue chaque insertion, mise à jour ou suppression dans une destination. La base de production ne subit aucune requête lourde, et l'analytique suit la source à quelques minutes près. Sur Google Cloud, l'outil par défaut est [Datastream](#datastream) ; les autres options répondent à des cas plus étroits.

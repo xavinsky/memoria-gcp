@@ -1,6 +1,5 @@
 ---
 title: Le poste de développement
-verifie: 2026-12-01
 ---
 
 Le poste d'un développeur Google Cloud se décide sur deux questions : **où tourne le code** pendant qu'on l'écrit — sa propre machine, [Cloud Shell](#cloud-shell) ou [Cloud Workstations](#cloud-workstations) — et **avec quelle identité** il appelle les APIs. La réponse à la seconde ne varie pas : l'identité du développeur, ou un compte de service emprunté pour une durée courte, jamais une clé de compte de service posée sur le disque.

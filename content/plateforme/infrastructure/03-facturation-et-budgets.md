@@ -1,7 +1,6 @@
 ---
 title: Facturation, budgets et plafonds de coût
 subgroup: Fondations
-verifie: 2026-12-01
 ---
 
 La dépense Google Cloud se maîtrise à trois niveaux, qui n'ont ni la même garantie ni le même délai. Un **budget** compare la dépense à un montant et prévient : il n'arrête rien, et il réagit avec plusieurs heures de retard. Une **automatisation** branchée sur ses messages Pub/Sub peut arrêter des ressources, avec le même retard. Seuls les **quotas** et les limites de mise à l'échelle bornent la consommation avant qu'elle ait lieu. Le plafond de dépense (*spend cap*) se situe entre les deux : il met un service en pause, mais sur des coûts estimés, donc pas instantanément.

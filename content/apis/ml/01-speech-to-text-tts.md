@@ -1,6 +1,5 @@
 ---
 title: Speech-to-Text et Text-to-Speech en Python
-verifie: 2026-12-01
 ---
 
 Deux bibliothèques distinctes : `google-cloud-speech` pour la transcription et `google-cloud-texttospeech` pour la synthèse. Pour la transcription, tout code neuf passe par l'**API v2** (module `google.cloud.speech_v2`) : c'est la seule qui expose les *recognizers*, la transcription par lots vers Cloud Storage et le modèle `chirp_3`. Le module `google.cloud.speech` sans suffixe appelle l'API v1. Les deux clients s'authentifient par ADC (voir [Authentifier un appel à une API](#authentifier-un-appel)) ; ce que font les services et leurs tarifs sont dans les fiches [Speech-to-Text](#speech-to-text) et [Text-to-Speech](#text-to-speech).

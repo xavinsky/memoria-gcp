@@ -1,7 +1,6 @@
 ---
 title: Filestore
 subgroup: Stockage bloc et fichiers
-verifie: 2026-12-01
 icon: categories/storage
 schema:
   size: [760, 360]

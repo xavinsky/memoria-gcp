@@ -1,6 +1,5 @@
 ---
 title: "Modéliser l'entrepôt BigQuery"
-verifie: 2026-12-02
 ---
 
 Dans [BigQuery](#bigquery), le schéma d'un entrepôt se choisit sur les **requêtes** qu'il sert, pas sur la forme de la base source. Un moteur en colonnes distribué paie cher les jointures entre grosses tables, et peu le stockage : la règle par défaut est de **dénormaliser**, en gardant les relations parent-enfant dans des champs imbriqués et répétés. Le schéma en étoile reste valable dans des cas précis. L'organisation physique (partitionnement, clustering, types de tables) est dans [BigQuery : organiser les tables](#organiser-bigquery).

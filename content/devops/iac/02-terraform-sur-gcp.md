@@ -1,6 +1,5 @@
 ---
 title: "Terraform sur Google Cloud : état, identités, pipeline"
-verifie: 2026-12-01
 ---
 
 Un Terraform qui tient dans la durée sur Google Cloud repose sur trois décisions prises dès le premier projet : **où vit l'[état](#lexterm-etat-terraform-state)** (un bucket [Cloud Storage](#cloud-storage) versionné, un état par composant et par environnement), **sous quelle identité** s'exécutent les `plan` et les `apply` (un compte de service emprunté, jamais une clé), et **qui a le droit d'appliquer** (la CI sur une branche protégée, ou [Infrastructure Manager](#infrastructure-manager)). Tout ce qui suit vaut aussi pour OpenTofu, qui lit la même configuration.

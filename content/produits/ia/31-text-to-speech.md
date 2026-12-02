@@ -2,7 +2,6 @@
 title: Text-to-Speech
 subgroup: APIs ML
 icon: categories/ai-machine-learning
-verifie: 2026-12-01
 schema:
   size: [760, 300]
   zones:

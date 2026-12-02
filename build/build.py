@@ -21,8 +21,7 @@ syntaxe | résultat), et pour une fiche produit : icon (chemin sous www/icons/, 
 (produit en fin de vie ou déconseillé : phrase affichée en bandeau sous le titre, fiche grisée et
 renvoyée en fin de sous-groupe), captures
 (image, page, legende : captures de la documentation officielle, rangées dans
-www/captures/<id de la section>/), verifie (AAAA-MM-JJ : date à laquelle la page entière a été
-relue contre la documentation officielle, affichée en pied de page).
+www/captures/<id de la section>/).
 
 Syntaxe propre au site dans le Markdown : encarts `> [!TIP]` / `> [!WARNING]` (alertes GitHub),
 marqueurs `[!SOMMEIL]` (projet libre en sommeil), `[!PREVERSION]` (fonction en préversion) et
@@ -310,14 +309,6 @@ MOIS = ("janvier février mars avril mai juin juillet août septembre octobre no
         "décembre").split()
 
 
-def mention_verification(date, path):
-    """Pied de page d'une section portant `verifie` en front matter."""
-    if not isinstance(date, datetime.date) or date > datetime.date.today():
-        raise BuildError(f"{path}: `verifie` doit être une date passée AAAA-MM-JJ, pas {date!r}")
-    jour = "1er" if date.day == 1 else date.day
-    return (f'\n<p class="verifie">Page vérifiée contre la documentation officielle le '
-            f'{jour} {MOIS[date.month - 1]} {date.year}.</p>')
-
 
 def load_sections(site, renderer):
     sections = []
@@ -353,8 +344,6 @@ def load_sections(site, renderer):
                         '<div class="deprecated-banner"><span class="deprecated-tag">Déconseillé</span>'
                         + renderer.md.renderInline(meta["deprecie"]) + "</div>\n" + body_html
                     )
-                if "verifie" in meta:
-                    body_html += mention_verification(meta["verifie"], path)
                 icon = meta.get("icon")
                 if icon and not (ICONS / f"{icon}.svg").is_file():
                     raise BuildError(f"{path}: icône introuvable www/icons/{icon}.svg")

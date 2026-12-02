@@ -1,7 +1,6 @@
 ---
 title: "Lakehouse : tables ouvertes et gouvernance"
 id: lakehouse-architecture
-verifie: 2026-12-01
 ---
 
 Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un stockage objet, et leur ajoute ce qu'offre un entrepôt : tables transactionnelles, schéma, sécurité fine, performances. Quatre briques le composent : le **stockage objet**, un **format de table ouvert** ([Iceberg](#lexterm-iceberg-apache-iceberg)), un **catalogue partagé** qui tient les métadonnées, et **plusieurs moteurs** qui lisent et écrivent les mêmes tables. La gouvernance — recherche, lignage, qualité, droits — s'applique au-dessus, quel que soit le moteur.
