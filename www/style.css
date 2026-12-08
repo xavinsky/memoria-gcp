@@ -751,3 +751,18 @@ td.col-resultat{background:var(--result-tint); color:var(--sec4-dark); width:30%
   white-space:nowrap;
 }
 .status-badge.discouraged{border-color:var(--sec3); color:var(--sec3-dark);}
+
+/* ---------- Mobile : en-tête resserré, menu ouvert à la demande (classe menu-ouvert sur <html>) ---------- */
+@media (max-width:820px){
+  #topnav{gap:8px; padding:8px 10px;}
+  #topnav .brand{margin-right:auto;}
+  #topnav #depot-link{order:1;}
+  #topnav #depot-link span{display:none;}
+  #theme-toggle{order:2;}
+  .topnav-search{order:3; flex-basis:100%;}
+  .top-tabs{order:4; flex-basis:100%; flex-wrap:wrap; gap:2px; padding-left:0;}
+  .top-tab{padding:5px 8px; font-size:12px;}
+  #sidebar-show{display:flex;}
+  #sidebar{display:none;}
+  html.menu-ouvert #sidebar{display:flex;}
+}
