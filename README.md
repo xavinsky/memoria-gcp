@@ -23,7 +23,7 @@ pip install -r requirements.txt
 python3 build/build.py      # content/ → www/data/content.js
 ```
 
-Le build produit aussi, pour le référencement, une page `www/<id>.html` par section et pour le lexique (le site complet ouvert sur cette section, avec ses métadonnées et son contenu en HTML statique) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
+Le build produit aussi, pour le référencement, l'accueil `www/index.html` et une page `www/<id>.html` par section et pour le lexique, à partir de `build/gabarit.html` (le site complet ouvert sur cette section, avec ses métadonnées, son contenu et un plan du site en HTML statique) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
 
 Ouvrir ensuite `www/index.html` dans un navigateur : le site fonctionne sans serveur. Le workflow `.github/workflows/pages.yml` lance le build et publie `www/` sur GitHub Pages à chaque push sur `main`.
 
@@ -31,7 +31,8 @@ Ouvrir ensuite `www/index.html` dans un navigateur : le site fonctionne sans ser
 |---|---|
 | `content/` | Contenu en Markdown : `site.yml` (menu), `accueil.md` (page d'accueil), une section par fichier `<onglet>/<groupe>/<NN>-<slug>.md`, `lexique.md`, schémas dans `svg/` |
 | `build/build.py`, `build/schema.py` | Compilation du contenu, schémas d'intégration en SVG, vérification des liens internes |
-| `www/` | Site statique : `index.html`, `style.css`, `engine.js` |
+| `build/gabarit.html` | Gabarit de toutes les pages HTML |
+| `www/` | Site statique : `style.css`, `engine.js` ; `index.html` est produit par le build |
 | `www/icons/` | Icônes officielles Google Cloud |
 | `www/captures/` | Captures de la documentation officielle Google Cloud (licence CC BY 4.0), créditées sous chaque image |
 

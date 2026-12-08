@@ -367,6 +367,8 @@ html.sidebar-cachee #sidebar{display:none;}
 
 .nav-item{
   display:block;
+  box-sizing:border-box;
+  text-decoration:none;
   width:100%;
   padding:6px 20px;
   background:none;

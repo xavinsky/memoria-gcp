@@ -28,9 +28,10 @@ marqueurs `[!SOMMEIL]` (projet libre en sommeil), `[!PREVERSION]` (fonction en p
 `[!DECONSEILLE]` (hors pratique standard ou pérennité incertaine) : badge avec infobulle à l'endroit du
 marqueur ; en tête d'une puce ou d'une ligne de tableau, l'élément entier est grisé.
 
-Pour le référencement, le build produit aussi, à partir de www/index.html pris pour gabarit, une
-page par section et une pour le lexique (www/<id>.html : titre, description, URL canonique, Open
-Graph, contenu statique de la section) et www/sitemap.xml. Ces fichiers ne sont pas versionnés.
+Pour le référencement, le build produit aussi, à partir du gabarit build/gabarit.html, l'accueil
+www/index.html, une page par section et une pour le lexique (www/<id>.html : titre, description,
+URL canonique, Open Graph), chacune avec son contenu et un plan du site en HTML statique, et
+www/sitemap.xml. Ces fichiers ne sont pas versionnés.
 
 Usage : python3 build/build.py
 """
@@ -494,13 +495,24 @@ def seo_head(title, description, url):
     )
 
 
-def write_pages(site, sections, lexique):
-    """Une page HTML par section et pour le lexique, puis sitemap.xml. Chaque page est le site
-    complet (gabarit www/index.html) ouvert sur sa section, avec ses propres métadonnées et le
-    contenu de la section en HTML statique, lisible sans JavaScript."""
-    template = (WWW / "index.html").read_text(encoding="utf-8")
+def liens_statiques(body, page_id, cibles, urls):
+    """Remplace les liens `#ancre` vers une autre page par l'URL de cette page."""
+    def reecrire(m):
+        cible = cibles.get(m[2])
+        if cible in (None, page_id):
+            return m[0]
+        ancre = "" if m[2] == cible else f"#{m[2]}"
+        return f'{m[1]}{urls[cible]}{ancre}"'
+    return re.sub(r'(<a\b[^>]*?\shref=")#([^"]+)"', reecrire, body)
+
+
+def write_pages(site, sections, lexique, accueil):
+    """Les pages HTML (une par section, une pour le lexique, et l'accueil) puis sitemap.xml. Chaque
+    page est le site complet (gabarit build/gabarit.html) ouvert sur sa section, avec ses
+    métadonnées, son contenu et un plan du site en HTML statique, lisibles sans JavaScript."""
+    template = (ROOT / "build" / "gabarit.html").read_text(encoding="utf-8")
     if not SEO_BLOCK_RE.search(template) or '<main id="main-root"></main>' not in template:
-        raise BuildError("www/index.html : bloc <!-- seo --> ou <main id=\"main-root\"> introuvable")
+        raise BuildError("build/gabarit.html : bloc <!-- seo --> ou <main id=\"main-root\"> introuvable")
     for old in WWW.glob("*.html"):
         if old.name != "index.html" and GENERATED_MARK in old.read_text(encoding="utf-8"):
             old.unlink()
@@ -532,16 +544,34 @@ def write_pages(site, sections, lexique):
                       "produits, chacun relié à la section qui le détaille.",
                       body, dates.get("content/lexique.md", today)))
 
+    adresses = {p[0]: f"{p[0]}.html" for p in pages}
+    cibles = {ancre: p[0] for p in pages for ancre in re.findall(r'\bid="([^"]+)"', p[3])}
+    cibles.update({p[0]: p[0] for p in pages})
+    adresses["index"] = "./"
+    cibles["accueil"] = "index"
+    corps_accueil = ""
+    if accueil:
+        corps_accueil = (f'<section class="panel active"><div class="panel-header"><div class="panel-titles">'
+                         f'<h1>{html.escape(accueil["title"])}</h1></div></div><div class="md">{accueil["html"]}</div></section>')
+    plan = "".join(f'<li><a href="{adresses[p[0]]}">{html.escape(p[1].rsplit(" | ", 1)[0])}</a></li>'
+                   for p in pages)
+    plan = f'<nav class="plan-statique"><h2>Toutes les pages</h2><ul>{plan}</ul></nav>'
+    contenus = {p[0]: liens_statiques(p[3], p[0], cibles, adresses) + plan for p in pages}
+    contenu_accueil = liens_statiques(corps_accueil, "index", cibles, adresses) + plan
+
     titles = [p[1] for p in pages]
-    for page_id, title, description, body, _ in pages:
+    for page_id, title, description, _, _ in pages:
         if page_id in RESERVED_PAGES:
             raise BuildError(f"id `{page_id}` réservé : il donnerait la page www/{page_id}.html")
         if titles.count(title) > 1:
             raise BuildError(f"titre de page en double : {title}")
         out = SEO_BLOCK_RE.sub(lambda _: seo_head(title, description, f"{SITE_URL}{page_id}.html"), template)
         out = out.replace('<html lang="fr">', f'<html lang="fr" data-route="{page_id}">', 1)
-        out = out.replace('<main id="main-root"></main>', f'<main id="main-root">{body}</main>', 1)
+        out = out.replace('<main id="main-root"></main>', f'<main id="main-root">{contenus[page_id]}</main>', 1)
         (WWW / f"{page_id}.html").write_text(out, encoding="utf-8")
+    (WWW / "index.html").write_text(
+        template.replace('<main id="main-root"></main>', f'<main id="main-root">{contenu_accueil}</main>', 1),
+        encoding="utf-8")
 
     urls = [(SITE_URL, max(dates.values(), default=today))]
     urls += [(f"{SITE_URL}{p[0]}.html", p[4]) for p in pages]
@@ -566,7 +596,7 @@ def main():
         del accueil["anchors"]
     for sec in sections:
         del sec["anchors"]
-    page_count = write_pages(site, sections, lexique)
+    page_count = write_pages(site, sections, lexique, accueil)
     for sec in sections:
         del sec["description"]
     data = {
