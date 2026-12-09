@@ -20,10 +20,10 @@ Le site : **https://tekio.org/memoria-gcp/**
 
 ```bash
 pip install -r requirements.txt
-python3 build/build.py      # content/ → www/data/content.js
+python3 build/build.py      # content/ → www/*.html et www/data/
 ```
 
-Le build produit aussi, pour le référencement, l'accueil `www/index.html` et une page `www/<id>.html` par section et pour le lexique, à partir de `build/gabarit.html` (le site complet ouvert sur cette section, avec ses métadonnées, son contenu et un plan du site en HTML statique) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
+Le build produit aussi, pour le référencement, l'accueil `www/index.html` et une page `www/<id>.html` par section et pour le lexique, à partir de `build/gabarit.html` (métadonnées, contenu de cette seule section et plan du site en HTML statique), `www/data/content.js` (plan du site : onglets et menus), `www/data/search.js` (texte de la recherche, chargé à la demande) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
 
 Ouvrir ensuite `www/index.html` dans un navigateur : le site fonctionne sans serveur. Le workflow `.github/workflows/pages.yml` lance le build et publie `www/` sur GitHub Pages à chaque push sur `main`.
 

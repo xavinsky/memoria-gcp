@@ -495,6 +495,11 @@ def seo_head(title, description, url):
     )
 
 
+def texte(body_html):
+    """Texte brut d'un contenu HTML, pour la recherche."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body_html))).strip()
+
+
 def liens_statiques(body, page_id, cibles, urls):
     """Remplace les liens `#ancre` vers une autre page par l'URL de cette page."""
     def reecrire(m):
@@ -508,8 +513,8 @@ def liens_statiques(body, page_id, cibles, urls):
 
 def write_pages(site, sections, lexique, accueil):
     """Les pages HTML (une par section, une pour le lexique, et l'accueil) puis sitemap.xml. Chaque
-    page est le site complet (gabarit build/gabarit.html) ouvert sur sa section, avec ses
-    métadonnées, son contenu et un plan du site en HTML statique, lisibles sans JavaScript."""
+    page (gabarit build/gabarit.html) porte ses métadonnées, le contenu de sa seule section et un
+    plan du site en HTML statique, lisibles sans JavaScript."""
     template = (ROOT / "build" / "gabarit.html").read_text(encoding="utf-8")
     if not SEO_BLOCK_RE.search(template) or '<main id="main-root"></main>' not in template:
         raise BuildError("build/gabarit.html : bloc <!-- seo --> ou <main id=\"main-root\"> introuvable")
@@ -549,6 +554,8 @@ def write_pages(site, sections, lexique, accueil):
     cibles.update({p[0]: p[0] for p in pages})
     adresses["index"] = "./"
     cibles["accueil"] = "index"
+    if accueil:
+        cibles.update({ancre: "index" for ancre in re.findall(r'\bid="([^"]+)"', accueil["html"])})
     corps_accueil = ""
     if accueil:
         corps_accueil = (f'<section class="panel active"><div class="panel-header"><div class="panel-titles">'
@@ -582,7 +589,7 @@ def write_pages(site, sections, lexique, accueil):
         + "</urlset>\n",
         encoding="utf-8",
     )
-    return len(pages)
+    return len(pages), cibles
 
 
 def main():
@@ -596,10 +603,16 @@ def main():
         del accueil["anchors"]
     for sec in sections:
         del sec["anchors"]
-    page_count = write_pages(site, sections, lexique, accueil)
+    page_count, ancres = write_pages(site, sections, lexique, accueil)
     for sec in sections:
         del sec["description"]
+    recherche = {s["id"]: texte(s.pop("html")) for s in sections}
+    recherche.update({e["id"]: texte(e.pop("html")) for e in lexique})
+    if accueil:
+        del accueil["html"]
     data = {
+        "home": "index",
+        "ancres": ancres,
         "title": site["title"],
         "updated": last_updated(),
         "pages": site["pages"],
@@ -609,6 +622,8 @@ def main():
         "projets": site.get("projets", []),
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.with_name("search.js").write_text(
+        "const SEARCH = " + json.dumps(recherche, ensure_ascii=False) + ";\n", encoding="utf-8")
     OUTPUT.write_text(
         "// Généré par build/build.py depuis content/ : ne pas éditer à la main.\n"
         "const SITE = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",

@@ -145,7 +145,7 @@ body{
 }
 #topnav .brand .home-link{font-size:11px; color:rgba(255,255,255,.7); text-decoration:none; white-space:nowrap;}
 #topnav .brand .home-link:hover{color:#fff; text-decoration:underline;}
-#topnav .brand h1{
+#topnav .brand .marque{
   font-family:var(--font-display);
   font-size:16px;
   font-weight:600;
@@ -153,8 +153,8 @@ body{
   margin:0;
   letter-spacing:-0.01em;
 }
-#topnav .brand h1 a{color:inherit; text-decoration:none;}
-#topnav .brand h1 sup{font-size:0.7em; font-weight:700; color:var(--tone-bright); margin-left:2px;}
+#topnav .brand .marque a{color:inherit; text-decoration:none;}
+#topnav .brand .marque sup{font-size:0.7em; font-weight:700; color:var(--tone-bright); margin-left:2px;}
 .top-tabs{
   display:flex;
   flex-wrap:wrap;
@@ -402,7 +402,7 @@ html.sidebar-cachee #sidebar{display:none;}
 .panel-header.with-icon{display:flex; align-items:center; gap:14px;}
 .panel-icon{width:52px; height:52px; flex:none;}
 .panel-aka{margin-top:3px; font-size:13px; color:var(--muted); font-style:italic;}
-.panel-header h2, .page-header h2{
+.panel-header h1, .page-header h1, .page-header h2{
   font-family:var(--font-display);
   font-size:26px;
   font-weight:700;
@@ -706,7 +706,7 @@ td.col-resultat{background:var(--result-tint); color:var(--sec4-dark); width:30%
 /* ---------- Produit déconseillé ou en fin de vie ---------- */
 .nav-item.deprecated{opacity:0.55;}
 .nav-item.deprecated.active{opacity:1;}
-.panel-header.deprecated h2{color:var(--muted);}
+.panel-header.deprecated h1{color:var(--muted);}
 .panel-header.deprecated .panel-icon{filter:grayscale(1); opacity:0.6;}
 .deprecated-banner{
   border-left:4px solid var(--sec3);
@@ -766,3 +766,6 @@ td.col-resultat{background:var(--result-tint); color:var(--sec4-dark); width:30%
   #sidebar{display:none;}
   html.menu-ouvert #sidebar{display:flex;}
 }
+
+/* Onglets et lettres du lexique : des liens */
+.top-tab, .nav-letter{text-decoration:none; text-align:center;}
