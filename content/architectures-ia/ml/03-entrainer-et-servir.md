@@ -12,7 +12,7 @@ Les noms changent selon l'interface. La documentation parle de **Managed Trainin
 
 | Option | Ce qu'on fournit | Capacité | Facturation | Pour quoi |
 |---|---|---|---|---|
-| **Job serverless** (`CustomJob`) | Script Python dans un conteneur prédéfini, ou image personnalisée | Machines créées au lancement, supprimées à la fin | Durée du job, par machine et accélérateur, plus frais de gestion | Cas général : expérimentation, réentraînement périodique |
+| **Job serverless** (`CustomJob`) | Image personnalisée avec le code d'entraînement (conteneurs prédéfinis en fin de vie) | Machines créées au lancement, supprimées à la fin | Durée du job, par machine et accélérateur, plus frais de gestion | Cas général : expérimentation, réentraînement périodique |
 | **Ressource persistante** | Les mêmes jobs, envoyés sur un pool gardé allumé | Garantie tant que le pool existe, démarrage sans provisionnement | Tout le temps où le pool tourne, job ou pas | Beaucoup de jobs courts, capacité critique en période de pointe |
 | **Managed Training Clusters** | Jobs Slurm, recettes Llama et Gemma | Cluster réservé (A3, A4…), réparation automatique des nœuds | Capacité réservée | Pré-entraînement et réglage à grande échelle ; accès par l'équipe commerciale |
 | **Ray on Agent Platform** | Code Ray existant | Cluster Ray gardé jusqu'à sa suppression | Nœuds du cluster | Équipe déjà sur Ray, calcul distribué Python |
@@ -21,7 +21,7 @@ Les noms changent selon l'interface. La documentation parle de **Managed Trainin
 
 Le job serverless couvre la plupart des besoins. Il se décline en trois ressources : `CustomJob` exécute le code et laisse les artefacts dans Cloud Storage ; `HyperparameterTuningJob` relance le code en *trials* avec des valeurs d'hyperparamètres différentes ; `CustomTrainingJob` (un *training pipeline*) enchaîne le job et l'import du modèle dans le registre.
 
-- **Conteneur.** Un conteneur prédéfini (TensorFlow, PyTorch, scikit-learn, XGBoost) reçoit un fichier Python ou une distribution source ; une image personnalisée dans [Artifact Registry](#artifact-registry) accepte n'importe quel cadre et version. Le code lit ses données dans BigQuery ou Cloud Storage, et écrit le modèle dans le dossier donné par la variable `AIP_MODEL_DIR`.
+- **Conteneur.** Une image personnalisée dans [Artifact Registry](#artifact-registry) accepte n'importe quel cadre et version : c'est la voie à suivre. Les conteneurs prédéfinis d'entraînement TensorFlow, PyTorch, scikit-learn et XGBoost, qui reçoivent un fichier Python ou une distribution source, ont tous dépassé leur date de [fin de disponibilité](https://docs.cloud.google.com/gemini/platform/machine-learning/framework-support-policy) : plus de correctifs, et la création de nouvelles ressources peut être bloquée. Le code lit ses données dans BigQuery ou Cloud Storage, et écrit le modèle dans le dossier donné par la variable `AIP_MODEL_DIR`.
 - **Distribué.** Plusieurs *worker pools* dont l'ordre fixe le rôle : le premier porte le réplica principal (`replicaCount` à 1), le deuxième les workers, le troisième les serveurs de paramètres ou le *Reduction Server* (algorithme *all-reduce* pour GPU NVIDIA), le quatrième les évaluateurs. Le code lit la topologie dans `CLUSTER_SPEC` ou `TF_CONFIG`. Sur TPU VM, un seul pool d'un seul réplica.
 - **Réglage d'hyperparamètres.** On déclare les plages de valeurs et la métrique à optimiser ; le code reçoit chaque valeur en argument de ligne de commande et renvoie la métrique par le paquet `cloudml-hypertune`. La recherche est bayésienne par défaut (grille ou aléatoire au choix), bornée par un nombre maximal de *trials* et de *trials* parallèles ; la facture suit leur durée cumulée.
 
@@ -35,7 +35,7 @@ Le job serverless couvre la plupart des besoins. Il se décline en trois ressour
 | Réservation Compute Engine | Capacité réservée consommée par le job | Propriétés identiques à la réservation (type de machine exact) ; réservation facturée qu'on l'utilise ou non |
 
 > [!WARNING]
-> Les quotas GPU d'Agent Platform sont distincts de ceux de Compute Engine, par région et par modèle, séparés entre entraînement et service. Sur H100, le quota par défaut vaut 0 dans les régions qui en proposent, et le modèle n'existe pas dans la plupart des autres. Demander l'augmentation avant d'écrire le pipeline, et choisir la région d'après la [disponibilité des accélérateurs](#cloud-gpus).
+> Les quotas GPU d'Agent Platform sont distincts de ceux de Compute Engine, par région et par modèle, séparés entre entraînement et service. Sur H100, le quota d'entraînement par défaut vaut 0 dans toutes les régions qui en proposent (celui de service varie selon la région), et le modèle n'existe pas dans la plupart des autres. Demander l'augmentation avant d'écrire le pipeline, et choisir la région d'après la [disponibilité des accélérateurs](#cloud-gpus).
 
 À accélérateurs et contraintes de résidence égaux, une région à forte part d'énergie décarbonée ([CFE publiée par région](https://cloud.google.com/sustainability/region-carbon)) réduit l'empreinte d'un entraînement ; un job par lots peut aussi être lancé aux heures où cette part est la plus haute ([Well-Architected Framework, efficacité énergétique de l'IA](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)). Le rapport [Carbon Footprint](#carbon-footprint) mesure ensuite les émissions par projet et par service.
 
@@ -58,10 +58,10 @@ Un modèle se **déploie** sur un endpoint : la plateforme lui attache des nœud
 | **Privé dédié par [Private Service Connect](#private-service-connect)** (recommandé) | Règle de transfert dans le VPC client, plusieurs projets consommateurs | Jusqu'à 1 h | 10 Mo | gRPC, *streaming*, VPC Service Controls |
 | **Privé** (accès aux services privés) | Appairage VPC | 60 s | 10 Mo | HTTP seul, pas de répartition de trafic ni de journaux d'accès |
 
-- **Autoscaling.** Entre `min_replica_count` et `max_replica_count`, sur une cible de 60 % d'utilisation CPU ou GPU (la plus haute des deux), ou sur des métriques dédiées : nombre de requêtes, cache KV et file d'attente de vLLM, taille d'un abonnement Pub/Sub. Le minimum vaut 1.
+- **Autoscaling.** Entre `min_replica_count` et `max_replica_count`, sur une cible de 60 % d'utilisation CPU ou GPU (la plus haute des deux), ou sur des métriques dédiées : nombre de requêtes, [!PREVERSION] cache KV et file d'attente de vLLM, [!PREVERSION] messages en attente d'un abonnement Pub/Sub. Le minimum vaut 1.
 - [!PREVERSION] **Mise à zéro** (*Scale To Zero*) : `min_replica_count=0` sur tout endpoint sauf le public partagé, un modèle par endpoint. Une requête arrivée pendant la remontée reçoit un **429** et n'est pas traitée ; un modèle resté à zéro pendant 30 jours est retiré de l'endpoint.
 - **Facturation** au nœud-heure, par tranches de 30 secondes, dès qu'un modèle est déployé et même sans requête. Spot et réservations s'appliquent aussi au service.
-- **Co-hébergement.** Un `DeploymentResourcePool` fait partager une même VM à plusieurs modèles peu sollicités ; ils se disputent alors CPU et mémoire. Sur GKE, un même GPU se partage entre conteneurs par [GPU multi-instance](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi) (jusqu'à sept partitions isolées), par [partage de temps](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/timesharing-gpus) ou par NVIDIA MPS.
+- **Co-hébergement.** Un `DeploymentResourcePool` fait partager une même VM à plusieurs modèles peu sollicités ; ils se disputent alors CPU et mémoire. Il est réservé aux conteneurs prédéfinis TensorFlow et PyTorch ([!PREVERSION] pour PyTorch). Sur GKE, un même GPU se partage entre conteneurs par [GPU multi-instance](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/gpus-multi) (jusqu'à sept partitions isolées), par [partage de temps](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/timesharing-gpus) ou par NVIDIA MPS.
 
 ## Servir par lots
 
@@ -85,7 +85,7 @@ Un modèle ouvert de [Model Garden](#model-garden) (Gemma, Llama, Qwen, Hub Hugg
 
 ## Exemple avec le SDK Python
 
-Entraînement en Spot dans une image maison, import dans le registre avec l'alias `candidat`, déploiement sur un endpoint dédié, puis nettoyage. Les conteneurs prédéfinis d'entraînement ont une date de fin de disponibilité (consulter [la liste](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/pre-built-containers)) : une image personnalisée qui épingle la version de scikit-learn du conteneur de service évite le problème.
+Entraînement en Spot dans une image maison, import dans le registre avec l'alias `candidat`, déploiement sur un endpoint dédié, puis nettoyage. L'image d'entraînement épingle la version de scikit-learn du conteneur de service. Les conteneurs prédéfinis d'inférence ont aussi une [date de fin de disponibilité](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/pre-built-containers) : le 14 janvier 2027 pour TensorFlow, PyTorch et XGBoost, le 14 octobre 2027 pour scikit-learn 1.6.
 
 ```python
 from google.cloud import aiplatform
@@ -121,19 +121,19 @@ Pour un GPU, ajouter `accelerator_type="NVIDIA_L4", accelerator_count=1` avec `m
 ## Pièges
 
 - **Endpoint oublié.** Un modèle déployé facture ses nœuds jour et nuit, qu'il reçoive des requêtes ou non ; seul le retrait du modèle arrête la facture. Pour des prédictions quotidiennes, le job par lots coûte une fraction du prix.
-- **Quota calculé sur le maximum.** L'autoscaling est plafonné par le quota de service : la somme des `max_replica_count` du projet doit tenir dans le quota par CPU et par GPU, sinon certains déploiements ne montent plus en charge. Un réplica `a2-highgpu-2g` compte 24 CPU et 2 GPU.
+- **Quota calculé sur le maximum.** L'autoscaling est plafonné par le quota de service : les réplicas maximaux (`max_replica_count`) de tous les déploiements d'une région doivent tenir dans le quota de CPU et de GPU du projet, sinon le déploiement échoue avec une erreur de quota. Un réplica `a2-highgpu-2g` compte 24 CPU et 2 GPU.
 - **Région.** Données, job, modèle et endpoint vivent dans une région ; le job par lots refuse une entrée située ailleurs, et chaque GPU n'existe que dans certaines régions, pour l'entraînement comme pour le service.
 - **Spot sans point de contrôle.** Un job préempté repart du début s'il n'a rien sauvegardé : écrire l'état du modèle dans Cloud Storage à intervalle régulier.
 - **Ressources gardées allumées.** Ressource persistante, cluster Ray, réservation : tous se facturent tant qu'ils existent. Les supprimer en fin de campagne, ou activer l'autoscaling de la ressource persistante.
 - **Endpoint public dédié et VPC Service Controls.** Ils sont incompatibles : dans un périmètre, passer par un endpoint privé Private Service Connect.
 - **Un seul nœud en production.** Avec `min_replica_count=1`, le modèle tient sur une VM, donc dans une zone. Pour la haute disponibilité, la documentation recommande au moins deux nœuds ([configurer le calcul de l'inférence](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/predictions/configure-compute)).
-- **Job sans compte de service.** Sans `service_account`, le conteneur d'entraînement s'exécute avec l'agent de service *Custom Code* du projet, qui accède à BigQuery et à Cloud Storage. Passer un compte de service dédié à `run()` borne le job aux seules données qu'il doit lire ([compte de service personnalisé](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/custom-service-account)).
+- **Job sans compte de service.** Sans `service_account`, le conteneur d'entraînement s'exécute avec l'agent de service *Custom Code* du projet, qui accède à BigQuery et à Cloud Storage. Passer un compte de service dédié à `run()` borne le job aux seules données qu'il doit lire ([compte de service personnalisé](https://docs.cloud.google.com/gemini/platform/machine-learning/general/custom-service-account)).
 - **Expériences et production dans le même projet.** Les quotas d'accélérateurs sont par projet : une campagne d'expériences peut prendre tous les GPU dont le réentraînement de production a besoin. Séparer les projets (`ml-dev`, `ml-staging`, `ml-prod`), ainsi que les buckets et datasets d'expérimentation ([Well-Architected Framework, performance](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/performance-optimization)).
 
 ## Alternatives en logiciel libre
 
 - **Kubeflow Trainer** (Apache 2.0) : jobs d'entraînement distribués PyTorch, JAX ou DeepSpeed sur Kubernetes, l'équivalent de `CustomJob` et de ses *worker pools* ; **Katib** (Apache 2.0) règle les hyperparamètres par recherche bayésienne, en grille ou aléatoire.
-- **Kueue** (Apache 2.0) : files d'attente et quotas d'accélérateurs partagés entre équipes, qui n'admettent un job que lorsque toutes ses ressources sont libres, le principe de `FLEX_START`.
+- **Kueue** (Apache 2.0) : files d'attente et quotas d'accélérateurs partagés entre équipes, qui n'admettent un job que si le quota couvre toutes ses ressources ; son option « tout ou rien » se rapproche de `FLEX_START`.
 - **Ray** (Apache 2.0) avec l'opérateur **KubeRay** (Apache 2.0) : Ray Train, Tune et Serve sur son propre cluster Kubernetes, à la place de Ray on Agent Platform.
 - **Slurm** (GPL v2) : l'ordonnanceur des Managed Training Clusters, à installer sur ses propres nœuds GPU.
 - **SkyPilot** (Apache 2.0) : lance un entraînement ou un service là où des GPU sont disponibles, cloud ou cluster, avec instances Spot et reprise automatique après préemption.
