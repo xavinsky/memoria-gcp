@@ -24,19 +24,19 @@ schema:
     - {from: app, to: maas, text: "Ou appel d'un modèle géré à l'API, facturé aux jetons, sans infrastructure à réserver"}
 captures:
   - image: https://docs.cloud.google.com/static/gemini-enterprise-agent-platform/models/model-garden/images/try-out-gemma.png
-    page: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/quickstart
+    page: https://docs.cloud.google.com/gemini/platform/models/model-garden/quickstart
     legende: "Panneau d'essai d'un modèle Gemma depuis sa fiche dans Model Garden"
 docs:
   Page produit: https://cloud.google.com/model-garden
   Documentation: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models
-  Démarrage rapide: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/quickstart
-  Utiliser un modèle: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/use-models
-  Déployer et interroger: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/deploy-and-inference-tutorial
-  Modèles partenaires: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/use-partner-models
-  Modèles Hugging Face: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/use-hugging-face-models
-  Service avec vLLM: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm
-  Restreindre l'accès aux modèles: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/control-model-access
-  Quotas et limites: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/quotas
+  Démarrage rapide: https://docs.cloud.google.com/gemini/platform/models/model-garden/quickstart
+  Utiliser un modèle: https://docs.cloud.google.com/gemini/platform/models/model-garden/use-models
+  Déployer et interroger: https://docs.cloud.google.com/gemini/platform/models/model-garden/deploy-and-inference-tutorial
+  Modèles partenaires: https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models
+  Modèles Hugging Face: https://docs.cloud.google.com/gemini/platform/models/open-models/use-hugging-face-models
+  Service avec vLLM: https://docs.cloud.google.com/gemini/platform/models/open-models/use-vllm
+  Restreindre l'accès aux modèles: https://docs.cloud.google.com/gemini/platform/models/control-model-access
+  Quotas et limites: https://docs.cloud.google.com/gemini/platform/machine-learning/quotas
   Tarifs: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
   Notes de version: https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes
 ---

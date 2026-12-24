@@ -24,19 +24,19 @@ schema:
     - {from: run, to: ep, text: "L'application appelle l'endpoint en ligne (REST ou gRPC) pour chaque inférence"}
 captures:
   - image: https://docs.cloud.google.com/static/gemini-enterprise-agent-platform/images/agent-engine-dashboard.png
-    page: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/manage-deployed-agents
+    page: https://docs.cloud.google.com/gemini/platform/scale/runtime/manage-deployed-agents
     legende: "Tableau de bord des agents déployés sur Agent Runtime"
 docs:
-  Page produit: https://cloud.google.com/products/gemini-enterprise-agent-platform
+  Page produit: https://cloud.google.com/gemini/platform
   Documentation: https://docs.cloud.google.com/gemini-enterprise-agent-platform
-  Vue d'ensemble: https://docs.cloud.google.com/gemini-enterprise-agent-platform/overview
-  Machine learning: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning
-  Changements de noms: https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes
+  Vue d'ensemble: https://docs.cloud.google.com/gemini/platform/overview
+  Machine learning: https://docs.cloud.google.com/gemini/platform/machine-learning
+  Changements de noms: https://docs.cloud.google.com/gemini/platform/name-changes
   API REST: https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest
   Commandes gcloud: https://docs.cloud.google.com/sdk/gcloud/reference/ai
-  Bibliothèques clientes: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/start/client-libraries
+  Bibliothèques clientes: https://docs.cloud.google.com/gemini/platform/machine-learning/start/client-libraries
   Client Python: https://docs.cloud.google.com/python/docs/reference/aiplatform/latest
-  Quotas et limites: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/quotas
+  Quotas et limites: https://docs.cloud.google.com/gemini/platform/machine-learning/quotas
   Tarifs: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
   Notes de version: https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes
 ---
