@@ -21,12 +21,12 @@ Quatre services émettent les événements qu'une équipe veut voir dans ses out
 
 | Besoin | Choix | Pourquoi |
 |---|---|---|
-| Prévenir un canal Slack d'équipe | Canal **Slack** de Monitoring | Autorisation OAuth en un clic ; inviter `@Google Cloud Monitoring` dans un canal privé |
+| Prévenir un canal Slack d'équipe | Canal **Slack** de Monitoring | Autorisation OAuth par un propriétaire ou administrateur de l'espace Slack ; inviter `@Google Cloud Monitoring` dans un canal privé |
 | Astreinte avec escalade | Canal **PagerDuty**, ou webhook vers JSM | Planning et escalade restent dans l'outil d'astreinte |
 | Ticket Jira dédoublonné, avec champs métier | **Pub/Sub + fonction** | Aucun canal ne connaît Jira ; le code décide du projet, du type et de la clé de dédoublonnage |
 | Destination sur un réseau privé | **Pub/Sub** | Un webhook n'appelle que des adresses publiques |
 | Automatisation qui lit le contenu | **Webhook** ou **Pub/Sub** | Google ne garantit le format que pour ces deux canaux (schéma 1.2) |
-| Résultat de build dans Slack ou Chat | **Notifier** Cloud Build | Filtre CEL (`build.status == Build.Status.FAILURE`) et gabarit fournis |
+| Résultat de build dans Slack ou Chat | **Notifier** Cloud Build | Filtre CEL (`build.status == Build.Status.FAILURE`) fourni ; gabarit de message expérimental [!PREVERSION] |
 | Approbation Cloud Deploy traitée dans Jira | Sujet `clouddeploy-approvals` + fonction | Crée le ticket, puis `gcloud deploy rollouts approve` une fois le ticket validé |
 
 L'application mobile, PagerDuty, les webhooks et Slack passent par le même service interne de Google : doubler un canal critique par un e-mail ou un canal Pub/Sub.
@@ -108,7 +108,7 @@ Le compte `routeur` reçoit `roles/secretmanager.secretAccessor` sur les deux se
 ## Pièges
 
 - **Tempête d'alertes.** Une condition sans agrégation ouvre un incident par série temporelle : une règle sur 200 VM peut créer 200 tickets. Agréger dans la condition, ou dédoublonner sur `policy_name` plutôt que sur `incident_id`. Côté règle, `renotifyInterval` (de 30 minutes à 24 heures) renvoie des rappels, `notificationRateLimit` est obligatoire sur une alerte basée sur les journaux, et une mise en sourdine (*snooze*) couvre une maintenance.
-- **Doublons malgré la recherche.** La recherche JQL n'est pas immédiatement à jour : deux messages rapprochés pour le même incident peuvent créer deux tickets. Pour un dédoublonnage strict, tenir la correspondance incident → ticket dans une base (Firestore) ; avec les relances Eventarc activées, la fonction doit supporter d'être rejouée.
+- **Doublons malgré la recherche.** La recherche JQL n'est pas immédiatement à jour : deux messages rapprochés pour le même incident peuvent créer deux tickets. Pour un dédoublonnage strict, tenir la correspondance incident → ticket dans une base (Firestore). Eventarc livre au moins une fois, avec des relances actives par défaut pour un déclencheur créé par `gcloud` : la fonction doit supporter d'être rejouée.
 - **Jetons Jira.** Un jeton d'API Atlassian expire au bout d'un an au plus (1 à 365 jours) : le stocker dans [Secret Manager](#secret-manager), sous un compte technique, et suivre sa date d'expiration. Un jeton **à portée** (*scoped*) s'utilise sur `https://api.atlassian.com/ex/jira/CLOUD_ID`, pas sur l'URL du site.
 - **URL de webhook Slack.** Elle contient le secret : hors du dépôt, dans Secret Manager ; Slack révoque les URL qu'il trouve publiées.
 - **Webhook entrant de Monitoring.** L'adresse doit être publique ; l'authentification se limite à l'authentification de base ou à un jeton en paramètre d'URL (`?auth_token=...`), à vérifier dans le code. Une fonction Cloud Run derrière un webhook doit donc accepter les appels non authentifiés : Pub/Sub évite ce compromis, sauf pour Error Reporting, qui n'a pas de canal Pub/Sub. Les webhooks d'Error Reporting suivent le schéma 1.0, ceux de Monitoring le schéma 1.2.
@@ -121,5 +121,5 @@ Le compte `routeur` reçoit `roles/secretmanager.secretAccessor` sur les deux se
 - **Zulip** (Apache 2.0) et **Mattermost** (AGPL v3 pour le code source) : messagerie d'équipe auto-hébergée, avec webhooks entrants au format compatible Slack pour la plupart des intégrations.
 - **Redmine** (GPL v2) pour le suivi de tickets et de projets, **GLPI** (GPL v3) pour le centre de services et la gestion de parc : tickets créés par leur API REST depuis la même fonction de routage qu'un ticket Jira.
 - **Zammad** (AGPL v3) : plateforme de support et de tickets, avec API et webhooks, pour les incidents qui débouchent sur une relation avec des utilisateurs.
-- **Apprise** (BSD 2-Clause) : bibliothèque Python qui envoie une même notification vers une centaine de services à partir d'URL ; elle remplace le code d'appel propre à chaque destination dans la fonction.
+- **Apprise** (BSD 2-Clause) : bibliothèque Python qui envoie une même notification vers plus d'une centaine de services à partir d'URL ; elle remplace le code d'appel propre à chaque destination dans la fonction.
 - **ntfy** (Apache 2.0 ou GPL v2) : notifications *push* sur mobile et poste par simple requête HTTP, pour une alerte individuelle sans outil d'astreinte.
