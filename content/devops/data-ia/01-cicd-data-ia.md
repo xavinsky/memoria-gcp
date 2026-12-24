@@ -10,7 +10,7 @@ Une chaîne data ou ML se livre comme une application : le code vit dans Git, la
 
 | Artefact | Versionné par | Testé par | Déployé par | Environnements |
 |---|---|---|---|---|
-| **Transformations SQL** [Dataform](#dataform) | Commit Git ; la release compile une branche, un tag ou un SHA | `dataform compile` (graphe, syntaxe), tests unitaires, `dataform run --dry-run`, assertions à l'exécution | Configuration de release (compilation) puis configuration de workflow (exécution planifiée) | *Compilation overrides* : projet, suffixe de schéma, préfixe de table |
+| **Transformations SQL** [Dataform](#dataform) | Commit Git ; la release compile une branche, un tag ou un SHA | `dataform compile` (graphe, SQLX), tests unitaires, `dataform run --dry-run` (SQL), assertions à l'exécution | Configuration de release (compilation) puis configuration de workflow (exécution planifiée) | *Compilation overrides* : projet, suffixe de schéma, préfixe de table |
 | **Modèles dbt Core** | Commit Git | `dbt build` : modèles et tests dans l'ordre du graphe | Job [Cloud Run](#cloud-run) ou tâche Airflow qui lance `dbt build` | Cibles (*targets*) de `profiles.yml` |
 | **DAG Airflow** | Commit Git ; copie des `.py` dans le bucket | `pytest` avec `DagBag`, environnement local `composer-dev`, environnement de test | Synchronisation vers le dossier `dags/` du bucket de l'environnement | Un environnement [Managed Airflow](#managed-service-for-apache-airflow) par étape, variables Airflow |
 | **Pipeline Beam** [Dataflow](#dataflow) | Image étiquetée par commit + fichier de spécification JSON | `TestPipeline` sur le DirectRunner, puis job réel en staging | `gcloud dataflow flex-template run` ; en flux, job de remplacement avec `--update` | Paramètres du modèle |
@@ -58,26 +58,26 @@ Le fichier `.df-credentials.json` sans clé indique à la CLI d'utiliser les ADC
 > [!TIP]
 > La release ne recompile `main` qu'à sa fréquence. Pour livrer juste après la fusion, la CI peut créer elle-même un résultat de compilation par l'API (`compilationResults.create`, avec ses *overrides*) puis l'exécuter (`workflowInvocations.create`) ; il n'existe pas de groupe de commandes `gcloud dataform`.
 
-**dbt Core** (Apache 2.0, adaptateur `dbt-bigquery`) couvre le même besoin avec un outillage indépendant de Google : `ref()`, tests, documentation, et des cibles par environnement. Il n'a pas de service d'exécution géré sur Google Cloud : il tourne dans un job Cloud Run, une tâche Airflow ou la CI. Le choix entre les deux se fait surtout sur l'existant de l'équipe (voir [Choisir le moteur de traitement](#choisir-un-moteur)).
+**dbt Core** (Apache 2.0, adaptateur `dbt-bigquery`) couvre le même besoin avec un outillage indépendant de Google : `ref()`, tests, documentation, et des cibles par environnement. Il tourne dans un job Cloud Run, une tâche Airflow ou la CI. Le choix entre les deux se fait surtout sur l'existant de l'équipe (voir [Choisir le moteur de traitement](#choisir-un-moteur)).
 
 ## DAG Airflow : tester, puis synchroniser le bucket
 
 Un environnement Managed Airflow lit ses DAG dans le dossier `dags/` de son bucket et les propage aux composants en quelques minutes. Déployer revient donc à copier des fichiers ; toute la valeur de la chaîne est dans les tests qui précèdent.
 
-- **Test d'import** : charger tous les fichiers dans un `DagBag` et exiger `import_errors == {}`. Il attrape les erreurs de syntaxe, les imports manquants et les cycles. En Airflow 3, `from airflow.dag_processing.dagbag import DagBag` ; en Airflow 2, `from airflow.models import DagBag`.
-- **Environnement local** : l'outil *Composer Local Development CLI* (`composer-dev create`, `start`, `run-airflow-cmd`) lance dans Docker ou Podman l'image Airflow d'une version donnée du service, avec la liste de paquets PyPI d'un environnement existant. Les appels partent avec le compte de la gcloud CLI, pas avec le compte de service de l'environnement.
+- **Test d'import** : charger tous les fichiers dans un `DagBag` et exiger `import_errors == {}`. Il attrape les erreurs de syntaxe, les imports manquants et les cycles. À partir d'Airflow 3.2, `from airflow.dag_processing.dagbag import DagBag` ; en 3.1 et en 2, `from airflow.models import DagBag`.
+- **Environnement local** : l'outil *Composer Local Development CLI* (`composer-dev create`, `start`, `run-airflow-cmd`) lance dans Docker ou Podman l'image Airflow d'une version donnée du service, avec au besoin la liste de paquets PyPI d'un environnement existant. Les appels partent avec le compte de la gcloud CLI, pas avec le compte de service de l'environnement.
 - **Environnement de test** : Airflow n'isole pas les DAG entre eux. La documentation recommande un environnement de test distinct de la production ; sur un même environnement, préfixer les identifiants de tâche par le nom de branche.
 
 ```yaml
 # cloudbuild.yaml — déclenché sur main, vers l'environnement de dev
 steps:
   - id: tests
-    name: python:3.11-slim            # même version que l'image Airflow visée
+    name: python:3.12-slim            # même version que l'image Airflow visée
     entrypoint: bash
     env: ["PYTHONDONTWRITEBYTECODE=1"]
     args: ["-c", "pip install -r requirements.txt -c constraints.txt pytest && python -m pytest tests/"]
   - id: synchroniser
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:slim
     entrypoint: gcloud
     args: ["storage", "rsync", "dags/", "${_DAGS_BUCKET}/dags",
            "--recursive", "--delete-unmatched-destination-objects"]
@@ -87,7 +87,7 @@ options:
   logging: CLOUD_LOGGING_ONLY
 ```
 
-`gcloud composer environments storage dags import --source=dags/` fait aussi l'affaire pour ajouter ou remplacer des fichiers, mais ne supprime jamais un DAG retiré du dépôt : `rsync` avec suppression garde le bucket identique à Git. Le bucket s'obtient par `gcloud composer environments describe ENV --location REGION --format="get(config.dagGcsPrefix)"`.
+`gcloud composer environments storage dags import --environment ENV --location REGION --source='dags/*'` fait aussi l'affaire pour ajouter ou remplacer des fichiers, mais ne supprime jamais un DAG retiré du dépôt : `rsync` avec suppression garde le bucket identique à Git. L'adresse du dossier `dags/` du bucket (`gs://BUCKET/dags`) s'obtient par `gcloud composer environments describe ENV --location REGION --format="get(config.dagGcsPrefix)"`.
 
 ## Dataflow : un modèle Flex par commit
 
@@ -102,11 +102,11 @@ gcloud dataflow flex-template build gs://BUCKET/modeles/ventes-$SHORT_SHA.json \
   --env FLEX_TEMPLATE_PYTHON_REQUIREMENTS_FILE=requirements.txt
 ```
 
-Chaque environnement lance ensuite le même fichier avec ses paramètres : `gcloud dataflow flex-template run JOB --template-file-gcs-location gs://BUCKET/modeles/ventes-SHA.json --region REGION --parameters ...`. Un pipeline de lots se relance simplement. Un pipeline de flux se remplace par un **job de remplacement** : même nom de job, même région, option `--update`, et `--transform-name-mappings` si des étapes ont été renommées. Un premier lancement avec `--additional-experiments=graph_validate_only` vérifie la compatibilité sans rien remplacer.
+Chaque environnement lance ensuite le même fichier avec ses paramètres : `gcloud dataflow flex-template run JOB --template-file-gcs-location gs://BUCKET/modeles/ventes-SHA.json --region REGION --parameters ...`. Un pipeline de lots se relance simplement. Un pipeline de flux se remplace par un **job de remplacement** : même nom de job, même région, option `--update`, et `--transform-name-mappings` si des étapes ont été renommées. Un premier lancement avec `--update` et `--additional-experiments=graph_validate_only` vérifie la compatibilité sans rien remplacer.
 
 ## Schémas BigQuery
 
-BigQuery n'a pas d'outil de migration intégré ; les instructions DDL sont gratuites et se versionnent comme du code. Ce qui se fait en place : ajouter une colonne `NULLABLE` ou `REPEATED` (toujours en fin de schéma), la renommer (`RENAME COLUMN`), la supprimer (`DROP COLUMN`), élargir un type (`SET DATA TYPE`, par exemple `INT64` vers `NUMERIC`), relâcher un `REQUIRED`. Ajouter une colonne `REQUIRED`, rétrécir un type ou modifier un champ dans un tableau de `STRUCT` passe par une nouvelle table (`CREATE OR REPLACE TABLE ... AS SELECT`).
+Le schéma évolue par des instructions DDL, versionnées comme du code. Ce qui se fait en place : ajouter une colonne `NULLABLE` ou `REPEATED` (toujours en fin de schéma), la renommer (`RENAME COLUMN`), la supprimer (`DROP COLUMN`), élargir un type (`SET DATA TYPE`, par exemple `INT64` vers `NUMERIC`), relâcher un `REQUIRED`. Ajouter une colonne `REQUIRED`, rétrécir un type ou modifier un champ dans un tableau de `STRUCT` passe par une nouvelle table (`CREATE OR REPLACE TABLE ... AS SELECT`).
 
 - **Scripts numérotés** appliqués par la CI avec `bq query --use_legacy_sql=false`, écrits pour être rejoués sans effet (`ADD COLUMN IF NOT EXISTS`).
 - **Opérations Dataform** (`type: "operations"`) quand l'entrepôt est déjà dans Dataform : la migration passe dans le graphe, avant les tables qui en dépendent.
@@ -128,7 +128,7 @@ Un artefact construit une fois, dans un projet d'outillage, est promu tel quel :
 ## Alternatives en logiciel libre
 
 - **dbt Core** (Apache 2.0) et **Flyway** Community (Apache 2.0), déjà décrits plus haut ; Airflow et Kubeflow Pipelines (Apache 2.0) sont eux-mêmes libres et tournent aussi hors de Google Cloud.
-- **SQLMesh** (Apache 2.0) : transformations SQL avec un `plan` qui montre l'effet d'une modification avant de l'appliquer et des environnements virtuels par branche, sans recopier les tables ; adaptateur BigQuery disponible.
+- **SQLMesh** (Apache 2.0) : transformations SQL avec un `plan` qui montre l'effet d'une modification avant de l'appliquer et des environnements de développement virtuels, sans recopier les tables ; adaptateur BigQuery disponible.
 - **SQLFluff** (MIT) : analyse et formatage du SQL, dialecte BigQuery et gabarits dbt compris, à placer en étape de contrôle de pull request.
 - **Great Expectations** (Apache 2.0) : assertions sur les données elles-mêmes (nullité, unicité, plages, distributions), exécutées dans le pipeline avant la promotion, en complément des assertions Dataform.
 - **DVC** (Apache 2.0) : versionne jeux de données et modèles à côté du code, dans un bucket Cloud Storage, et rejoue un pipeline à l'identique à partir d'un commit.
