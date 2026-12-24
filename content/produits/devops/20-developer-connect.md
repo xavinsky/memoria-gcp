@@ -65,7 +65,7 @@ Les produits qui consomment ces connexions : déclencheurs [Cloud Build](#cloud-
 
 Il n'existe pas de brique équivalente isolée : hors de Google Cloud, le rôle de Developer Connect se répartit entre le serveur Git, le moteur d'intégration continue et le coffre à secrets.
 
-- **Gitea**, **Forgejo**, **GitLab CE** : côté serveur, ce sont leurs webhooks natifs et leurs jetons de déploiement qui jouent le rôle des liens.
+- **Gitea**, **Forgejo**, **GitLab CE** : côté serveur, ce sont leurs webhooks natifs et leurs clés de déploiement qui jouent le rôle des liens.
 - **Argo Events**, **Tekton Triggers** : réception et filtrage des événements de dépôt, puis déclenchement d'un pipeline — l'équivalent du chemin webhook → déclencheur.
 - **OpenBao** : coffre à secrets sous licence MPL-2.0, pour stocker et faire tourner les jetons d'accès aux dépôts, face à Secret Manager. Vault, dont il dérive, est sous licence BSL : source disponible, pas libre.
 - **External Secrets Operator** : projette ces secrets dans les pipelines et les clusters qui les consomment.

@@ -9,24 +9,27 @@ Le code reste en général chez son hébergeur (GitHub, GitLab, Bitbucket) : on 
 | Option | Forges | Déclencheurs Cloud Build | Automatisation | Qui d'autre l'utilise | Coût |
 |---|---|---|---|---|---|
 | **Developer Connect** | GitHub, GitHub Enterprise (Cloud et Server), GitLab, GitLab Enterprise, Bitbucket Cloud, Bitbucket Data Center ; instances sur réseau privé | Poussée de branche ou de tag, *pull request* | `gcloud developer-connect`, API, ressource Terraform `google_developer_connect_connection` | Cloud Run, Dataform, Firebase App Hosting, Gemini Code Assist, Agent Platform, App Lifecycle Manager | Gratuit ; seul le trafic du proxy Git est facturé |
-| **Dépôts Cloud Build (2ᵉ gén.)** | Les mêmes six | Les mêmes, plus **manuel**, **Pub/Sub** et **webhook** | `gcloud builds connections`, API, Terraform (sauf Bitbucket) | Cloud Build seulement | Gratuit |
+| **Dépôts Cloud Build (2ᵉ gén.)** | Les mêmes six | Les mêmes, plus **manuel**, **Pub/Sub** et **webhook** | `gcloud builds connections`, API, Terraform | Cloud Build seulement | Gratuit |
 | **Secure Source Manager** | Forge hébergée par Google | Fichier `.cloudbuild/triggers.yaml` dans le dépôt ; webhooks vers Jenkins ou autre | `gcloud source-manager`, API | Developer Connect (proxy Git), Cloud Build | Forfait fixe par instance et par mois ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) |
 | **Déclencheur webhook** seul | Toute forge capable d'appeler une URL (Gitea, Forgejo, Azure Repos…) | Webhook, filtré sur la charge utile | `gcloud builds triggers create webhook` | Cloud Build | Gratuit |
 
 - **Developer Connect par défaut.** Une seule connexion sert plusieurs produits et plusieurs projets, et son proxy Git ramène l'accès au dépôt à une autorisation IAM, sans jeton manipulé par l'appelant. Le proxy sert la lecture ; les écritures (`git push`) demandent le rôle `roles/developerconnect.gitProxyUser` sur une connexion système, et ne passent pas pour un dépôt Secure Source Manager.
-- **2ᵉ génération** quand Cloud Build doit être déclenché par autre chose qu'un événement de dépôt (appel manuel, message Pub/Sub, webhook d'un outil tiers), ou quand toute la connexion doit être décrite en Terraform, jetons compris.
+- **2ᵉ génération** quand Cloud Build doit être déclenché par autre chose qu'un événement de dépôt (appel manuel, message Pub/Sub, webhook d'un outil tiers).
 - **Webhook seul** pour une forge qu'aucun des deux mécanismes ne connaît : Cloud Build reçoit l'événement sur une URL authentifiée par un secret de Secret Manager, et clone le dépôt dans une étape, avec une clé SSH elle aussi rangée dans Secret Manager.
 
 ## Ce que demande chaque connexion
 
 | Forge | Côté forge | Stocké dans Secret Manager |
 |---|---|---|
-| **GitHub**, GitHub Enterprise | Installer l'application GitHub (Developer Connect ou Cloud Build) sur le compte ou l'organisation, en choisissant les dépôts ; droits d'administration sur le dépôt pour la première connexion | Le jeton OAuth de l'utilisateur qui autorise l'application. En mode programmatique, un jeton classique avec `repo`, `read:user` et `read:org` : les jetons à granularité fine ne sont pas acceptés par Cloud Build |
+| **GitHub**, GitHub Enterprise | Installer l'application GitHub (Developer Connect ou Cloud Build) sur le compte ou l'organisation, en choisissant les dépôts (sur GitHub Enterprise Server, l'application est d'abord créée sur l'instance) ; droits d'administration sur le dépôt pour la première connexion | Le jeton OAuth de l'utilisateur qui autorise l'application ; pour GitHub Enterprise Server, la clé privée de l'application et le secret de webhook. En mode programmatique, un jeton classique avec `repo`, `read:user` et `read:org` : les jetons à granularité fine ne sont pas acceptés par Cloud Build |
 | **GitLab**, GitLab Enterprise | Deux jetons : `api` (connecter et déconnecter des dépôts) et `read_api` (lecture) ; jetons personnels, de groupe ou de projet avec le rôle *Maintainer* | Les deux jetons et un secret de webhook |
 | **Bitbucket** Cloud, Data Center | Deux jetons d'accès, administration et lecture | Les deux jetons et un secret de webhook |
-| Instance sur réseau privé | Joignable depuis un VPC | En plus : service **Service Directory** et certificat de l'autorité interne (`--ssl-ca-file`) |
+| Instance sur réseau privé | Joignable depuis un VPC | En plus : service **Service Directory** et certificat de l'autorité interne (`--ssl-ca-file` pour Cloud Build) |
 
-Les secrets sont créés dans le projet de la connexion, avec une clé CMEK si besoin. L'agent de service Cloud Build (`service-PROJECT_NUMBER@gcp-sa-cloudbuild.iam.gserviceaccount.com`) doit pouvoir les lire : quand les secrets sont créés à la main, pour `gcloud` ou Terraform, lui accorder `roles/secretmanager.secretAccessor` sur chacun.
+Les secrets créés par la console ou par le parcours d'autorisation vont dans le projet de la connexion, avec une clé CMEK si besoin. L'agent de service du mécanisme doit pouvoir les lire :
+
+- **Cloud Build** : `service-PROJECT_NUMBER@gcp-sa-cloudbuild.iam.gserviceaccount.com` ; quand les secrets sont créés à la main, pour `gcloud` ou Terraform, lui accorder `roles/secretmanager.secretAccessor` sur chacun.
+- **Developer Connect** : `service-PROJECT_NUMBER@gcp-sa-devconnect.iam.gserviceaccount.com`, qui demande `roles/secretmanager.admin` quand la connexion est créée par `gcloud`.
 
 ## Commandes
 
@@ -93,7 +96,7 @@ Un miroir garde une copie en lecture d'un dépôt qui continue de vivre ailleurs
 
 - **Région.** Une connexion et ses liens sont régionaux, jamais globaux : le déclencheur doit être créé dans la même région, sans quoi le dépôt n'apparaît pas.
 - **Jeton personnel d'un salarié.** Son départ ou la révocation de son compte coupe tous les déclencheurs. Autoriser l'application avec un compte robot ou un compte d'équipe.
-- **Jetons GitLab à durée de vie limitée.** 365 jours au plus par défaut : à leur expiration, les builds s'arrêtent sans alerte côté Google. Ajouter une nouvelle version du secret avant l'échéance.
+- **Jetons GitLab à durée de vie limitée.** 365 jours au plus par défaut : à leur expiration, la connexion est suspendue et les builds s'arrêtent, ce que signale la page de détail de la connexion. Les renouveler avant l'échéance avec **Update access tokens** sur cette page : ajouter une version au secret ne change rien à une connexion qui pointe une version numérotée.
 - **Pull requests d'un dépôt public.** Toute personne ayant accès en lecture peut ouvrir une PR qui exécute le `cloudbuild.yaml` modifié : garder `--comment-control` actif et donner au déclencheur de PR un compte de service sans droit de publication ni de déploiement.
 - **Résidence des données.** Une connexion GitHub de Developer Connect n'est conforme aux exigences de résidence que créée dans la console avec l'option dédiée ; créée par `gcloud`, elle ne l'est pas.
 - **Deux mécanismes sur le même dépôt.** Chaque connexion pose son propre webhook : un dépôt branché à la fois par Developer Connect et par la 2ᵉ génération, avec un déclencheur de chaque côté, construit deux fois chaque commit.
@@ -102,8 +105,8 @@ Un miroir garde une copie en lecture d'un dépôt qui continue de vivre ailleurs
 
 Hors de Google Cloud, le raccordement d'un dépôt se répartit entre la forge, qui émet les webhooks, et le moteur d'intégration continue, qui les reçoit.
 
-- **Forgejo** (GPL v3+) et **Gitea** (MIT) : forges auto-hébergées, avec webhooks, jetons de déploiement et moteur d'actions intégré ; l'équivalent d'une instance Secure Source Manager.
-- **GitLab CE** (MIT) : forge et intégration continue réunies, sans connexion à déclarer entre les deux ; miroir *pull* ou *push* vers un autre dépôt.
+- **Forgejo** (GPL v3+) et **Gitea** (MIT) : forges auto-hébergées, avec webhooks, clés de déploiement et moteur d'actions intégré ; l'équivalent d'une instance Secure Source Manager.
+- **GitLab CE** (MIT) : forge et intégration continue réunies, sans connexion à déclarer entre les deux ; miroir *push* vers un autre dépôt (le miroir *pull* est réservé aux offres payantes).
 - **Gerrit** (Apache 2.0) : serveur Git à revue commit par commit, dont les événements déclenchent Jenkins ou Tekton.
-- **Tekton Triggers** et **Argo Events** (Apache 2.0) : réception d'un webhook, filtrage de la charge utile, puis lancement d'un pipeline — le chemin webhook → déclencheur.
+- **Tekton Triggers** et **Argo Events** (Apache 2.0) : réception d'un webhook, filtrage de la charge utile, puis lancement d'un pipeline, soit le chemin webhook → déclencheur.
 - **OpenBao** (MPL 2.0) avec **External Secrets Operator** (Apache 2.0) : stockage et rotation des jetons d'accès aux dépôts, projetés dans les pipelines qui les consomment.
