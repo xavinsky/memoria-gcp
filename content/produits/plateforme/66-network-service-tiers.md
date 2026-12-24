@@ -43,7 +43,7 @@ Choix du chemin que le trafic internet emprunte pour atteindre une ressource Goo
 - **Cas particuliers.** L'accès à un bucket [Cloud Storage](#cloud-storage) est réputé Premium ; le Standard n'est possible que pour un bucket servi comme backend d'un Application Load Balancer externe à adresse régionale. [Cloud CDN](#cloud-cdn) est toujours en Premium.
 - **Trafic interne.** Quel que soit le niveau, le trafic entre instances de Google Cloud — même région ou non, adresses publiques ou privées, équilibreur sur le chemin ou non — reste sur le réseau de Google. Les équilibreurs internes sont toujours en Premium, sans que les frais de sortie associés s'appliquent.
 - **Engagement de service.** 99,99 % de disponibilité en Premium, 99,9 % en Standard.
-- **Tarifs.** Le transfert sortant est facturé moins cher en Standard, à un barème par région ; le Premium est facturé au barème mondial, au niveau des autres grands fournisseurs. Le niveau se fixe à la création de l'adresse ou de la règle de transfert, ou par un paramètre de niveau par défaut du projet.
+- **Tarifs.** Le transfert sortant est facturé moins cher en Standard, à un barème par région ; le Premium est facturé selon la destination, au niveau des autres grands fournisseurs. Le niveau se fixe à la création de l'adresse ou de la règle de transfert, ou par un paramètre de niveau par défaut du projet.
 
 > [!WARNING]
 > Le niveau d'une adresse externe ne se change pas après coup : il faut créer une nouvelle adresse au bon niveau, refaire la règle de transfert et basculer le DNS. Le choix se fait donc au moment de réserver l'adresse.
@@ -53,7 +53,7 @@ Choix du chemin que le trafic internet emprunte pour atteindre une ressource Goo
 - Servir une audience mondiale avec le temps de réponse le plus court possible : le Premium fait entrer le trafic dans le réseau de Google près de l'utilisateur, ce qui évite les aléas des réseaux de transit.
 - Réduire la facture de sortie d'une charge dont les clients sont concentrés dans la même zone géographique que la région : un back-office interne, un service national, une API consommée depuis une seule région.
 - Dégrader volontairement le niveau des flux non critiques — sauvegardes sortantes, exports par lots, mise à jour de miroirs — tout en gardant le trafic client en Premium, puisque le niveau se choisit adresse par adresse.
-- Accéder à toutes les fonctions réseau qui n'existent qu'en Premium : adresse anycast globale, backends multirégionaux, IPv6 régional, Cloud VPN, Cloud CDN.
+- Accéder à toutes les fonctions réseau qui n'existent qu'en Premium : adresse anycast globale, backends multirégionaux, IPv6 régional en disponibilité générale, Cloud VPN, Cloud CDN.
 - Comparer à coût réel deux architectures d'exposition avant de figer le choix, en déployant les deux niveaux côte à côte dans le même projet.
 
 **À éviter** : le niveau Standard dès que la latence compte pour des utilisateurs éloignés de la région, ou dès qu'une fonction globale est nécessaire — adresse anycast, backends répartis sur plusieurs continents, [Cloud CDN](#cloud-cdn). À éviter aussi de le retenir pour un service critique sans avoir regardé l'écart d'engagement de disponibilité, et de croire qu'il réduit le trafic entre régions : ce trafic-là reste sur le réseau de Google et se facture à son propre barème. Enfin, ce n'est pas un levier d'économie sur les charges dont la sortie internet est marginale — l'essentiel de la facture se joue alors ailleurs.
@@ -65,4 +65,4 @@ Le choix d'un niveau de service réseau n'a pas d'équivalent logiciel : il port
 - **BIRD** et **FRRouting** : démons de routage BGP libres, avec lesquels on annonce un préfixe depuis un seul point d'échange (l'équivalent du Standard) ou depuis plusieurs en anycast (l'équivalent du Premium).
 - **ExaBGP** : annonce et retrait de routes pilotés par script, pour automatiser la bascule d'un préfixe entre points de présence.
 - **WireGuard** et **strongSwan** : transport chiffré entre sites lorsque l'on veut sortir au plus tôt du réseau public, plutôt que de compter sur un chemin privé fourni.
-- **Anycast avec Keepalived** ou **ExaBGP** devant une flotte de proxys : la même adresse annoncée depuis plusieurs emplacements, l'équivalent artisanal de l'adresse IP anycast globale.
+- **ExaBGP** et **Keepalived** devant une flotte de proxys : ExaBGP annonce la même adresse depuis plusieurs emplacements, l'équivalent artisanal de l'adresse IP anycast globale ; Keepalived la fait basculer entre les machines d'un même site (VRRP).
