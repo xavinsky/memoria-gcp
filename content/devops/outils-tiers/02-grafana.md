@@ -2,7 +2,7 @@
 title: Brancher Grafana sur Google Cloud
 ---
 
-Grafana lit Google Cloud par quatre sources de données : **Google Cloud Monitoring** (préinstallée), **Prometheus** pointée sur [Managed Service for Prometheus](#managed-service-for-prometheus), et deux plugins à installer, **Google Cloud Logging** (maintenu par Google) et **Google BigQuery** (maintenu par Grafana Labs). Toutes appellent les API Google côté serveur Grafana, avec un compte de service : l'enjeu est de l'authentifier **sans clé JSON**, ce que permettent [GKE](#gke) et [Cloud Run](#cloud-run), pas Grafana Cloud. Cette section traite de l'installation et du câblage ; la conception des tableaux de bord et des alertes relève du groupe Exploitation de l'onglet Plateforme.
+Grafana lit Google Cloud par quatre sources de données : **Google Cloud Monitoring** (préinstallée), **Prometheus** pointée sur [Managed Service for Prometheus](#managed-service-for-prometheus), et deux plugins à installer, **Google Cloud Logging** (maintenu par Google) et **Google BigQuery** (maintenu par Grafana Labs). Toutes appellent les API Google côté serveur Grafana, avec un compte de service : l'enjeu est de l'authentifier **sans clé JSON**, ce que [GKE](#gke) et [Cloud Run](#cloud-run) permettent pour les quatre sources, et Grafana Cloud pour une partie des usages seulement. Cette section traite de l'installation et du câblage ; la conception des tableaux de bord et des alertes relève du groupe Exploitation de l'onglet Plateforme.
 
 ![Sources de données Grafana sur Google Cloud et leur authentification](../../svg/grafana-sources.svg)
 
@@ -19,7 +19,7 @@ Grafana lit Google Cloud par quatre sources de données : **Google Cloud Monitor
 - **PromQL sur les métriques Google Cloud.** Les noms suivent la syntaxe UTF-8 : `sum by (metadata_system_region) ({"compute.googleapis.com/instance/cpu/utilization"})`. Les tableaux plus anciens utilisent la forme convertie `compute_googleapis_com:instance_cpu_utilization`.
 - **MQL.** Le langage est hors support Google (fin au 22 juillet 2025) et absent de la console ; les requêtes existantes tournent par l'API, donc aussi dans Grafana. Écrire les nouvelles en PromQL.
 - **Portée.** Une source Cloud Monitoring ou Prometheus lit un projet, ou un **champ d'application des métriques** entier si l'on vise son projet de rattachement : une source par champ d'application, pas une par projet. Activer aussi l'API Cloud Resource Manager, qui alimente la liste des projets.
-- **Sans Grafana.** Cloud Monitoring importe les tableaux de bord Grafana au format JSON : pour quelques tableaux, pas d'instance à exploiter.
+- **Sans Grafana.** Cloud Monitoring importe les tableaux de bord Grafana au format JSON, à condition qu'ils reposent sur PromQL et des sources Prometheus : pour quelques tableaux de ce type, pas d'instance à exploiter.
 
 ## Où héberger Grafana
 
@@ -45,7 +45,7 @@ helm repo add grafana-community https://grafana-community.github.io/helm-charts
 helm install grafana grafana-community/grafana -n monitoring --create-namespace -f values.yaml
 ```
 
-Sur GKE Standard, Workload Identity Federation for GKE s'active sur le cluster et le pool de nœuds ; Autopilot l'active d'office. Sur Cloud Run, les mêmes rôles vont au compte de service `grafana@PROJECT_ID.iam.gserviceaccount.com`, passé par `--service-account`. Les rôles s'accordent dans chaque projet à lire (ou sur les jeux de données BigQuery visés), et au projet de rattachement pour un champ d'application des métriques.
+Sur GKE Standard, Workload Identity Federation for GKE s'active sur le cluster et le pool de nœuds ; Autopilot l'active d'office. Sur Cloud Run, les mêmes rôles vont au compte de service `grafana@PROJECT_ID.iam.gserviceaccount.com`, passé par `--service-account`, qui reçoit en plus `roles/secretmanager.secretAccessor` sur les secrets montés dans le service. Les rôles s'accordent dans chaque projet à lire (ou sur les jeux de données BigQuery visés), et au projet de rattachement pour un champ d'application des métriques.
 
 Le fichier de provisionnement, placé dans `provisioning/datasources/` (ou sous la clé `datasources` du `values.yaml` du chart) :
 
@@ -69,9 +69,9 @@ Les deux plugins s'installent au démarrage par `GF_PLUGINS_PREINSTALL_SYNC=goog
 
 ## Managed Service for Prometheus : le data source syncer
 
-La source `prometheus` de Grafana ne sait pas obtenir un jeton OAuth2 Google. Google recommande le **data source syncer** : un job qui génère un jeton d'accès du compte de service et le réécrit, avec l'URL et les réglages, dans la source Prometheus par l'API de Grafana. Le jeton vivant une heure, le job tourne toutes les 10 minutes : *CronJob* dans le cluster de Grafana, ou job [Cloud Run](#cloud-run) déclenché par [Cloud Scheduler](#cloud-scheduler) pour une instance joignable depuis Internet (Grafana Cloud). Le *frontend* Prometheus de Google, un mandataire d'authentification déployé dans le cluster, n'est documenté qu'à titre de référence pour les installations qui l'emploient.
+La source `prometheus` de Grafana ne sait pas obtenir un jeton OAuth2 Google. Google recommande le **data source syncer** : un job qui génère un jeton d'accès du compte de service et le réécrit, avec l'URL et les réglages, dans la source Prometheus par l'API de Grafana. Le jeton vivant une heure, le job tourne toutes les 10 minutes : *CronJob* dans le cluster de Grafana, ou job [Cloud Run](#cloud-run) déclenché par [Cloud Scheduler](#cloud-scheduler) pour une instance joignable depuis Internet (Grafana Cloud). Le *frontend* Prometheus de Google, un mandataire d'authentification déployé dans le cluster, est qualifié d'ancien (*legacy*) par la documentation.
 
-Le syncer reçoit l'UID de la source (`--datasource-uids`), l'URL de Grafana, le projet, et un jeton de compte de service **Grafana** (rôle *Data Sources > Writer*) rangé dans [Secret Manager](#secret-manager). Côté Google, son compte de service a `roles/monitoring.viewer` et `roles/iam.serviceAccountTokenCreator`, plus `secretmanager.secretAccessor` et `run.invoker` en version Cloud Run. La source pointe alors sur `https://monitoring.googleapis.com/v1/projects/PROJECT_ID/location/global/prometheus`, en méthode `GET`, avec des délais de 2 minutes.
+Le syncer reçoit l'UID de la source (`--datasource-uids`), l'URL de Grafana, le projet, et un jeton de compte de service **Grafana** (rôle *Data Sources > Writer*), rangé dans [Secret Manager](#secret-manager) en version Cloud Run. Côté Google, son compte de service a `roles/monitoring.viewer` et `roles/iam.serviceAccountTokenCreator`, plus `secretmanager.secretAccessor` et `run.invoker` en version Cloud Run. La source pointe alors sur `https://monitoring.googleapis.com/v1/projects/PROJECT_ID/location/global/prometheus`, en méthode `GET`, avec des délais de 2 minutes.
 
 ## Grafana sur Cloud Run
 
@@ -89,10 +89,10 @@ Une instance unique et toujours allouée, parce que Grafana évalue ses règles 
 
 - **Tableaux perdus au redémarrage.** Le chart Helm désactive la persistance par défaut, et une instance Cloud Run n'a pas de disque durable : la base SQLite, donc les tableaux et les utilisateurs, disparaît avec le pod ou l'instance. Volume persistant (`persistence.enabled: true`) ou Cloud SQL, et tableaux versionnés en JSON dans Git.
 - **Source Prometheus provisionnée.** Une source décrite en YAML est en lecture seule pour l'API, sauf `editable: true` : le syncer ne peut alors pas y écrire son jeton. La créer une fois par l'interface ou l'API et laisser le syncer la tenir à jour.
-- **Étendue d'accès de la VM.** Sur Compute Engine, le compte de service ne suffit pas : l'étendue d'accès de la VM doit inclure l'API Cloud Monitoring (ou `cloud-platform`). Sur GKE et Cloud Run, seuls les rôles IAM comptent.
-- **Grafana Cloud et les clés.** Grafana Cloud ne tourne pas sur une identité Google : il faut une clé JSON. La réduire à un compte qui n'a que `roles/iam.serviceAccountTokenCreator` sur le compte lecteur, et activer l'**emprunt d'identité** dans la source. L'option *Workload Identity Federation* de Grafana Cloud fait agir l'utilisateur connecté : alertes, rapports planifiés et tableaux publics ne fonctionnent pas avec elle.
+- **Étendue d'accès de la VM.** Sur Compute Engine, le compte de service ne suffit pas : l'étendue d'accès de la VM doit inclure l'API Cloud Monitoring (ou `cloud-platform`). Sur Cloud Run et sur GKE avec Workload Identity Federation, seuls les rôles IAM comptent.
+- **Grafana Cloud et les clés.** Grafana Cloud ne tourne pas sur une identité Google : pour que les sources Cloud Monitoring et BigQuery alimentent des alertes, il faut une clé JSON (la source Prometheus, tenue par le syncer, s'en passe). La réduire à un compte qui n'a que `roles/iam.serviceAccountTokenCreator` sur le compte lecteur, et activer l'**emprunt d'identité** dans la source. L'option *Workload Identity Federation* de Grafana Cloud fait agir l'utilisateur connecté : alertes, rapports planifiés et tableaux publics ne fonctionnent pas avec elle.
 - **Coût des lectures.** Les appels de lecture de l'API Monitoring sont facturés au-delà d'un quota gratuit, contrairement à la console. Un mur d'écrans rafraîchi toutes les 10 secondes sur des dizaines de panneaux se voit sur la facture : allonger l'intervalle de rafraîchissement et agréger dans la requête.
-- **BigQuery lu à chaque rafraîchissement.** Chaque panneau lance une requête facturée aux octets lus : tables partitionnées, filtre sur `$__timeFilter`, et intervalle de rafraîchissement long.
+- **BigQuery lu à chaque rafraîchissement.** En tarification à la demande, chaque panneau lance une requête facturée aux octets lus : tables partitionnées, filtre sur `$__timeFilter`, et intervalle de rafraîchissement long.
 - **Requêtes en POST.** L'API Prometheus de Google n'accepte la route `/api/v1/series` qu'en `GET` ; le syncer règle la source en conséquence, une source configurée à la main doit l'être aussi.
 
 ## Alternatives en logiciel libre
