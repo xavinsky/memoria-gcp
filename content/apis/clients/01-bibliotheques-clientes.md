@@ -2,7 +2,7 @@
 title: Bibliothèques clientes Python
 ---
 
-Les API Google Cloud s'appellent en Python par les **Cloud Client Libraries**, un paquet `google-cloud-*` par service. La plupart sont générées à partir des définitions protobuf de l'API (générateur *GAPIC*) et partagent la même structure : un client par service, des méthodes qui prennent une requête, des *pagers* pour les listes et des objets `Operation` pour les traitements longs. Les exemples suivent `google-api-core` 2.38 et les versions de septembre 2026 ; Python 3.10 au minimum. L'authentification est traitée dans [Authentifier un appel à une API](#authentifier-un-appel), les erreurs et les relances dans [Erreurs, quotas et relances](#erreurs-quotas-relances), Gemini dans [Appeler Gemini depuis du code](#appeler-gemini).
+Les API Google Cloud s'appellent en Python par les **Cloud Client Libraries**, un paquet `google-cloud-*` par service. La plupart sont générées à partir des définitions protobuf de l'API (générateur *GAPIC*) et partagent la même structure : un client par service, des méthodes qui prennent une requête, des *pagers* pour les listes et des objets `Operation` pour les traitements longs. Les exemples suivent `google-api-core` 2.46 et les versions de décembre 2026 ; Python 3.10 au minimum (3.11 pour `google-cloud-bigquery` et `google-genai`). L'authentification est traitée dans [Authentifier un appel à une API](#authentifier-un-appel), les erreurs et les relances dans [Erreurs, quotas et relances](#erreurs-quotas-relances), Gemini dans [Appeler Gemini depuis du code](#appeler-gemini).
 
 ## Deux familles de bibliothèques
 
@@ -33,7 +33,7 @@ Google recommande les Cloud Client Libraries partout où elles existent ([Client
 | Resource Manager | `google-cloud-resource-manager` | `from google.cloud import resourcemanager_v3` | Projets, dossiers, tags |
 | API ML | `google-cloud-speech`, `-vision`, `-translate`... | `speech_v2`, `vision`, `translate_v3` | Voir [Speech-to-Text et Text-to-Speech](#speech-to-text-tts) |
 | Gemini | `google-genai` | `from google import genai` | SDK distinct ; voir [SDK google-genai](#sdk-google-genai) |
-| Agent Platform (évaluation, prompts, réglage de modèles ouverts) | `google-cloud-aiplatform` | `import vertexai` | `vertexai.Client` ; voir [SDK Agent Platform](#sdk-agent-platform) |
+| Agent Platform (entraînement, endpoints ; évaluation, prompts, Agent Runtime) | `google-cloud-aiplatform`, `google-cloud-agentplatform` | `from google.cloud import aiplatform`, `import agentplatform` | Le second porte `agentplatform.Client` ; voir [SDK Agent Platform](#sdk-agent-platform) |
 
 **Installer et figer.** Un fichier `requirements.txt` borne chaque paquet sur sa version majeure (`google-cloud-secret-manager>=2.30,<3`) et un fichier de verrouillage (`pip-compile`, `uv lock`) fixe les versions exactes, `protobuf` et `grpcio` compris : ce sont eux qui entrent en conflit quand plusieurs bibliothèques se côtoient. Il n'existe pas de nomenclature commune (BOM) côté Python.
 
@@ -85,7 +85,7 @@ client.update_secret(
 )
 ```
 
-`timeout`, en **secondes**, borne la durée totale de l'appel, relances comprises ; `retry` remplace la politique de relance par défaut de la méthode. Chaque version d'API a son module : `secretmanager` est l'alias du module stable `secretmanager_v1`, les fonctions en *preview* sont dans `secretmanager_v1beta2`, qu'on importe explicitement. Pour certains services, deux versions stables coexistent (`speech` et `speech_v2`) et n'ont pas les mêmes méthodes.
+`timeout`, en **secondes**, est le délai transmis à l'appel ; il ne borne pas à lui seul la durée totale quand la méthode relance. `retry` remplace la politique de relance par défaut de la méthode, et son propre `timeout` fixe la durée pendant laquelle de nouvelles tentatives sont lancées. Chaque version d'API a son module : `secretmanager` est l'alias du module stable `secretmanager_v1`, les fonctions en *preview* sont dans `secretmanager_v1beta2`, qu'on importe explicitement. Pour certains services, deux versions stables coexistent (`speech` et `speech_v2`) et n'ont pas les mêmes méthodes.
 
 ## Pagination
 
@@ -130,7 +130,7 @@ service = operation.result(timeout=600)   # attend, lève l'erreur de l'opérati
 |---|---|
 | `result(timeout=)` | Interroge le serveur jusqu'à la fin, renvoie la réponse typée ; `TimeoutError` passé le délai, sans annuler l'opération |
 | `done()`, `metadata`, `cancel()` | Sonde sans bloquer ; `metadata` porte l'avancement quand l'API en publie ; l'annulation n'est pas honorée par toutes les API |
-| `add_done_callback(fn)` | Rappel à la fin, exécuté dans un fil séparé |
+| `add_done_callback(fn)` | Rappel à la fin, exécuté dans un fil séparé (tout de suite, dans le fil appelant, si le résultat est déjà connu) |
 
 `google-cloud-compute` renvoie un `ExtendedOperation` : même `result()`, qui lève l'erreur à la fin, et en plus `error_code` et `error_message` pour lire un échec sans exception.
 
@@ -138,8 +138,8 @@ service = operation.result(timeout=600)   # attend, lève l'erreur de l'opérati
 
 - **Un client par processus**, créé au démarrage et réutilisé : chaque instance ouvre son canal gRPC ou son pool HTTP et récupère ses jetons. Les clients gRPC se partagent entre fils d'exécution.
 - **Après `fork`** : gRPC ne supporte pas qu'un canal ouvert traverse `os.fork()`. Avec `multiprocessing`, Gunicorn en *preload* ou Celery, créer les clients dans chaque processus enfant, après le `fork` ([Multiprocessing](https://docs.cloud.google.com/python/docs/reference/spanner/latest/multiprocessing)).
-- **Journaux de débogage** : `GOOGLE_SDK_PYTHON_LOGGING_SCOPE=google` (ou `google.cloud.secretmanager_v1`) émet requêtes et réponses en journal structuré, sans modifier le code. Pour le transport lui-même : `GRPC_VERBOSITY=debug` et `GRPC_TRACE=http,call_error`. Ces journaux contiennent des données de la requête : ne pas les laisser actifs en production.
-- **OpenTelemetry** : BigQuery produit des *spans* dès que `opentelemetry-api` est installé ; Pub/Sub sur option (`PublisherOptions(enable_open_telemetry_tracing=True)`) ; Cloud Storage avec `ENABLE_GCS_PYTHON_CLIENT_OTEL_TRACES=true`. Pour les clients GAPIC, le traçage par méthode est expérimental (`GOOGLE_SDK_EXPERIMENTAL_PYTHON_TRACING_ENABLED=true`, `ClientOptions(tracer_provider=...)`) ; l'instrumentation générique `opentelemetry-instrumentation-grpc` ou `-requests` couvre tous les clients.
+- **Journaux de débogage** : `GOOGLE_SDK_PYTHON_LOGGING_SCOPE=google` (ou `google.cloud.secretmanager_v1`) émet requêtes et réponses en journal structuré, sans modifier le code. Pour le transport lui-même : `GRPC_VERBOSITY=debug` (déprécié, encore pris en compte) et `GRPC_TRACE=http,call_error`. Ces journaux contiennent des données de la requête : ne pas les laisser actifs en production.
+- **OpenTelemetry** : BigQuery produit des *spans* dès que l'extra `google-cloud-bigquery[opentelemetry]` est installé ; Pub/Sub sur option (`PublisherOptions(enable_open_telemetry_tracing=True)`) ; Cloud Storage avec `ENABLE_GCS_PYTHON_CLIENT_OTEL_TRACES=true`. Pour les clients GAPIC, le traçage par méthode est expérimental (`GOOGLE_SDK_EXPERIMENTAL_PYTHON_TRACING_ENABLED=true`, `ClientOptions(tracer_provider=...)`) ; l'instrumentation générique `opentelemetry-instrumentation-grpc` ou `-requests` couvre les appels synchrones des Cloud Client Libraries.
 
 ## Pièges
 
