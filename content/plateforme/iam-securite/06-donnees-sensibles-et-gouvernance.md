@@ -20,14 +20,14 @@ Protéger une donnée sensible se fait en trois temps : **savoir où elle se tro
 | Lecture directe des fichiers d'un *lakehouse* | Accès au bucket réservé au compte de la connexion BigQuery (voir [Lakehouse](#lakehouse-architecture)) | Bucket Cloud Storage |
 | Données créées hors de la zone autorisée | Contrainte `gcp.resourceLocations`, [Assured Workloads](#assured-workloads) | Organisation, dossier |
 | Garder trop longtemps, ou effacer trop tôt | Expiration de tables et de partitions, rétention verrouillée | Dataset, bucket, bucket de journaux |
-| Accès par le personnel du fournisseur | Access Transparency, Access Approval (voir [Détection et conformité](#detection-et-conformite)) | Organisation |
+| Accès par le personnel du fournisseur | Access Transparency, Access Approval (voir [Détection et conformité](#detection-et-conformite)) | Organisation ; Access Approval aussi par dossier ou projet |
 
 ## Découvrir et classer
 
 [Sensitive Data Protection](#sensitive-data-protection) reconnaît les données par [infoTypes](#lexterm-infotype) prédéfinis (IBAN, numéro de sécurité sociale français, adresse e-mail) et par détecteurs personnalisés (dictionnaire, expression régulière). Son API garde le nom **Cloud Data Loss Prevention** (`dlp.googleapis.com`).
 
-- **Découverte.** Une configuration de scan, posée sur l'organisation, un dossier ou un projet, **profile** en continu les tables [BigQuery](#bigquery) et BigLake, les instances [Cloud SQL](#cloud-sql), les buckets [Cloud Storage](#cloud-storage), les données d'entraînement Vertex AI, Amazon S3 et Azure Blob Storage. Chaque profil donne les infoTypes trouvés, un **niveau de sensibilité** et un **risque de données**, sans copier les données.
-- **Actions de fin.** Publication dans Security Command Center, dans Google Security Operations, dans Knowledge Catalog (sous forme d'aspects) et vers Pub/Sub ; historique des profils dans BigQuery ; **pose d'un tag de sensibilité** sur la ressource, qu'une [condition IAM](#lexterm-condition-iam) exploite pour accorder ou refuser l'accès selon le niveau calculé.
+- **Découverte.** Une configuration de scan, posée sur l'organisation, un dossier ou un projet, **profile** en continu les tables [BigQuery](#bigquery) et BigLake, les instances [Cloud SQL](#cloud-sql), les buckets [Cloud Storage](#cloud-storage), les données d'entraînement de la [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform), Amazon S3 et Azure Blob Storage. Chaque profil donne les infoTypes trouvés, un **niveau de sensibilité** et un **risque de données**, sans copier les données.
+- **Actions de fin.** Publication dans Security Command Center, dans Google Security Operations, dans Knowledge Catalog (sous forme d'aspects) et vers Pub/Sub ; historique des profils dans BigQuery ; **pose d'un tag de sensibilité** sur les tables BigQuery, les instances Cloud SQL et les buckets Cloud Storage, qu'une [condition IAM](#lexterm-condition-iam) exploite pour accorder ou refuser l'accès selon le niveau calculé.
 - **Inspection.** Un job ciblé qui rend la position exacte de chaque occurrence, à réserver aux ressources que la découverte a signalées.
 
 [Knowledge Catalog](#knowledge-catalog) (API, CLI et rôles préfixés `dataplex`) porte ensuite le sens de ces données : glossaire, aspects, [lignage](#lexterm-lignage-data-lineage) jusqu'à la colonne, scans de qualité et produits de données. Le lignage répond à la question que pose tout incident de confidentialité : dans quelles tables en aval une colonne sensible a-t-elle été recopiée ? L'organisation en domaines et produits de données est décrite dans [Lakehouse](#lakehouse-architecture). Knowledge Catalog décrit, il n'autorise rien : les droits restent portés par IAM et BigQuery.
@@ -45,7 +45,7 @@ La dé-identification s'impose quand le consommateur n'a pas besoin de la valeur
 | Regroupement en intervalles (*bucketing*) | Non | Non | Âge, revenu, code postal : garder une valeur analysable |
 | Décalage de dates | Non | Non | Dates décalées d'un écart aléatoire, identique pour une même entité : les durées restent justes |
 
-La documentation déconseille FPE sauf contrainte de format : le chiffrement déterministe n'a pas de limite d'entrée et va beaucoup plus vite. Les clés de chiffrement sont des clés enveloppées par [Cloud KMS](#cloud-kms) (voir [Chiffrement](#chiffrement)) : qui peut utiliser la clé KMS peut ré-identifier.
+La documentation déconseille FPE sauf contrainte de format : le chiffrement déterministe n'a pas de limite d'entrée et va beaucoup plus vite. En production, fournir la clé enveloppée par [Cloud KMS](#cloud-kms) (voir [Chiffrement](#chiffrement)) ; l'API accepte aussi une clé en clair ou éphémère. Qui détient la clé enveloppée et peut la déchiffrer avec la clé KMS peut ré-identifier.
 
 Où placer la transformation :
 
@@ -82,8 +82,11 @@ FILTER USING (TRUE);
 CREATE DATA_POLICY `PROJECT_ID.region-REGION.email_masque`
 OPTIONS (data_policy_type = 'DATA_MASKING_POLICY', masking_expression = 'EMAIL_MASK');
 
+-- FINE_GRAINED_READ donne la lecture en clair : à réserver à l'équipe data
 GRANT FINE_GRAINED_READ ON DATA_POLICY `PROJECT_ID.region-REGION.email_masque`
-TO "principalSet://goog/group/analystes@example.com";
+TO "principalSet://goog/group/equipe-data@example.com";
+-- Lecture masquée pour les analystes : rôle roles/bigquerydatapolicy.maskedReader
+-- sur la politique, par son IAM (méthode setIamPolicy de l'API Data Policy)
 
 ALTER TABLE DATASET.clients
 ALTER COLUMN email SET OPTIONS (
@@ -93,7 +96,7 @@ ALTER COLUMN email SET OPTIONS (
 ## Résidence et rétention
 
 - **Résidence.** La contrainte `gcp.resourceLocations`, posée sur l'organisation ou un dossier (voir [Hiérarchie des ressources](#hierarchie-des-ressources)), refuse la création de ressources hors des emplacements permis ; les groupes de valeurs `in:eu-locations` (Union européenne) et `in:europe-locations` (Europe au sens large) évitent de lister les régions. Elle ne vaut que pour les nouvelles ressources, ne couvre pas les ressources globales et ne constitue pas un engagement contractuel de stockage. Quand la réglementation exige cet engagement, avec le contrôle de l'accès du personnel Google, c'est un dossier [Assured Workloads](#assured-workloads) qu'il faut.
-- **Rétention minimale.** Politique de conservation Cloud Storage verrouillée (*Bucket Lock*) ou *Object Retention Lock*, bucket de journaux verrouillé : irréversibles, ils empêchent toute suppression avant l'échéance, y compris par un administrateur.
+- **Rétention minimale.** Politique de conservation Cloud Storage verrouillée (*Bucket Lock*) ou *Object Retention Lock* en mode *Locked*, bucket de journaux verrouillé : irréversibles, ils empêchent toute suppression avant l'échéance, y compris par un administrateur.
 - **Rétention maximale.** Expiration par défaut d'un dataset, expiration de partition, règles de cycle de vie Cloud Storage (voir [Classes de stockage](#cloud-storage-classes)). Une donnée supprimée de BigQuery reste récupérable pendant la fenêtre de *time travel* (2 à 7 jours, 7 par défaut) puis sept jours de *fail-safe* ; un objet Cloud Storage supprimé reste 7 jours en suppression réversible par défaut, jusqu'à 90 jours selon le réglage.
 
 ## Pièges
@@ -101,7 +104,7 @@ ALTER COLUMN email SET OPTIONS (
 - **Taxonomie non appliquée.** Des *policy tags* posés sur une taxonomie dont le contrôle d'accès n'est pas activé (*enforce*) ne protègent rien.
 - **Édition Standard.** L'édition Standard de BigQuery n'inclut aucun contrôle fin : ni *policy tags*, ni politiques de lignes, ni masquage. Un projet qui interroge des tables protégées doit exécuter ses requêtes en édition Enterprise, Enterprise Plus ou à la demande.
 - **Politiques de lignes effacées.** `CREATE OR REPLACE TABLE`, un chargement ou une requête en `WRITE_TRUNCATE` et une copie qui écrase la table suppriment les politiques d'accès aux lignes sans avertissement. Un pipeline qui reconstruit sa table chaque nuit doit les recréer, idéalement dans le même code.
-- **Masquage vu comme de l'anonymisation.** Une valeur masquée à la lecture reste en clair dans la table, dans ses exports et pour tout détenteur de *Fine-Grained Reader*. Pour sortir des données de l'entrepôt, dé-identifier.
+- **Masquage vu comme de l'anonymisation.** Une valeur masquée à la lecture reste en clair dans la table, pour tout détenteur de *Fine-Grained Reader* et dans les exports qu'il fait. Pour sortir des données de l'entrepôt, dé-identifier.
 - **Découvrir sans agir.** Des profils que personne ne lit ne protègent rien : brancher les profils à haut risque sur Pub/Sub, ou sur des tags de sensibilité avec conditions IAM.
 - **Suppression sur demande.** Un effacement exigé par la réglementation n'est complet qu'après le *time travel*, le *fail-safe*, la suppression réversible des objets et l'expiration des sauvegardes : documenter ce délai.
 
