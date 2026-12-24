@@ -56,8 +56,8 @@
   <text class="flow-label" x="667" y="151" text-anchor="middle">Agent Gateway</text>
   <text class="edge-text" x="667" y="168">MCP, API, autres agents</text>
   <rect class="flow-box" x="545" y="190" width="245" height="48"/>
-  <text class="flow-label" x="667" y="211" text-anchor="middle">VPC privé (PSC-I)</text>
-  <text class="edge-text" x="667" y="228">bases, API internes</text>
+  <text class="flow-label" x="667" y="211" text-anchor="middle">VPC privé</text>
+  <text class="edge-text" x="667" y="228">PSC-I ou passerelle</text>
   <rect class="flow-box" x="545" y="250" width="245" height="48"/>
   <text class="flow-label" x="667" y="271" text-anchor="middle">Cloud Trace, Logging</text>
   <text class="edge-text" x="667" y="288">OpenTelemetry</text>
