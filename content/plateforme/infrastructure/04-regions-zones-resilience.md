@@ -7,16 +7,16 @@ La résilience d'une application se décide sur deux questions : **quelle panne 
 
 ## Emplacements et domaines de défaillance
 
-Une **région** est une zone géographique indépendante, composée en général de trois **zones** logées dans au moins trois centres de données (`me-west1` n'en compte que deux) ; Stockholm, Osaka et Montréal logent encore leurs trois zones dans un ou deux centres. Une zone est un **domaine de défaillance** (*failure domain*) : une panne y reste en général confinée, sans toucher les autres zones de la région. Chaque ressource a une **portée** (*location scope*), fixée par le produit ou choisie à la création (voir [Ressource zonale, régionale ou globale](#lexterm-ressource-zonale-regionale-ou-globale)).
+Une **région** est une zone géographique indépendante, composée d'au moins trois **zones** logées dans au moins trois centres de données ; Stockholm, Osaka et Montréal logent encore leurs trois zones dans un ou deux centres. Une zone est un **domaine de défaillance** (*failure domain*) : une panne y reste en général confinée, sans toucher les autres zones de la région. Chaque ressource a une **portée** (*location scope*), fixée par le produit ou choisie à la création (voir [Ressource zonale, régionale ou globale](#lexterm-ressource-zonale-regionale-ou-globale)).
 
 | Portée | Exemples | Survit à | Objectif d'infrastructure |
 |---|---|---|---|
 | **Zonale** | VM, MIG zonal, disque Hyperdisk ou Persistent Disk, cluster GKE zonal, instance Cloud SQL sans HA, ressources d'arrière-plan d'un job Dataflow (ses workers sont répartis entre les zones par défaut) | Panne d'un composant | 99,9 % (43 min par mois) |
 | **Régionale** | MIG régional, cluster GKE régional, service Cloud Run, bucket régional, instance Spanner régionale, Hyperdisk Balanced High Availability, sous-réseau | Panne d'une zone | 99,99 % (4,3 min par mois) |
 | **Birégionale, multirégionale** | Bucket birégion ou multirégion, instance Spanner birégion ou multirégion, instance Bigtable multi-régions, trousseau Cloud KMS multirégional | Panne d'une région | 99,999 % (26 s par mois) |
-| **Globale** | Projet, réseau VPC et règles de pare-feu, zone Cloud DNS, load balancer applicatif externe global, sujet Pub/Sub, secret Secret Manager | Panne d'une région | Pas d'objectif chiffré : résilience élevée aux pannes de zone et de région |
+| **Globale** | Projet, réseau VPC et règles de pare-feu, zone Cloud DNS, load balancer applicatif externe global, sujet Pub/Sub, secret Secret Manager | Panne d'une région | 99,999 % (26 s par mois) |
 
-Ces pourcentages sont les objectifs de conception de l'infrastructure, publiés dans le [guide de fiabilité de l'infrastructure](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks), non des engagements : le **SLA** de chaque produit dépend de sa configuration et figure sur sa page [SLA](https://cloud.google.com/terms/sla).
+Ces pourcentages sont les objectifs de conception de l'infrastructure, publiés dans le [guide de fiabilité de l'infrastructure](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks) et, pour les ressources globales, dans le guide [*Architecting disaster recovery*](https://docs.cloud.google.com/architecture/disaster-recovery), non des engagements : le **SLA** de chaque produit dépend de sa configuration et figure sur sa page [SLA](https://cloud.google.com/terms/sla).
 
 ## Archétypes de déploiement
 
@@ -24,11 +24,11 @@ Un archétype dit **sur quels domaines de défaillance l'application tourne**. L
 
 | Archétype | Principe | Disponibilité visée | Usages | Coût, exploitation |
 |---|---|---|---|---|
-| **Zonal** | Une seule zone, éventuellement une copie passive dans une autre | 99,9 % | Développement, recette, logiciel sous licence liée à une machine, applications sans exigence de disponibilité | Le plus simple ; RTO de plusieurs heures en cas de panne de zone |
+| **Zonal** | Une seule zone, éventuellement une copie passive dans une autre | 99,9 % | Développement, recette, logiciel sous licence liée à une machine, applications sans exigence de disponibilité | Le plus simple ; RTO de plusieurs heures à plusieurs jours en cas de panne de zone |
 | **Régional** | Plusieurs zones d'une région, chacune autonome | 99,99 % | Application interne ou utilisateurs d'une même zone géographique ; résidence des données | Coût moyen ; indisponible si la région tombe |
 | **Multirégional** | Une pile par région, routage DNS vers des load balancers régionaux | 99,999 % | Utilisateurs dispersés, latence, résidence par routage géographique | Le plus cher : réplication et transfert inter-régions, exploitation de plusieurs piles |
-| **Global** | Pile répartie ou piles régionales derrière un load balancer *anycast* et une base mondiale | Pas d'objectif chiffré (au moins celui du multirégional) | Service mondial | Coût moyen : ressources globales au lieu de N copies régionales ; Premium Tier obligatoire |
-| **Hybride**, **multicloud** | Un des archétypes ci-dessus, combiné à un site sur site ou à un autre cloud | Selon le maillon le plus faible | Site de secours d'un existant, migration progressive | Réseau hybride et double outillage |
+| **Global** | Pile répartie ou piles régionales derrière un load balancer *anycast* et une base mondiale | 99,999 % | Service mondial | Coût moyen : ressources globales au lieu de N copies régionales ; Premium Tier obligatoire |
+| **Hybride**, **multicloud** | Un des archétypes ci-dessus, combiné à un site sur site ou à un autre cloud | Selon les dépendances entre environnements | Site de secours d'un existant, migration progressive | Réseau hybride et double outillage |
 
 ## Options par service
 
@@ -45,10 +45,10 @@ Un archétype dit **sur quels domaines de défaillance l'application tourne**. L
 | [Cloud Storage](#cloud-storage) | Bucket régional : aucune écriture perdue | Birégion ou multirégion, RTO nul ; 99,9 % des nouveaux objets répliqués en une heure, 100 % en 12 h ; [réplication turbo](#lexterm-replication-turbo-turbo-replication) en birégion : 100 % en 15 min | Réplication entre buckets pour deux buckets indépendants, sans RPO garanti |
 | [BigQuery](#bigquery) | Natif : écriture synchrone sur deux zones | Réplication de dataset inter-régions (asynchrone) ; reprise gérée en Enterprise Plus, bascule *soft* sans perte ou *hard* immédiate | Une **multirégion** (`US`, `EU`) ne réplique pas entre régions |
 | [Pub/Sub](#pubsub) | Natif : message écrit sur au moins deux zones | Sujet global : les éditeurs et abonnés des autres régions continuent | Les messages stockés dans la région en panne sont inaccessibles jusqu'à son retour |
-| [Dataflow](#dataflow) | Placement régional par défaut : les workers sont créés dans toutes les zones de la région et recréés ailleurs si une zone tombe, le travail d'un worker perdu étant retraité ; Streaming Engine (flux) ou Dataflow Shuffle (lot) sont recommandés | Le job appartient à sa région : relancer le pipeline dans une autre région, avec des sources et des destinations accessibles de là | Des ressources internes du job restent zonales (champ *Service zones*) et peuvent le faire échouer. L'instantané d'un job en continu (état, plus en option un instantané de l'abonnement Pub/Sub) ne se restaure que dans sa région |
+| [Dataflow](#dataflow) | Placement régional par défaut : les workers sont créés dans toutes les zones de la région et recréés ailleurs si une zone tombe, le travail d'un worker perdu étant retraité ; ce placement exige Streaming Engine (flux) ou Dataflow Shuffle (lot) | Le job appartient à sa région : relancer le pipeline dans une autre région, avec des sources et des destinations accessibles de là | Des ressources internes du job restent zonales (champ *Service zones*) et peuvent le faire échouer. L'instantané d'un job en continu (état, plus en option un instantané de l'abonnement Pub/Sub) ne se restaure que dans sa région |
 | [Managed Service for Apache Spark](#managed-service-for-apache-spark) | Aucune : tous les nœuds d'un cluster, même en haute disponibilité, sont dans la même zone ; recréer le cluster dans une autre zone | Recréer le cluster dans une autre région, avec les données et les scripts dans Cloud Storage | Mode haute disponibilité (trois maîtres, choisi à la création) : HDFS et YARN traversent la panne d'un nœud, mais pas le *driver* d'un job soumis par l'API Jobs |
 | [Managed Service for Apache Airflow](#managed-service-for-apache-airflow) | Environnement hautement résilient, recommandé en production : composants sur au moins deux zones, base Cloud SQL en haute disponibilité ; les tâches de la zone en panne échouent, puis Airflow les replanifie | [Instantanés d'environnement](#lexterm-instantane-d-environnement-airflow) planifiés dans un bucket d'une autre région ou multirégional, chargés dans un environnement de secours, créé à l'avance (tiède) ou après l'incident (froid) | L'environnement de secours doit avoir la même version et le même build d'Airflow ; son interface et son bucket changent d'adresse. Instantanés limités à une base Airflow de moins de 20 Go |
-| [Filestore](#filestore) | Niveau Regional ou Enterprise : écriture confirmée sur deux zones | Réplication d'instance asynchrone, sauvegardes restaurées dans une autre région | Basic et Zonal sont zonaux |
+| [Filestore](#filestore) | Niveau Regional ou Enterprise : écriture confirmée sur deux zones | Réplication d'instance asynchrone (ouverte à certains clients seulement), sauvegardes restaurées dans une autre région | Basic et Zonal sont zonaux |
 | [Cloud Load Balancing](#cloud-load-balancing) | Load balancer régional | Load balancer global, ou inter-régions avec bascule vers des backends de secours | La résilience réelle dépend autant des backends que du load balancer |
 
 ## RPO, RTO et SLA
@@ -106,7 +106,7 @@ secours = gcp.sql.DatabaseInstance(
 )
 ```
 
-Pour une bascule sans perte et un retour automatisé, désigner ensuite `secours` comme réplique de reprise du primaire (`settings.replication_cluster.failover_dr_replica_name`, format `PROJECT_ID:secours`), ce qui ouvre le *switchover*.
+Pour une bascule sans perte et un retour automatisé, désigner ensuite `secours` comme réplique de reprise du primaire (`replication_cluster.failover_dr_replica_name`, format `PROJECT_ID:NOM_REPLIQUE`, où le nom est la valeur de `secours.name`), ce qui ouvre le *switchover*.
 
 ## Tester la reprise
 
@@ -121,16 +121,16 @@ Un plan de reprise non testé ne vaut rien : le pilier fiabilité en fait un pri
 
 ## Backup and DR
 
-[Backup and DR](#backup-and-dr) centralise les sauvegardes de VM, de disques, de Filestore, de Cloud SQL, d'AlloyDB et de bases auto-gérées (Oracle, SQL Server, SAP HANA), dans des **coffres** immuables situés hors du projet protégé. Il sert le modèle « sauvegarde et restauration » quand la politique doit être unique pour tout un parc, ou quand la rétention doit résister à un administrateur compromis. Pour quelques disques ou une seule base, les instantanés planifiés et les sauvegardes natives du service suffisent. Il clone aussi une production vers un autre projet ou une autre région, ce qui sert de répétition de reprise.
+[Backup and DR](#backup-and-dr) centralise les sauvegardes de VM, de disques, de Filestore, de Cloud SQL, d'AlloyDB et de bases auto-gérées (Oracle, SQL Server, SAP HANA), dans des **coffres** immuables gérés par Google, qui peuvent être rattachés à un projet d'administration distinct du projet protégé. Il sert le modèle « sauvegarde et restauration » quand la politique doit être unique pour tout un parc, ou quand la rétention doit résister à un administrateur compromis. Pour quelques disques ou une seule base, les instantanés planifiés et les sauvegardes natives du service suffisent. Il clone aussi une production vers un autre projet ou une autre région, ce qui sert de répétition de reprise.
 
 ## Pièges
 
 - **Résidence des données.** Une multirégion reste dans sa géographie (`EU`, `US`), mais la région de secours doit, elle aussi, respecter les contraintes réglementaires. La contrainte de règle d'administration `gcp.resourceLocations` limite les emplacements autorisés (voir [Hiérarchie des ressources](#hierarchie-des-ressources)).
-- **Coût du transfert inter-régions.** Réplication de base, de disques et de buckets, trafic entre piles : tout octet qui change de région est facturé. Le load balancer global exige le niveau réseau Premium.
-- **Quotas et capacité dans la région de secours.** Les quotas sont régionaux : une région de secours sous-dimensionnée refuse la montée en charge le jour de la bascule. Relever les quotas à l'avance, réserver la capacité rare (GPU, grands types de machine) par des réservations Compute Engine (voir [Quotas et limites](#quotas-et-limites)).
+- **Coût du transfert inter-régions.** Réplication de base, de disques et de buckets, trafic entre piles : le transfert entre régions est facturé. Le load balancer global exige le niveau réseau Premium.
+- **Quotas et capacité dans la région de secours.** Beaucoup de quotas sont régionaux : une région de secours sous-dimensionnée refuse la montée en charge le jour de la bascule. Relever les quotas à l'avance, réserver la capacité rare (GPU, grands types de machine) par des réservations Compute Engine (voir [Quotas et limites](#quotas-et-limites)).
 - **TTL DNS.** Une bascule par DNS attend l'expiration du TTL dans les caches des clients et des résolveurs. Un load balancer global garde la même adresse *anycast* et bascule sans toucher au DNS.
 - **Dépendances oubliées.** Clés [Cloud KMS](#cloud-kms) régionales, images dans un Artifact Registry régional, chaîne de déploiement, secrets, identités : si elles ne vivent que dans la région en panne, la restauration échoue ailleurs.
-- **Double primaire** (*split brain*). Promouvoir une réplique en retard alors que le primaire revient produit deux bases divergentes. La promotion Cloud SQL est manuelle pour cette raison ; la bascule *hard* de BigQuery peut aussi perdre les droits d'accès pas encore répliqués.
+- **Double primaire** (*split brain*). Promouvoir une réplique en retard alors que le primaire revient produit deux bases divergentes. La promotion Cloud SQL est manuelle : avant de promouvoir, s'assurer que les clients ne peuvent plus écrire sur l'ancien primaire ; la bascule *hard* de BigQuery peut aussi perdre les droits d'accès pas encore répliqués.
 
 ## Alternatives en logiciel libre
 
