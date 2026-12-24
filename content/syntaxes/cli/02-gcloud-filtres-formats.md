@@ -4,17 +4,17 @@ subgroup: gcloud
 type: syntax
 ---
 
-Toutes les commandes `gcloud` acceptent les mêmes options de sortie. Sur une commande `list`, elles s'appliquent dans cet ordre : `--flatten`, `--sort-by`, `--filter`, `--limit`.
+Toutes les commandes `gcloud` acceptent `--format` et `--flatten` ; les commandes `list` ajoutent `--filter`, `--sort-by` et `--limit`. Ces options s'appliquent dans cet ordre : `--flatten`, `--sort-by`, `--filter`, `--limit`.
 
 ### Filtrer (`--filter`)
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Voir les champs disponibles | `gcloud compute instances list --limit=1 --format=yaml` | Une ressource complète : ses clés servent dans `--filter`, `--format` et `--sort-by` |
-| Égalité stricte | `--filter="status=RUNNING"` | Ressources dont la clé vaut exactement la valeur |
+| Égalité | `--filter="status=RUNNING"` | Ressources dont la clé est égale à la valeur ; quelques API le traitent encore comme `:`, usage déprécié |
 | Une valeur parmi plusieurs | `--filter="status=(RUNNING,STAGING)"` | Équivaut à un `OR` sur chaque valeur |
 | Différent de | `--filter="status!=TERMINATED"` | Équivaut à `NOT status=TERMINATED` |
-| Contient un mot (*has*) | `--filter="machineType:e2-standard"` | `:` cherche le motif parmi les mots de la valeur, sans casse ; `*` final pour un préfixe (`e2*`) |
+| Contient (*has*) | `--filter="machineType:e2-standard"` | `:`, sans casse. Comportement déprécié mais encore en vigueur : motif cherché n'importe où (avec `*`, ancré sur la valeur). Comportement à venir : recherche par mot (`*` final pour un préfixe). Un avertissement signale les écarts |
 | Clé présente ou absente | `--filter="labels.env:*"` / `--filter="-labels.env:*"` | Ressources qui ont (ou n'ont pas) le label `env`, quelle que soit sa valeur |
 | Filtrer sur un label | `--filter="labels.env=prod AND labels.equipe=data"` | Opérateurs logiques en majuscules : `AND`, `OR`, `NOT` |
 | Mélanger `AND` et `OR` | `--filter="(zone~europe AND status=RUNNING) OR labels.critique=oui"` | Parenthèses obligatoires dès que les deux opérateurs se côtoient |
@@ -25,7 +25,7 @@ Toutes les commandes `gcloud` acceptent les mêmes options de sortie. Sur une co
 | Valeur ressemblant à un nombre | `--filter="'tags:30e5504145'"` | Guillemets autour du terme : sinon la valeur est lue comme un flottant |
 
 > [!WARNING]
-> Selon l'API, le filtre s'exécute côté serveur, côté client ou les deux. Un filtre sur un champ que la commande ne renvoie pas ne produit aucune erreur : juste une liste vide. Vérifier le nom exact du champ avec `--format=yaml --limit=1`.
+> Selon l'API, le filtre s'exécute côté serveur, côté client ou les deux. Un filtre sur un champ absent de toutes les ressources ne produit pas d'erreur : souvent une liste vide, avec au plus l'avertissement `filter keys were not present`. Vérifier le nom exact du champ avec `--format=yaml --limit=1`.
 
 ### Mettre en forme (`--format`)
 
@@ -43,7 +43,7 @@ Toutes les commandes `gcloud` acceptent les mêmes options de sortie. Sur une co
 | Liste jointe en une cellule | `--format="value(tags.items.join(','))"` | `join()` concatène les éléments d'une liste |
 | Date lisible dans le fuseau local | `--format="table(name, creationTimestamp.date(tz=LOCAL))"` | Transformation `date()` avec format `strftime` optionnel |
 | Éclater une liste imbriquée | `--flatten="bindings[].members"` | Un enregistrement par élément ; `--filter` et `--format` voient ensuite `bindings.members` comme une valeur simple |
-| URI des ressources | `--uri` | Une URL `https://www.googleapis.com/...` par ligne ; `uri()` l'ajoute comme colonne |
+| URI des ressources | `--uri` | Sur les commandes `list` : une URI complète par ligne (`https://www.googleapis.com/...` pour Compute Engine) ; la transformation `uri()` l'ajoute comme colonne |
 | Trier | `--sort-by="~creationTimestamp"` | Tri côté client ; `~` inverse l'ordre ; plusieurs clés séparées par `,` |
 | Limiter le nombre de résultats | `--limit=10` | Appliqué après le tri et le filtre |
 | Ne rien afficher | `--format=none` | Utile quand seul le code de retour compte |
@@ -57,8 +57,8 @@ Toutes les commandes `gcloud` acceptent les mêmes options de sortie. Sur une co
 |---|---|---|
 | Viser un autre projet le temps d'une commande | `--project=PROJECT_ID` | Projet de la ressource, et projet facturé pour le quota |
 | Facturer le quota à un autre projet | `--billing-project=PROJECT_ID` | Quota et facturation de l'appel sur ce projet ; la ressource reste dans `--project` |
-| Agir comme un compte de service | `--impersonate-service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Jeton court émis pour le compte de service, sans clé ; exige `roles/iam.serviceAccountTokenCreator` sur ce compte |
-| Emprunter une identité en chaîne | `--impersonate-service-account=SA_1,SA_2` | `SA_1` est emprunté, `SA_2` est le délégué : chacun doit avoir le rôle *Token Creator* sur le suivant |
+| Agir comme un compte de service | `--impersonate-service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Jeton court émis pour le compte de service, sans clé ; exige la permission `iam.serviceAccounts.getAccessToken` sur ce compte (rôle `roles/iam.serviceAccountTokenCreator`) |
+| Emprunter une identité en chaîne | `--impersonate-service-account=SA_1,SA_2` | `SA_2`, le dernier, est le compte emprunté ; `SA_1` est le délégué. Le compte actif a le rôle *Token Creator* sur `SA_1`, et `SA_1` l'a sur `SA_2` |
 | Désactiver les invites interactives | `--quiet` ou `-q` | Valeurs par défaut prises, erreur si une réponse est obligatoire ; équivaut à `CLOUDSDK_CORE_DISABLE_PROMPTS=1` |
 | Voir les appels HTTP | `--log-http` | Requêtes et réponses sur la sortie d'erreur |
 | Plus ou moins de messages | `--verbosity=debug` | Niveaux : `debug`, `info`, `warning` (défaut), `error`, `critical`, `none` |
@@ -78,14 +78,14 @@ Toutes les commandes `gcloud` acceptent les mêmes options de sortie. Sur une co
 | Une configuration pour une seule commande | `--configuration=NOM` | Aussi par variable : `CLOUDSDK_ACTIVE_CONFIG_NAME=NOM` pour tout un terminal |
 | Lire une propriété | `gcloud config get compute/region` | Valeur dans la configuration active |
 | Écrire une propriété | `gcloud config set compute/region REGION` | `--installation` : pour toutes les configurations |
-| Retirer une propriété | `gcloud config unset compute/zone` | La commande redemande la zone ou prend son défaut |
+| Retirer une propriété | `gcloud config unset compute/zone` | Sans `--zone` ni propriété, `gcloud` cherche la zone de la ressource ou la demande (mode interactif) |
 | Voir toutes les propriétés | `gcloud config list --all` | Propriétés définies et non définies, par section |
 | Surcharger une propriété par variable | `CLOUDSDK_CORE_PROJECT=PROJECT_ID gcloud ...` | Forme `CLOUDSDK_SECTION_PROPRIETE` ; prioritaire sur la configuration active |
 | Emprunter une identité par défaut | `gcloud config set auth/impersonate_service_account SA@PROJECT_ID.iam.gserviceaccount.com` | Toutes les commandes passent par ce compte de service ; `unset` pour revenir |
 | Diagnostiquer l'installation | `gcloud info` | Version, Python, chemins, compte et projet actifs |
-| Tester le réseau et les certificats | `gcloud info --run-diagnostics` | Connectivité aux API Google, proxy |
+| Tester le réseau et les certificats | `gcloud info --run-diagnostics` | Connectivité réseau et propriétés masquées ; ajouter `--check-certs=HOSTNAME` pour la chaîne de certificats d'un hôte |
 | Chemin de la configuration active | `gcloud info --format="value(config.paths.active_config_path)"` | Fichier des propriétés sous `~/.config/gcloud` (ou `$CLOUDSDK_CONFIG`) |
-| Lister, ajouter ou mettre à jour les composants | `gcloud components list` / `gcloud components install beta kubectl` / `gcloud components update` | Installation par archive uniquement : avec un paquet `apt` ou `dnf`, passer par le gestionnaire de paquets |
+| Lister, ajouter ou mettre à jour les composants | `gcloud components list` / `gcloud components install beta kubectl` / `gcloud components update` | Gestionnaire de composants désactivé si l'installation vient d'`apt` ou de `yum`/`dnf` : passer par le gestionnaire de paquets |
 
 ### Boucles en bash
 
