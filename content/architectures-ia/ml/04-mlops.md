@@ -34,14 +34,14 @@ Passer du niveau 0 au niveau 1 apporte l'essentiel : un entraînement rejouable,
 | **Model Registry** | Versions et alias (`candidat`, `prod`) | L'alias est le point de décision : la promotion déplace un alias, le déploiement suit |
 | **Model Evaluation** | Compare les sorties d'un job par lots à une vérité terrain (précision, rappel, AuPRC, matrice de confusion) | Composant de pipeline ou console ; les résultats s'attachent à la version du modèle |
 | **Feature Store** | Couche de métadonnées au-dessus de tables BigQuery : les données hors ligne restent dans BigQuery, le service en ligne passe par un *online store* | Choisir le service en ligne **Bigtable** : le service « Optimized » [!DECONSEILLE] est déprécié, arrêté le 17 février 2027. Tarif au nœud-heure pour le service en ligne |
-| **Model Monitoring** | Détecte le biais entraînement-service (*training-serving skew*) et la dérive (*drift*) des entrées et des sorties | v1 (GA) configurée sur un endpoint, alertes par e-mail, facturée au Go analysé (la grille de Google compte ce service en Go, et le stockage des métadonnées en Gio) ; v2 [!PREVERSION] (sans frais propres) attachée à une version du modèle, y compris un modèle servi hors d'Agent Platform (GKE…) et inscrit sans artefact, divergence de Jensen-Shannon ou L-infini, attributions, alertes par e-mail ou canal Cloud Monitoring |
+| **Model Monitoring** | Détecte le biais entraînement-service (*training-serving skew*) et la dérive (*drift*) des entrées et des sorties | v1 (GA) configurée sur un endpoint, alertes par e-mail ou canal Cloud Monitoring, facturée au Go analysé (la grille de Google compte ce service en Go, et le stockage des métadonnées en Gio) ; v2 [!PREVERSION] (sans frais propres) attachée à une version du modèle, y compris un modèle servi hors d'Agent Platform (GKE…) et inscrit sans artefact, divergence de Jensen-Shannon ou L-infini, attributions, alertes par e-mail ou canal Cloud Monitoring |
 
 > [!TIP]
 > Le biais entraînement-service vient souvent de deux calculs des caractéristiques : un en SQL pour l'entraînement, un autre dans l'application au moment de la requête. Les calculer une fois dans BigQuery et les servir par Feature Store supprime cet écart à la source.
 
 ## Qui orchestre
 
-Agent Platform Pipelines n'est pas un orchestrateur généraliste : il connaît les artefacts, le lignage et le cache des étapes ML, pas les capteurs de fichiers ni le rattrapage sur des dates passées (voir [Orchestrer les pipelines](#orchestration)).
+Agent Platform Pipelines n'est pas un orchestrateur généraliste : il connaît les artefacts, le lignage et le cache des étapes ML, mais n'a ni capteurs de fichiers ni rejeu d'une plage de dates antérieure à la planification (à la reprise d'une planification en pause, `catch_up` rattrape les seuls runs manqués) (voir [Orchestrer les pipelines](#orchestration)).
 
 - **Pipelines seul** quand l'entraînement se suffit à lui-même : planification intégrée (`create_schedule`, format cron avec fuseau), ou déclenchement par Pub/Sub à travers une fonction [Cloud Run](#cloud-run).
 - **[Managed Service for Apache Airflow](#managed-service-for-apache-airflow) au-dessus** quand le réentraînement est une étape d'une chaîne data plus large : le DAG attend la fin des chargements, puis lance le pipeline avec `RunPipelineJobOperator`.
@@ -69,9 +69,10 @@ IMAGE = "python:3.12"
 
 
 @dsl.component(base_image=IMAGE, packages_to_install=["google-cloud-bigquery[pandas]"])
-def preparer(table: str, jeu: Output[Dataset]):
+def preparer(project: str, table: str, jeu: Output[Dataset]):
     from google.cloud import bigquery
-    bigquery.Client().query(f"SELECT * FROM `{table}`").to_dataframe().to_csv(jeu.path, index=False)
+    client = bigquery.Client(project=project)  # le job tourne dans un projet géré par Google
+    client.query(f"SELECT * FROM `{table}`").to_dataframe().to_csv(jeu.path, index=False)
 
 
 @dsl.component(base_image=IMAGE, packages_to_install=["pandas", "scikit-learn==1.6.1", "joblib"])
@@ -96,6 +97,7 @@ def entrainer(jeu: Input[Dataset], modele: Output[Model], metriques: Output[Metr
 def enregistrer(modele: Input[Model], project: str, region: str, parent: str):
     from google.cloud import aiplatform
     aiplatform.init(project=project, location=region)
+    # Conteneur prédéfini scikit-learn 1.6 : fin de disponibilité le 14 octobre 2027
     aiplatform.Model.upload(
         display_name="churn",
         artifact_uri=modele.uri,  # dossier gs:// qui contient model.joblib
@@ -108,7 +110,7 @@ def enregistrer(modele: Input[Model], project: str, region: str, parent: str):
 
 @dsl.pipeline(name="churn-entrainement")
 def pipeline(project: str, region: str, table: str, parent: str = "", seuil: float = 0.8):
-    prep = preparer(table=table).set_caching_options(False)  # la table change, pas son nom
+    prep = preparer(project=project, table=table).set_caching_options(False)  # la table change, pas son nom
     train = entrainer(jeu=prep.outputs["jeu"]).set_cpu_limit("8").set_memory_limit("32G")
     with dsl.If(train.outputs["Output"] >= seuil, name="assez-bon"):
         enregistrer(modele=train.outputs["modele"], project=project, region=region, parent=parent)
@@ -142,11 +144,11 @@ La valeur de retour d'un composant s'appelle `Output` dans `outputs` ; `dsl.Cond
 ## Pièges
 
 - **Cache des étapes.** Une étape dont les entrées, la définition et l'image n'ont pas changé est sautée et son résultat réutilisé. Une étape qui lit une table par son nom rendra les données d'hier : désactiver le cache sur la lecture (`set_caching_options(False)`) ou passer la date en paramètre.
-- **Surveillance sans journaux.** Model Monitoring compare le trafic à une référence : il faut journaliser les requêtes dans BigQuery (option de l'endpoint) et fournir le jeu d'entraînement. Un taux d'échantillonnage limite le volume analysé, donc la facture.
+- **Surveillance sans journaux ni référence.** Model Monitoring lit le trafic journalisé dans BigQuery : un job v1 journalise lui-même les requêtes de l'endpoint ; en v2, activer d'abord la journalisation des requêtes et réponses de l'endpoint. Le jeu d'entraînement est nécessaire pour détecter le biais ; la dérive peut se mesurer sur le seul trafic. En v1, un taux d'échantillonnage limite le volume analysé, donc la facture.
 - **Alerte sans suite.** Une dérive détectée qui n'envoie qu'un e-mail ne ferme pas la boucle : router l'alerte vers un canal Cloud Monitoring de type Pub/Sub, qui déclenche le pipeline, avec un seuil qui ne relance pas l'entraînement à chaque variation.
 - **Réentraîner sur des données non vérifiées.** Un pipeline automatique apprend aussi bien d'une extraction cassée ou de données empoisonnées (*data poisoning*) que de données saines. Placer une étape de validation avant l'entraînement : schéma, plages, taux de nulls, distribution comparée à la référence, par les [analyses de qualité des données](https://docs.cloud.google.com/bigquery/docs/data-quality-scan) de Knowledge Catalog sur les tables BigQuery ou par TensorFlow Data Validation, et arrêter le run sous le seuil ([Well-Architected Framework, sécurité](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/security)).
 - **Métadonnées qui s'accumulent.** ML Metadata et TensorBoard se facturent au Gio stocké ; supprimer les runs et expériences obsolètes.
-- **Région du `pipeline_root`.** Le bucket des artefacts, le pipeline, les données et le modèle doivent être dans la même région, comme pour l'entraînement.
+- **Région du `pipeline_root`.** Placer le bucket des artefacts, le pipeline, les données et le modèle dans la même région : un bucket d'entraînement doit être régional, et des artefacts éloignés de l'endpoint ajoutent de la latence.
 - **Promotion automatique sans garde-fou.** Déplacer l'alias `prod` sur la seule foi d'une métrique globale expose aux régressions sur un segment : comparer aussi sur des tranches de données, et garder une part de trafic sur l'ancienne version le temps de vérifier.
 
 ## Alternatives en logiciel libre
