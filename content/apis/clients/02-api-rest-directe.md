@@ -2,7 +2,7 @@
 title: Appeler une API REST sans bibliothèque
 ---
 
-Toute API Google Cloud expose une interface REST : JSON sur HTTPS, un jeton OAuth 2.0 en en-tête, des conventions communes pour la pagination, les opérations longues et les erreurs. L'appeler directement se justifie quand aucune bibliothèque cliente ne couvre la méthode, pour une fonction en *preview* que la bibliothèque n'expose pas encore, ou pour une fonction légère où `requests` et `google-auth` suffisent. Dans les autres cas, la [bibliothèque cliente](#bibliotheques-clientes) apporte types, relances et pagination sans effort. Les méthodes d'authentification sont décrites dans [Authentifier un appel à une API](#authentifier-un-appel).
+La plupart des API Google Cloud exposent une interface REST : JSON sur HTTPS, un jeton OAuth 2.0 en en-tête, des conventions communes pour la pagination, les opérations longues et les erreurs. Certaines méthodes n'existent qu'en gRPC, comme la reconnaissance vocale en continu. L'appeler directement se justifie quand aucune bibliothèque cliente ne couvre la méthode, pour une fonction en *preview* que la bibliothèque n'expose pas encore, ou pour une fonction légère où `requests` et `google-auth` suffisent. Dans les autres cas, la [bibliothèque cliente](#bibliotheques-clientes) apporte types, relances et pagination sans effort. Les méthodes d'authentification sont décrites dans [Authentifier un appel à une API](#authentifier-un-appel).
 
 ## Trouver l'URL et la méthode
 
@@ -50,9 +50,11 @@ Le *scope* `cloud-platform` couvre toutes les API Google Cloud ; IAM décide ens
 | Pagination | `pageSize`, `pageToken` en requête ; `nextPageToken` en réponse | Page suivante tant que `nextPageToken` est présent et non vide ; le serveur peut renvoyer moins que `pageSize` |
 | Réponse partielle | `fields=secrets(name,labels),nextPageToken` ou en-tête `X-Goog-FieldMask` | Réduit la réponse aux champs cités |
 | Mise à jour partielle | `PATCH` avec `updateMask=labels,annotations` en requête | Seuls les champs cités sont modifiés |
-| Opération longue | Réponse `{"name": ..., "done": false, "metadata": {...}}` | Sonder `GET https://SERVICE.googleapis.com/v1/OPERATION_NAME` jusqu'à `done: true`, puis lire `response` ou `error` |
+| Opération longue | Réponse `{"name": ..., "done": false, "metadata": {...}}` | Sonder `GET https://SERVICE.googleapis.com/VERSION/OPERATION_NAME` jusqu'à `done: true`, puis lire `response` ou `error` |
 | Attente côté serveur | `POST .../operations/OP:wait` quand l'API le propose (Cloud Run v2) | Bloque jusqu'à la fin ou jusqu'au délai du serveur |
 | Projet de quota | En-tête `X-Goog-User-Project` | Permission `serviceusage.services.use` sur le projet |
+
+Compute Engine s'écarte de ces conventions : la taille de page se règle par `maxResults` et une opération est terminée quand son champ `status` vaut `DONE`.
 
 Une erreur revient avec le code HTTP et un corps `google.rpc.Status` ([AIP-193](https://google.aip.dev/193)) :
 
@@ -66,7 +68,7 @@ Une erreur revient avec le code HTTP et un corps `google.rpc.Status` ([AIP-193](
 
 ## Exemple complet
 
-Lister les secrets d'un projet page par page, modifier une étiquette, puis attendre une opération longue de Cloud Run :
+Lister les secrets d'un projet page par page, remplacer les étiquettes d'un secret, puis attendre une opération longue de Cloud Run :
 
 ```python
 import time
@@ -129,15 +131,15 @@ operation = appeler("DELETE", f"{RUN}/projects/PROJECT_ID/locations/REGION/servi
 attendre(RUN, operation)
 ```
 
-`AuthorizedSession` ne relance que sur 401, pour renouveler le jeton. Pour relancer sur 429 et 503, monter un adaptateur `requests` : `session.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 503], allowed_methods=None)))` (`from requests.adapters import HTTPAdapter`, `from urllib3.util import Retry`), en veillant à ce que les méthodes relancées soient idempotentes.
+`AuthorizedSession` ne relance que sur 401, pour renouveler le jeton. Pour relancer sur 429 et 503, monter un adaptateur `requests` : `session.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=1, status_forcelist=[429, 503], allowed_methods=None, raise_on_status=False)))` (`from requests.adapters import HTTPAdapter`, `from urllib3.util import Retry`), en veillant à ce que les méthodes relancées soient idempotentes.
 
 ## Pièges
 
 - **`fields` sans `nextPageToken`.** Une réponse partielle qui omet `nextPageToken` fait croire qu'il n'y a qu'une page. Toujours l'inclure dans `fields` d'une méthode de liste.
 - **`PATCH` sans `updateMask`.** Selon l'API, la requête est refusée ou applique tous les champs présents dans le corps. Nommer explicitement les champs modifiés.
-- **Nom de paramètre en `snake_case`.** L'URL et le JSON REST sont en `camelCase` (`pageSize`, `updateMask`) ; les noms `page_size` ou `update_mask` des bibliothèques clientes sont ignorés ou refusés.
+- **Nom de paramètre en `snake_case`.** La référence REST et les réponses JSON sont en `camelCase` (`pageSize`, `updateMask`, `nextPageToken`). Un code qui lit `next_page_token`, nom de la bibliothèque Python, dans une réponse REST ne trouve rien et s'arrête à la première page.
 - **Valeur binaire mal décodée.** Les champs `bytes` sont encodés en base64 dans le JSON : la charge d'un secret lue par `:access` se décode par `base64.b64decode(r["payload"]["data"])`.
 - **Jeton copié dans le code.** Un jeton de `print-access-token` expire au bout d'une heure et ne se renouvelle pas. Dans une application, passer par `google.auth.default()`, jamais par un jeton figé ni une clé de compte de service.
 - **Opération sondée sur le mauvais hôte.** Le nom d'opération se relit sur l'hôte et la version de l'API qui l'a renvoyée, régional compris. Journaliser le nom complet pour reprendre le suivi après un redémarrage.
-- **Oubli du projet de quota.** Une erreur 403 qui réclame un projet de quota avec des identifiants d'utilisateur se corrige par `x-goog-user-project` (ou `quota_project_id=`), pas en élargissant les rôles.
+- **Oubli du projet de quota.** Une erreur qui réclame un projet de quota avec des identifiants d'utilisateur se corrige par `x-goog-user-project` (ou `quota_project_id=`), pas en élargissant les rôles.
 - **Version *preview* en production.** Un chemin `v1beta` ou `v2alpha` peut changer sans préavis. Rester sur la version stable quand elle offre la méthode.
