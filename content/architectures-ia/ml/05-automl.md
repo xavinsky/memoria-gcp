@@ -6,7 +6,7 @@ AutoML entraîne un modèle à partir d'un *dataset* étiqueté, sans code d'ent
 
 ## Ce que couvre AutoML
 
-| Tâche | Données | Minimum | Budget d'entraînement | Service | Export hors Google Cloud | Statut (septembre 2026) |
+| Tâche | Données | Minimum | Budget d'entraînement | Service | Export hors Google Cloud | Statut (décembre 2026) |
 |---|---|---|---|---|---|---|
 | Classification d'images, une ou plusieurs étiquettes | JPEG, PNG, GIF, BMP, ICO dans Cloud Storage, listés en JSON Lines ou CSV | 10 images par étiquette ; 1 000 recommandées | 8 à 800 nœuds-heures, 192 par défaut | Endpoint en ligne, lots | Modèle *Edge* seulement : TF Lite, Edge TPU, conteneur TF SavedModel, Core ML, TensorFlow.js | Disponible |
 | Détection d'objets | Mêmes formats, boîtes englobantes relatives à l'image | 10 images annotées par étiquette ; 1 000 annotations recommandées | 20 à 900 nœuds-heures, 216 par défaut | Endpoint en ligne, lots | Modèle Edge : TF Lite, conteneur, TensorFlow.js | Disponible ; modèles Edge [!DECONSEILLE] en maintenance : pour l'embarqué, un modèle open source |
@@ -15,16 +15,16 @@ AutoML entraîne un modèle à partir d'un *dataset* étiqueté, sans code d'ent
 | Texte (classification, extraction d'entités, sentiment) | — | — | — | — | — | **Non disponible** : passer par le [réglage de Gemini](#choisir-un-modele) |
 | Vidéo | — | — | — | — | — | **Non disponible** : passer par le réglage de Gemini sur vidéo |
 
-Sources : [aperçu d'AutoML](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/automl-training-overview) et [dépréciations](https://docs.cloud.google.com/vertex-ai/docs/deprecations), consultés en septembre 2026.
+Sources : [aperçu d'AutoML](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/automl-training-overview) et [dépréciations](https://docs.cloud.google.com/vertex-ai/docs/deprecations), consultés en décembre 2026.
 
 - **Pour le tabulaire, deux autres chemins.** Les **Tabular Workflows** sont les mêmes algorithmes sous forme de pipelines [Agent Platform Pipelines](#mlops), dont chaque étape se règle : découpage, ingénierie des variables, recherche d'architecture, ensemble, distillation. *End-to-End AutoML* (classification, régression) est en GA et accepte plusieurs To et 1 000 colonnes ; *Forecasting* [!PREVERSION] apporte la prévision en ligne. Et BigQuery ML entraîne le même AutoML en SQL (`AUTOML_CLASSIFIER`, `AUTOML_REGRESSOR`, voir [BigQuery ML](#bigquery-ml)).
-- **Modèles *Cloud* ou *Edge*.** Un modèle d'image *Cloud* (`CLOUD`, `CLOUD_1`, `CLOUD_HIGH_ACCURACY_1`, `CLOUD_LOW_LATENCY_1`) se sert seulement sur Agent Platform. Un modèle *Edge* (`MOBILE_TF_LOW_LATENCY_1`, `MOBILE_TF_VERSATILE_1`, `MOBILE_TF_HIGH_ACCURACY_1`) s'exporte vers un appareil, un navigateur ou un conteneur, mais ne se sert pas sur Agent Platform ; son budget va de 1 à 100 nœuds-heures. La détection d'objets Edge ne reçoit que les correctifs critiques : Google conseille de passer à un modèle open source.
+- **Modèles *Cloud* ou *Edge*.** Un modèle d'image *Cloud* (`CLOUD`, `CLOUD_1`, `CLOUD_HIGH_ACCURACY_1`, `CLOUD_LOW_LATENCY_1`) se sert seulement sur Agent Platform. Un modèle *Edge* (`MOBILE_TF_LOW_LATENCY_1`, `MOBILE_TF_VERSATILE_1`, `MOBILE_TF_HIGH_ACCURACY_1`) s'exporte vers un appareil, un navigateur ou un conteneur, mais ne se sert pas sur Agent Platform ; en classification, son budget va de 1 à 100 nœuds-heures. La détection d'objets Edge ne reçoit que les correctifs critiques : Google conseille de passer à un modèle open source.
 
 ## Préparer le dataset
 
 Un *dataset* Agent Platform référence les données. Pour une image, un fichier d'import (JSON Lines ou CSV) donne l'URI Cloud Storage, l'étiquette ou les boîtes, et éventuellement le jeu visé (`ml_use`). Pour un tableau, le dataset pointe vers une table BigQuery ou des CSV, sans copie : un instantané est pris au lancement de l'entraînement.
 
-- **Images.** Au plus 30 Mo par image à l'entraînement, 1,5 Mo à la prédiction, envoyée en base64. Viser environ 1 000 exemples par étiquette, et au plus 100 fois plus d'images pour l'étiquette la plus fréquente que pour la plus rare. Ajouter une étiquette `None_of_the_above` avec des images hors catégories. En détection, le petit côté d'une image est ramené à 1 024 pixels, et les boîtes devenues plus petites que 8 × 8 pixels sont supprimées. Les images doivent ressembler à celles de la production : mêmes angles, même flou, même éclairage. L'agent de service Agent Platform doit lire le bucket (Storage Object Viewer).
+- **Images.** Au plus 30 Mo par image à l'entraînement, 1,5 Mo à la prédiction, envoyée en base64. Viser environ 1 000 exemples par étiquette, et au plus 100 fois plus d'images pour l'étiquette la plus fréquente que pour la plus rare. Ajouter une étiquette `None_of_the_above` avec des images hors catégories. En détection, une image dont le petit côté dépasse 1 024 pixels est réduite à ce côté, et les boîtes devenues plus petites que 8 × 8 pixels sont supprimées. Les images doivent ressembler à celles de la production : mêmes angles, même flou, même éclairage. L'agent de service Agent Platform doit lire le bucket (Storage Object Viewer).
 - **Tableau.** Une ligne par exemple (format large) pour la classification et la régression, une ligne par série et par instant (format long) pour la prévision, à intervalle constant. Noms de colonnes alphanumériques, sans `_` initial. Une **colonne de pondération** (0 à 10 000, 0 exclut la ligne) donne plus de poids à une classe rare ou à des clients importants ; elle ne s'applique pas au jeu de test.
 
 Le **découpage** en entraînement, validation et test se choisit au lancement :
@@ -35,13 +35,13 @@ Le **découpage** en entraînement, validation et test se choisit au lancement :
 | Manuel | Colonne `TRAIN` / `VALIDATE` / `TEST` / `UNASSIGNED` (tableau), étiquette `ml_use` (images) | Tester sur des magasins, des clients ou des appareils absents de l'entraînement |
 | Filtre (images) | Une expression de filtre par jeu | Découpage selon des étiquettes de données |
 | Chronologique (tableau) | Colonne de date : les lignes anciennes entraînent, les récentes testent | Toute donnée datée ; au moins une vingtaine de dates distinctes |
-| Prévision | Chronologique par défaut ; les lignes dont l'horizon chevauche deux jeux sont écartées | Imposé par la nature de la tâche |
+| Prévision | Chronologique par défaut ; les lignes dont l'horizon chevauche deux jeux sont écartées | Choix recommandé ; un découpage manuel reste possible |
 
 AutoML ne fait **pas d'échantillonnage stratifié** : avec une classe rare, le jeu de test peut n'en contenir presque aucun exemple. Le découpage manuel règle ce cas.
 
 ## Entraîner : budget, objectif, arrêt anticipé
 
-- **Budget en nœuds-heures.** Exprimé en milli-nœuds-heures dans l'API (`budget_milli_node_hours=1000` pour un nœud-heure). C'est un plafond de coût, pas une durée : 192 nœuds-heures correspondent à un jour sur 8 nœuds. Un budget jugé insuffisant pour le volume de données fait échouer le lancement. En BigQuery ML, `BUDGET_HOURS` va de 1 à 72.
+- **Budget en nœuds-heures.** Exprimé en milli-nœuds-heures dans l'API (`budget_milli_node_hours=1000` pour un nœud-heure). C'est un plafond de coût, pas une durée : en classification d'images, 192 nœuds-heures correspondent à un jour sur 8 nœuds. Un budget jugé insuffisant pour le volume de données fait échouer le lancement. En BigQuery ML, `BUDGET_HOURS` va de 1 à 72.
 - **Arrêt anticipé.** Actif par défaut : l'entraînement s'arrête quand les essais n'améliorent plus le modèle, et le coût reste sous le budget. `disable_early_stopping=True` consomme tout le budget.
 - **Objectif d'optimisation** (tableau). Classification binaire : `maximize-au-roc` par défaut, `maximize-au-prc` quand la classe positive est rare, `minimize-log-loss` pour des probabilités bien calibrées, `maximize-precision-at-recall` ou `maximize-recall-at-precision` avec une valeur cible. Multiclasse : `minimize-log-loss` seulement. Régression : `minimize-rmse` par défaut, `minimize-mae` pour atténuer les valeurs extrêmes, `minimize-rmsle` pour une erreur relative. Prévision : RMSE par défaut, MAE, RMSLE, RMSPE, `minimize-wape-mae`, ou `minimize-quantile-loss` avec des quantiles pour mesurer l'incertitude.
 - **Ce qui est entraîné** (tableau). Réseaux de neurones et arbres boostés sont essayés sur le jeu d'entraînement et comparés sur la validation ; un modèle d'évaluation, entraîné sur entraînement et validation, est mesuré sur le test ; le modèle servi est réentraîné sur les trois jeux. En prévision, la méthode se choisit : TiDE, TFT, AutoML (L2L) ou Seq2Seq+. Les colonnes connues à l'avance (prix planifié, jour férié) se déclarent `available_at_forecast`, les autres `unavailable_at_forecast`.
@@ -80,7 +80,7 @@ model.batch_predict(
 )
 ```
 
-Vérifié avec `google-cloud-aiplatform` 1.165. Sans `column_specs`, le SDK déclare **toutes** les colonnes en `auto`, identifiants et dates compris. Les images passent par `aiplatform.ImageDataset.create(..., import_schema_uri=aiplatform.schema.dataset.ioformat.image.single_label_classification)`, puis `AutoMLImageTrainingJob(prediction_type="classification" | "object_detection", model_type=...)`, et la prévision par `TimeSeriesDataset` et `AutoMLForecastingTrainingJob`. Les classes `AutoMLTextTrainingJob` et `AutoMLVideoTrainingJob` existent encore dans le SDK, mais le service ne les accepte plus.
+Noms de classes et de paramètres conformes à `google-cloud-aiplatform` 2.13. Sans `column_specs`, le SDK déclare **toutes** les colonnes en `auto`, identifiants et dates compris. Les images passent par `aiplatform.ImageDataset.create(..., import_schema_uri=aiplatform.schema.dataset.ioformat.image.single_label_classification)`, puis `AutoMLImageTrainingJob(prediction_type="classification" | "object_detection", model_type=...)`, et la prévision par `TimeSeriesDataset` et `AutoMLForecastingTrainingJob`. Les classes `AutoMLTextTrainingJob` et `AutoMLVideoTrainingJob` existent encore dans le SDK, mais le service ne les accepte plus.
 
 ## Évaluer
 
@@ -88,7 +88,7 @@ Les métriques sont calculées sur le jeu de test et visibles dans l'onglet *Eva
 
 | Tâche | Métriques | À regarder aussi |
 |---|---|---|
-| Classification d'images | AUC PR (précision moyenne), *log loss*, précision et rappel par seuil de confiance | Matrice de confusion ; images vraies positives, fausses positives et fausses négatives par étiquette, avec un badge *Outlier* pour celles éloignées de l'entraînement (*preview*) |
+| Classification d'images | AUC PR (précision moyenne), *log loss*, précision et rappel par seuil de confiance | Matrice de confusion ; images vraies positives, fausses positives et fausses négatives par étiquette, avec un badge *Outlier* pour celles éloignées de l'entraînement [!PREVERSION] |
 | Détection d'objets | Précision moyenne (mAP) des boîtes, à un seuil d'IoU ; précision, rappel, F1 par seuil de confiance | Métriques par étiquette |
 | Classification sur tableau | AUC PR, AUC ROC, *log loss*, F1, précision et rappel par seuil | Matrice de confusion, importance des variables |
 | Régression | MAE, MAPE, RMSE, RMSLE, R² | Importance des variables |
@@ -124,7 +124,7 @@ Tarifs sur la [page de tarification](https://cloud.google.com/products/gemini-en
 
 | Situation | Choix | Pourquoi |
 |---|---|---|
-| Données dans BigQuery, équipe SQL, besoin de référence rapide | [BigQuery ML](#bigquery-ml), arbres boostés d'abord | Aucune donnée à déplacer, coût à la requête ; `AUTOML_CLASSIFIER` si la référence ne suffit pas |
+| Données dans BigQuery, équipe SQL, besoin de référence rapide | [BigQuery ML](#bigquery-ml), arbres boostés d'abord | Rien à exporter soi-même ; prétraitement au tarif des requêtes, plus le coût d'entraînement d'Agent Platform ; `AUTOML_CLASSIFIER` si la référence ne suffit pas |
 | [!PREVERSION] Prédiction tabulaire ponctuelle, peu de variables, sans entraînement | `AI.PREDICT` (TabFM) | Rien à entraîner ni à servir ; 128 variables et 10 classes au plus |
 | Images étiquetées, équipe sans spécialiste | AutoML image | Meilleur rapport effort-qualité, service géré |
 | Image lue ou décrite, pas de catégorie maison | Gemini ou [Vision AI](#vision-ai) | Aucun entraînement ; voir [Choisir un modèle](#choisir-un-modele) |
@@ -149,6 +149,6 @@ Tarifs sur la [page de tarification](https://cloud.google.com/products/gemini-en
 - **FLAML** (MIT, Microsoft, actif) : recherche d'hyperparamètres économe sous budget de temps, sur LightGBM, XGBoost et scikit-learn ; léger, s'intègre à un code existant plutôt que de le remplacer.
 - **H2O-3 AutoML** (Apache 2.0, actif) : AutoML tabulaire distribué sur la JVM, avec classement des modèles et ensembles ; accès en Python, R ou interface web.
 - **mljar-supervised** (MIT, actif) : AutoML tabulaire avec rapports d'explication générés pour chaque modèle.
-- **auto-sklearn** (BSD 3-Clause) : optimisation bayésienne sur scikit-learn, Linux uniquement ; **dormant**, sans version depuis 0.15.0 (février 2023) ni commit de fond depuis avril 2023.
-- **AutoKeras** (Apache 2.0) : recherche d'architecture de réseaux sur images et texte, au-dessus de Keras ; l'équivalent le plus proche d'AutoML image.
+- [!SOMMEIL] **auto-sklearn** (BSD 3-Clause) : optimisation bayésienne sur scikit-learn, Linux uniquement ; sans version depuis 0.15.0 (février 2023) ni commit de fond depuis avril 2023.
+- [!SOMMEIL] **AutoKeras** (Apache 2.0) : recherche d'architecture de réseaux sur images et texte, au-dessus de Keras ; l'équivalent le plus proche d'AutoML image.
 - **statsforecast** (Apache 2.0) : AutoARIMA, ETS et Theta sur des milliers de séries, la référence rapide avant une prévision AutoML.
