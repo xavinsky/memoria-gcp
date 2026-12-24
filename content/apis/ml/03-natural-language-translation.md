@@ -2,7 +2,7 @@
 title: Natural Language et Translation en Python
 ---
 
-Deux API de traitement du texte, chacune avec sa bibliothèque : `google-cloud-language` pour [Natural Language AI](#natural-language-ai) et `google-cloud-translate` pour [Translation AI](#translation-ai). Les deux publient plusieurs versions d'API dans le même paquet, et le module importé par défaut n'est pas toujours celui qu'on croit : `from google.cloud import language` donne la **v1**, `from google.cloud import translate` donne la **v3**. Importer le module versionné (`language_v2`, `translate_v3`) lève l'ambiguïté. Les clients s'authentifient par ADC (voir [Authentifier un appel](#authentifier-un-appel)) ; le principal a besoin de `roles/cloudtranslate.user` pour Translation. Les exemples suivent `google-cloud-language` 2.21 et `google-cloud-translate` 3.27.
+Deux API de traitement du texte, chacune avec sa bibliothèque : `google-cloud-language` pour [Natural Language AI](#natural-language-ai) et `google-cloud-translate` pour [Translation AI](#translation-ai). Les deux publient plusieurs versions d'API dans le même paquet, et le module importé par défaut n'est pas toujours celui qu'on croit : `from google.cloud import language` donne la **v1**, `from google.cloud import translate` donne la **v3**. Importer le module versionné (`language_v2`, `translate_v3`) lève l'ambiguïté. Les clients s'authentifient par ADC (voir [Authentifier un appel](#authentifier-un-appel)) ; le principal a besoin de `roles/cloudtranslate.user` pour Translation. Les exemples suivent `google-cloud-language` 2.22 et `google-cloud-translate` 3.29.
 
 ## Natural Language : v1 ou v2 [!DECONSEILLE]
 
@@ -13,7 +13,7 @@ Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde 
 | Sentiment du document et des phrases | `analyze_sentiment` | oui | oui | `score` de −1 à 1, `magnitude` de 0 à l'infini |
 | Entités nommées | `analyze_entities` | oui | oui | v2 : `probability` par mention, sans `salience` ni lien Wikipédia |
 | Classification | `classify_text` | oui | oui | Taxonomie de 1 091 catégories ; en v1, `classification_model_options` choisit le modèle |
-| Modération | `moderate_text` | oui | oui | 16 catégories ; `model_version=MODEL_VERSION_2` ajoute la `severity` |
+| Modération | `moderate_text` | oui | oui | 16 catégories ; en v2, `model_version=MODEL_VERSION_2` ajoute la `severity` |
 | Plusieurs fonctions en un appel | `annotate_text` | oui | oui | Facturé comme la somme des fonctions demandées |
 | Sentiment par entité | `analyze_entity_sentiment` | — | oui | |
 | Syntaxe (jetons, nature, dépendances) | `analyze_syntax` | — | oui | |
@@ -91,6 +91,7 @@ reponse = client.translate_text(
         "contents": ["Le module Facturation Pro est disponible dans la console."],
         "source_language_code": "fr",
         "target_language_code": "en",
+        "mime_type": "text/plain",
         "model": f"{region}/models/general/translation-llm",
         "glossary_config": translate_v3.TranslateTextGlossaryConfig(
             glossary=f"{region}/glossaries/GLOSSARY_ID",
@@ -101,7 +102,7 @@ reponse = client.translate_text(
 print(reponse.glossary_translations[0].translated_text)
 ```
 
-Un glossaire se crée par `create_glossary` (opération longue) à partir d'un fichier CSV, TSV ou TMX dans Cloud Storage, sans ligne d'en-tête, de 10 Mo au plus. Traduction par lots d'un dossier de fichiers :
+Un glossaire se crée par `create_glossary` (opération longue) à partir d'un fichier CSV, TSV ou TMX dans Cloud Storage, de 10 Mo au plus. Un glossaire unidirectionnel (une paire de langues) n'a pas de ligne d'en-tête ; un jeu de termes équivalents, en CSV, commence par les codes de langue. Traduction par lots d'un dossier de fichiers :
 
 ```python
 operation = client.batch_translate_text(
@@ -117,7 +118,7 @@ resultat = operation.result(timeout=3600)
 print(resultat.translated_characters, resultat.failed_characters)
 ```
 
-Le compte appelant doit lire le bucket source et écrire dans le bucket de destination, et le préfixe de sortie doit être **vide** au lancement. Le service y tient à jour un `index.csv` qui donne, pour chaque fichier et chaque langue cible, le fichier traduit et le fichier d'erreurs : c'est lui qu'on lit pour retrouver les résultats. Un fichier TSV est traduit ligne à ligne (de préférence moins de 10 000 points de code par ligne), un fichier texte ou HTML d'un seul bloc.
+Le compte appelant doit lire le bucket source et écrire dans le bucket de destination, et le préfixe de sortie doit être **vide** au lancement. Le service y tient à jour un `index.csv` qui donne, pour chaque fichier et chaque langue cible, le fichier traduit et le fichier d'erreurs : c'est lui qu'on lit pour retrouver les résultats. Un fichier TSV est traduit ligne à ligne (de préférence 10 000 points de code au plus par ligne), un fichier texte ou HTML d'un seul bloc.
 
 La v2, dite *Basic* (`translate_v2.Client`), ne connaît ni glossaire, ni document, ni lots, ni modèle personnalisé : tout code neuf part de la v3. Pour la résidence, les endpoints multirégionaux `translate-eu.googleapis.com` et `translate-us.googleapis.com` se passent en `client_options` ; ils n'acceptent que le modèle NMT préentraîné, et les ressources créées par un endpoint ne sont pas visibles de l'autre.
 
@@ -138,7 +139,7 @@ La frontière est tracée dans [Choisir une approche ML](#choisir-une-approche-m
 - **Requête trop longue.** 30 000 points de code par requête en v3 (erreur 400 au-delà), 5 000 recommandés pour la latence. Découper le texte côté client, par paragraphes plutôt qu'au caractère près. Le quota est de 6 000 requêtes par minute en v3, 900 pour le Translation LLM.
 - **Texte brut lu comme du HTML.** Sans `mime_type`, `translate_text` suppose `text/html` : les sauts de ligne sont perdus et un `<` ou un `&` du texte est interprété comme du balisage. Passer `mime_type="text/plain"` pour du texte brut. Le XML et les autres balisages ne sont pas pris en charge : le résultat est indéfini.
 - **Traduction adaptative en parallèle.** `adaptive_mt_translate` a son propre quota (900 requêtes par minute et par projet) : ce n'est pas un chemin pour le volume.
-- **Lot mal placé.** `batch_translate_document` refuse la *location* `global`, et la documentation de `batch_translate_text` prend `us-central1` pour `parent`. Le préfixe de sortie doit être vide, et un lot annulé laisse dans la destination les fichiers déjà traduits.
+- **Lot mal placé.** `batch_translate_text` et `batch_translate_document` refusent la *location* `global` ; la documentation prend `us-central1` pour `parent`. Le préfixe de sortie doit être vide, et un lot annulé laisse dans la destination les fichiers déjà traduits.
 
 ## Alternatives en logiciel libre
 
