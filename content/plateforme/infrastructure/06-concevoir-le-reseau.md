@@ -7,16 +7,16 @@ Un réseau [VPC](#vpc) est **global**, ses sous-réseaux sont **régionaux** : u
 
 ![Réseau en étoile : VPC de connectivité, hub Network Connectivity Center et réseaux par environnement](../../svg/reseau-hub-spoke.svg)
 
-Le blueprint propose deux topologies, toutes deux fondées sur [Shared VPC](#lexterm-shared-vpc) : un réseau partagé **par environnement** sans trafic direct entre eux, ou une **étoile** où un réseau central porte la connectivité hybride. Le schéma montre la seconde avec un hub [Network Connectivity Center](#network-connectivity-center), la méthode que le guide de conception recommande pour relier des réseaux VPC : les liaisons avec le site aboutissent dans un VPC de connectivité, le hub échange les routes entre ce réseau et les réseaux prod, hors prod et dev, et chaque réseau garde sa propre sortie Internet et ses accès privés aux API.
+Le blueprint propose deux topologies, toutes deux fondées sur [Shared VPC](#lexterm-shared-vpc) : un réseau partagé **par environnement** sans trafic direct entre eux, ou une **étoile** où un réseau central, relié aux environnements par appairage, porte la connectivité hybride et une appliance filtre le trafic entre eux. Le schéma montre une variante de l'étoile avec un hub [Network Connectivity Center](#network-connectivity-center) (NCC), la méthode que le guide de conception recommande pour relier des réseaux VPC : les liaisons avec le site aboutissent dans un VPC de connectivité, le hub échange les routes entre ce réseau et les réseaux prod, hors prod et dev, et chaque réseau garde sa propre sortie Internet et ses accès privés aux API. Pour que les environnements ne se joignent pas entre eux, le hub se crée en topologie étoile (connectivité au centre, environnements en bordure) ; la topologie maillée, par défaut, les relie tous.
 
 ## Plan d'adressage
 
 - **Mode personnalisé** toujours : le mode automatique prend des plages dans `10.128.0.0/9` et crée un sous-réseau par région, ce qui entre en collision avec les autres réseaux dès qu'on les relie. Interdire le réseau `default` par la contrainte `compute.skipDefaultNetworkCreation`.
 - **Peu de sous-réseaux, larges** : un par région et par environnement suffit souvent. L'isolement se fait par le pare-feu, pas par le découpage ; l'accès privé à Google, les journaux de flux et les plages d'alias se règlent pourtant par sous-réseau, ce qui justifie d'en séparer certains.
-- **Aucun recouvrement avec le site ni avec les autres clouds** : réserver dans le plan d'adressage de l'entreprise un bloc pour Google Cloud avant de créer le premier réseau. L'appairage, les VPN et l'Interconnect ne relient pas deux plages qui se recouvrent ; Private NAT et Private Service Connect sont les seules issues.
-- **Plages secondaires pour GKE** : les Pods prennent leurs adresses dans une plage secondaire du sous-réseau, par défaut un `/24` par nœud (110 Pods). Un cluster de 1 000 nœuds consomme donc un `/14`. Les Services utilisent par défaut une plage gérée par GKE, `34.118.224.0/20`, sans plage à réserver.
+- **Aucun recouvrement avec le site ni avec les autres clouds** : réserver dans le plan d'adressage de l'entreprise un bloc pour Google Cloud avant de créer le premier réseau. L'appairage, les VPN et l'Interconnect ne relient pas deux plages qui se recouvrent ; en adresses internes, Private NAT et Private Service Connect permettent de passer outre.
+- **Plages secondaires pour GKE** : les Pods prennent leurs adresses dans une plage secondaire du sous-réseau, par défaut en mode Standard un `/24` par nœud (110 Pods). Un cluster de 1 000 nœuds consomme donc un `/14`. Les Services utilisent par défaut une plage gérée par GKE, `34.118.224.0/20`, sans plage à réserver.
 - **Au-delà de la RFC 1918** : `100.64.0.0/10` (RFC 6598) et `240.0.0.0/4` (classe E) sont acceptés comme plages de sous-réseau, utiles pour les Pods quand l'espace privé manque. Vérifier que les systèmes d'exploitation et les équipements du site les acceptent, et éviter `172.17.0.0/16`, pris par Docker par défaut.
-- **Sous-réseaux réservés** : un sous-réseau *proxy uniquement* par région pour les load balancers fondés sur Envoy (voir [Choisir un load balancer](#choisir-un-load-balancer)), et un sous-réseau NAT par service publié en Private Service Connect.
+- **Sous-réseaux réservés** : un sous-réseau *proxy uniquement* par région pour les load balancers régionaux et interrégionaux fondés sur Envoy (voir [Choisir un load balancer](#choisir-un-load-balancer)), et un sous-réseau NAT par service publié en Private Service Connect.
 
 ```python
 import pulumi_gcp as gcp
@@ -57,7 +57,7 @@ gcp.compute.RouterNat(
 |---|---|---|---|---|
 | **Shared VPC** | Un seul réseau, dans un projet hôte ; les projets de service y créent leurs ressources | Sans objet | Impossible | Plusieurs équipes, une administration réseau centrale : le choix par défaut dans une organisation |
 | **Hub [NCC](#network-connectivity-center)**, spokes VPC | Routes de sous-réseau entre jusqu'à 250 spokes VPC actifs par hub, entre projets et organisations | Oui | Non, sauf NAT entre VPC | Plus de deux ou trois réseaux ; la méthode que recommande le guide de conception |
-| **Appairage de VPC** | Routes de sous-réseau entre deux réseaux ; ni pare-feu, ni DNS | Non | Non | Deux réseaux seulement, ou insertion d'appliances réseau tierces |
+| **Appairage de VPC** | Routes de sous-réseau entre deux réseaux, routes statiques et dynamiques sur option ; ni pare-feu, ni DNS | Non | Non | Deux réseaux seulement, ou insertion d'appliances réseau tierces |
 | **[Private Service Connect](#private-service-connect)** | Un seul service, derrière une adresse interne du consommateur | Non | Oui | Consommer ou publier un service entre équipes ou éditeurs sans ouvrir le réseau |
 | **[HA VPN](#cloud-vpn)** entre VPC | Routes BGP à travers des tunnels | Oui | Non | Chiffrement exigé, ou points d'accès de services non propagés par NCC ; débit limité par tunnel |
 
@@ -76,9 +76,9 @@ Un projet est hôte ou de service, jamais les deux, et un projet de service n'a 
 ## Pare-feu
 
 - **Politiques plutôt que règles isolées** : une [politique hiérarchique](#lexterm-politique-de-pare-feu-hierarchique) au niveau de l'organisation ou d'un dossier pose le socle que les projets ne peuvent pas contourner (pas de SSH depuis Internet, plages des sondes de contrôle d'état autorisées) ; une politique de réseau globale porte les règles de l'application. Voir [Cloud NGFW](#cloud-ngfw).
-- **Tags sécurisés plutôt qu'étiquettes réseau** : un [tag](#lexterm-tag) sécurisé est une ressource IAM, qu'une équipe applicative ne peut pas poser sur sa VM pour s'ouvrir un flux ; une étiquette réseau, si. Les comptes de service jouent le même rôle dans les règles de pare-feu VPC.
-- **Peu de règles, larges** : le guide recommande des ensembles de règles restreints plutôt qu'une règle par machine, et la surveillance automatique des tags utilisés comme cibles.
-- **Le pare-feu ne suit pas les tunnels** : les tags et comptes de service source ne sont transmis ni par l'appairage, ni par NCC, ni par VPN. Entre réseaux, filtrer par plage d'adresses.
+- **Tags sécurisés plutôt qu'étiquettes réseau** : un [tag](#lexterm-tag) sécurisé est une ressource IAM, qu'une équipe applicative ne peut pas poser sur sa VM pour s'ouvrir un flux sans le rôle *Tag User* ; une étiquette réseau, si. Les comptes de service jouent le même rôle dans les règles de pare-feu VPC.
+- **Peu de règles, larges** : le guide recommande peu d'ensembles de règles, larges, plutôt que des règles multipliées, et, si des étiquettes réseau servent de cibles, leur surveillance automatique.
+- **Les identités sources franchissent mal les réseaux** : étiquettes réseau et comptes de service source s'arrêtent à leur réseau. Un tag sécurisé, dans une politique de pare-feu de réseau, désigne aussi comme source les VM d'un réseau appairé ou d'un autre spoke VPC NCC. À travers un VPN, filtrer par plage d'adresses.
 
 ## Connectivité hybride
 
@@ -87,7 +87,7 @@ Un projet est hôte ou de service, jamais les deux, et un projet de service n'a 
 | **HA VPN** | Environ 250 000 paquets/s par tunnel, soit 1 à 3 Gbit/s ; plus de tunnels pour plus de débit | 99,99 % avec deux tunnels depuis les deux interfaces | Quelques heures | IPsec, sur Internet |
 | **Partner Interconnect** | Rattachements de 50 Mbit/s à 50 Gbit/s | Google jusqu'au partenaire ; de bout en bout selon le partenaire | Selon l'opérateur | Aucun ; HA VPN par-dessus |
 | **Dedicated Interconnect** | Circuits de 10, 100 ou 400 Gbit/s, jusqu'à 8 par connexion | 99,99 % (production critique) ou 99,9 % selon la topologie | Semaines : colocation, lettre d'autorisation, pose | MACsec ou HA VPN par-dessus |
-| **Cross-Cloud Interconnect** | 10 ou 100 Gbit/s ; 400 Gbit/s vers AWS et OCI | 99,99 % avec deux connexions | 1 à 4 semaines | MACsec ou HA VPN par-dessus |
+| **Cross-Cloud Interconnect** | 10 ou 100 Gbit/s ; 400 Gbit/s vers AWS et OCI | 99,99 % (production critique) ou 99,9 % selon la topologie | 1 à 4 semaines | MACsec |
 
 Sans liaison physique à poser, **Partner Cross-Cloud Interconnect** relie AWS (Azure en préversion) en quelques minutes, à un débit de 1 à 100 Gbit/s ajustable à la demande.
 
@@ -104,12 +104,12 @@ Le blueprint recommande deux systèmes autoritaires : [Cloud DNS](#cloud-dns) po
 ## Pièges
 
 - **Concevoir l'adressage après le premier cluster.** Une plage de Pods trop petite limite le nombre de nœuds, et une plage qui recouvre le site interdit la connectivité hybride ; changer les plages d'un cluster en service est laborieux.
-- **Une maille d'appairages.** L'appairage n'est pas transitif : relier *n* réseaux demande *n(n−1)/2* connexions, et les quotas (VM, règles de transfert internes) se comptent sur le groupe appairé tout entier. Passer à un hub NCC ; un appairage et un spoke NCC ne cohabitent pas entre deux mêmes réseaux.
+- **Une maille d'appairages.** L'appairage n'est pas transitif : relier *n* réseaux demande *n(n−1)/2* connexions, et les quotas (VM, règles de transfert internes) se comptent sur le groupe appairé tout entier. Passer à un hub NCC ; deux spokes VPC d'un hub ne peuvent pas en plus être appairés, sauf entre spokes de bordure d'une étoile.
 - **Un seul tunnel HA VPN.** Sans le second tunnel depuis l'autre interface, aucun SLA.
 - **Un routage dynamique régional avec des sous-réseaux dans plusieurs régions.** Le Cloud Router n'annonce alors au site que les sous-réseaux de sa région.
 - **Oublier Cloud NAT dans une région.** Une passerelle ne sert que sa région : des nœuds GKE privés sans NAT dans leur région ne téléchargent pas leurs images hors d'Artifact Registry.
 - **Une règle de serveur sortante sur tout le réseau.** Elle envoie toutes les requêtes vers le serveur de substitution et désactive la résolution des zones privées et du DNS interne de Compute Engine.
-- **Le MTU.** 1 460 octets par défaut ; un tunnel VPN en retire pour l'encapsulation, et deux réseaux appairés doivent avoir le même.
+- **Le MTU.** 1 460 octets par défaut ; un tunnel VPN en retire pour l'encapsulation, et mieux vaut le même sur tous les réseaux reliés.
 
 ## Alternatives en logiciel libre
 
