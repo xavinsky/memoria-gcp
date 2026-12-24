@@ -8,7 +8,7 @@ schema:
     - {label: Projet GCP, x: 14, y: 16, w: 732, h: 310}
   nodes:
     plan: {label: Plan de sauvegarde, sub: "règles horaires à annuelles", icon: categories/storage, x: 40, y: 40, w: 220}
-    work: {label: Charges de travail, sub: "VMs, disques, bases, NFS", icon: produits/compute-engine, x: 40, y: 160, w: 220, h: 60}
+    work: {label: Charges de travail, sub: "VMs, disques, bases", icon: produits/compute-engine, x: 40, y: 160, w: 220, h: 60}
     mon: {label: Journaux et alertes, sub: "Cloud Monitoring", icon: categories/observability, x: 320, y: 40, w: 200}
     job: {label: Job de sauvegarde, sub: "incrémental", icon: categories/storage, x: 320, y: 160, w: 180, h: 60}
     vault: {label: Coffre, sub: "immuable, WORM", icon: categories/storage, focus: true, x: 550, y: 160, w: 190, h: 64}
@@ -23,10 +23,10 @@ schema:
 captures:
   - image: https://docs.cloud.google.com/static/bare-metal/docs/solutions/oracle/images/backup-and-dr-timeline-ramp-view.png
     page: https://docs.cloud.google.com/bare-metal/docs/solutions/oracle/bms-oracle-backup-and-dr
-    legende: "Backup and DR : choix d'une image à restaurer sur la frise des snapshots et des copies OnVault d'une base Oracle, dans la console de gestion"
+    legende: "Backup and DR : choix d'une image à restaurer sur la frise des snapshots et des copies OnVault d'une base Oracle, dans la console d'appliance, vouée à l'arrêt"
   - image: https://docs.cloud.google.com/static/bare-metal/docs/solutions/oracle/images/backup-and-dr-apply-backup-plan.png
     page: https://docs.cloud.google.com/bare-metal/docs/solutions/oracle/bms-oracle-backup-and-dr
-    legende: "Backup and DR : application d'un modèle et d'un profil de plan de sauvegarde à une base Oracle, avec ses règles snapshot et OnVault, dans la console de gestion"
+    legende: "Backup and DR : application d'un modèle et d'un profil de plan de sauvegarde à une base Oracle, avec ses règles snapshot et OnVault, dans la console d'appliance, vouée à l'arrêt"
 docs:
   Page produit: https://cloud.google.com/backup-disaster-recovery
   Documentation: https://docs.cloud.google.com/backup-disaster-recovery/docs
@@ -48,14 +48,15 @@ docs:
 
 ## Ce que c'est
 
-Service de sauvegarde et de reprise centralisé pour les charges de travail d'entreprise, sur Google Cloud comme en environnement hybride. Il applique des règles depuis une console unique, capture des sauvegardes cohérentes avec l'application et les range dans un stockage que personne ne peut modifier.
+Service de sauvegarde et de reprise centralisé pour les charges de travail sur Google Cloud. Il applique des règles depuis une console unique, capture des sauvegardes cohérentes avec l'application et les range dans un stockage que personne ne peut modifier.
 
 - **Hiérarchie des objets.** Un **coffre de sauvegarde** (*backup vault*) est un espace de stockage isolé, géré par Google, hors du projet des ressources sauvegardées ; il impose une durée de rétention minimale, jusqu'à 99 ans, et rend les sauvegardes immuables et indestructibles. Un **plan de sauvegarde** désigne un coffre et regroupe des **règles** ; une **association** relie le plan aux ressources protégées.
 - **Règles de sauvegarde.** Chacune fixe une récurrence (horaire, quotidienne, hebdomadaire, mensuelle, annuelle), une fenêtre de lancement d'au moins six heures et une durée de rétention. Deux règles d'un même plan ne peuvent pas avoir la même périodicité. Une rétention maximale distincte encadre les sauvegardes lancées à la main.
-- **Charges de travail prises en charge.** Instances [Compute Engine](#compute-engine) et leurs disques, instances [Filestore](#filestore), VM Google Cloud VMware Engine, [Cloud SQL](#cloud-sql) (MySQL, PostgreSQL, SQL Server) et [AlloyDB](#alloydb) en mode cohérent avec l'application ; Oracle Database, SQL Server, SAP HANA, MySQL et PostgreSQL auto-gérés sur VM ou sur [Bare Metal Solution](#bare-metal-solution).
+- **Charges de travail prises en charge** depuis la console Google Cloud : instances [Compute Engine](#compute-engine) et leurs disques, instances [Filestore](#filestore), [Cloud SQL](#cloud-sql) (MySQL, PostgreSQL, SQL Server) et [AlloyDB](#alloydb) en mode cohérent avec l'application.
 - **Journaux de transactions.** Pour les bases, la sauvegarde des journaux entre deux captures complètes ouvre la restauration à un instant précis (*point-in-time recovery*).
 - **Capture incrémentale permanente.** Seuls les blocs modifiés sont transférés ; le montage instantané d'un volume écourte le temps de reprise, sans attendre la recopie complète des données.
-- **Deux cibles de stockage.** Le coffre, recommandé, qui apporte immutabilité et rétention imposée. Ou un **stockage auto-géré** — instantanés de disques et buckets [Cloud Storage](#cloud-storage) du projet — administré depuis la console d'appliance, sans garantie d'immutabilité.
+- **Deux cibles de stockage.** Le coffre, recommandé, qui apporte immutabilité et rétention imposée. Ou un **stockage auto-géré** (instantanés de disques et buckets [Cloud Storage](#cloud-storage) du projet), administré depuis la console d'appliance, sans garantie d'immutabilité.
+- [!DECONSEILLE] **Console d'appliance** (*management console*) : seule à gérer les VM VMware Engine et les bases auto-gérées sur VM ou [Bare Metal Solution](#bare-metal-solution) (Oracle, SQL Server, SAP HANA, Db2), elle est dépréciée. Plus de nouvelle sauvegarde après le 31 juillet 2027 pour MySQL, PostgreSQL, MariaDB, SAP ASE, IQ et MaxDB, après le 30 septembre 2027 pour le reste ; restauration jusqu'au 31 mars 2028. Les données des bases de la première liste se migrent avant le 30 décembre 2027. Pour une base auto-gérée : instantanés de disques cohérents avec l'application (*guest flush*) ou outils de la base.
 - **Restauration.** Récupération de fichiers isolés, remontage d'un volume, recréation complète d'une charge, clonage entre projets et entre régions pour les répétitions de reprise après sinistre.
 - **Sécurité.** Chiffrement CMEK (Compute Engine, Persistent Disk, Cloud SQL), rôles IAM dédiés, périmètres VPC Service Controls, intégration à Cloud Logging et Cloud Monitoring. Un plan pointant vers un coffre sans CMEK ne peut pas protéger une ressource chiffrée par CMEK.
 - **Facturation** aux frais de gestion par ressource protégée et au stockage occupé dans le coffre. Un essai de 30 jours suspend les deux sur un projet éligible.
@@ -68,7 +69,7 @@ Service de sauvegarde et de reprise centralisé pour les charges de travail d'en
 - Sauvegarde centralisée d'un parc de VM et de bases, avec une politique unique et un inventaire des ressources non protégées.
 - Protection contre le rançongiciel et la suppression malveillante, grâce à un stockage inaltérable situé hors du projet compromis.
 - Conformité réglementaire imposant une durée de conservation opposable et une piste d'audit.
-- Sauvegarde de bases auto-gérées et d'applications d'entreprise (Oracle, SAP HANA, SQL Server) avec cohérence applicative, y compris sur Bare Metal Solution.
+- Sauvegarde des bases managées [Cloud SQL](#cloud-sql) et [AlloyDB](#alloydb) dans un coffre, hors du projet de l'instance.
 - Répétitions de reprise après sinistre : cloner la production dans une autre région ou un autre projet sans y toucher.
 
 **À éviter** quand un calendrier d'instantanés [Persistent Disk](#persistent-disk) ou [Hyperdisk](#hyperdisk) suffit : pour quelques disques sans exigence d'immutabilité, il est plus simple et bien moins cher. À éviter aussi pour les sauvegardes propres à un service managé lorsqu'elles couvrent déjà le besoin — sauvegardes automatiques de Cloud SQL, instantanés [Filestore](#filestore) — et pour l'archivage de fichiers, où une règle de cycle de vie sur [Cloud Storage](#cloud-storage) fait le travail.

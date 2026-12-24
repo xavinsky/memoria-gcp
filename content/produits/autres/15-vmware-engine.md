@@ -15,14 +15,14 @@ schema:
     gcve: {label: VMware Engine, sub: "cloud privé vSphere", icon: categories/hybrid-multicloud, focus: true, x: 240, y: 126, w: 206, h: 70}
     vpc: {label: VPC, sub: "appairage de réseaux", icon: categories/networking, x: 500, y: 132, w: 230}
     svc: {label: Compute Engine, sub: "services et VM Google", icon: produits/compute-engine, x: 500, y: 250, w: 230}
-    bdr: {label: Backup and DR, sub: "sauvegarde des VM", icon: categories/storage, x: 240, y: 272, w: 206}
+    bdr: {label: Sauvegarde, sub: "outil tiers vSphere", icon: categories/storage, x: 240, y: 272, w: 206}
   flows:
     - {from: onprem, to: ic, from_side: top, to_side: left, from_offset: 58, text: "Le centre de données se raccorde au cloud par Cloud Interconnect ou Cloud VPN"}
     - {from: ic, to: gcve, control: true, from_side: bottom, to_side: top, text: "Le lien rejoint le réseau VMware Engine, qui route vers les clouds privés de la région"}
     - {from: onprem, to: gcve, text: "HCX déplace les VM à chaud (vMotion) ou par réplication, sans changer leur format ni leur adresse IP"}
     - {from: gcve, to: vpc, text: "Le réseau VMware Engine est appairé à un réseau VPC : les VM vSphere joignent les ressources du projet en adresses privées"}
     - {from: vpc, to: svc, text: "Les applications migrées appellent les services Google Cloud ou des VM Compute Engine"}
-    - {from: gcve, to: bdr, text: "Backup and DR sauvegarde les VM du cloud privé, en complément d'un outil de sauvegarde tiers compatible vSphere"}
+    - {from: gcve, to: bdr, text: "Un outil de sauvegarde tiers compatible vSphere protège les VM du cloud privé"}
 docs:
   Page produit: https://cloud.google.com/vmware-engine
   Documentation: https://docs.cloud.google.com/vmware-engine/docs
@@ -51,7 +51,7 @@ docs:
 - **Cloud privé étendu** (*stretched*) : les clusters sont répartis à parts égales sur deux zones d'une région (6 à 32 nœuds), avec un nœud témoin dans une troisième zone ; il survit à la perte d'une zone. Ce choix se fait à la création et n'est pas réversible.
 - **Réseau** : un **réseau VMware Engine** global relie les clouds privés entre eux, aux réseaux VPC par appairage et au site du client par Cloud VPN ou Cloud Interconnect. Des **règles réseau** ouvrent l'accès internet et les adresses IP publiques, des règles d'accès externe filtrent le trafic entrant. Chaque cloud privé a une zone Cloud DNS pour ses appliances de gestion.
 - **Stockage externe** : en plus de vSAN, des datastores NFS sur [NetApp Volumes](#netapp-volumes) ou [Filestore](#filestore).
-- **Facturation** : par nœud et à l'heure, à la demande ou avec un engagement d'un an (ou de trois ans selon le type de nœud). Le prix du nœud n'inclut pas le logiciel VMware : il faut apporter une souscription VMware Cloud Foundation achetée chez Broadcom (licence *portable*). La sauvegarde Backup and DR est une option facturée par nœud.
+- **Facturation** : par nœud et à l'heure, à la demande ou avec un engagement d'un an (ou de trois ans selon le type de nœud). Le prix du nœud n'inclut pas le logiciel VMware : il faut apporter une souscription VMware Cloud Foundation achetée chez Broadcom (licence *portable*). La sauvegarde par [Backup and DR](#backup-and-dr) passe par la console d'appliance, dépréciée : plus de nouvelle sauvegarde après le 30 septembre 2027.
 
 ## À quoi ça sert
 

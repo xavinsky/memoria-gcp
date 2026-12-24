@@ -45,7 +45,7 @@ docs:
 
 ## Ce que c'est
 
-Application destinée aux salariés : moteur de recherche d'entreprise, assistant conversationnel et plateforme d'agents dans une même interface web et mobile. Elle se branche sur les sources de données de l'organisation et rend des réponses ancrées dans ce contenu, en respectant les droits de chacun.
+Application destinée aux salariés : moteur de recherche d'entreprise, assistant conversationnel et plateforme d'agents dans une même interface web et mobile (application mobile **Google Gemini Business**). Elle se branche sur les sources de données de l'organisation et rend des réponses ancrées dans ce contenu, en respectant les droits de chacun.
 
 - **Sources et data stores.** Des connecteurs prêts à l'emploi couvrent les applications Google et les applications tierces courantes — SharePoint, Jira Cloud, Confluence Cloud, ServiceNow. Chaque type d'entité d'une source (les tickets, les pièces jointes, les commentaires...) est synchronisé dans son propre **data store**.
 - **App.** Une application relie un ou plusieurs data stores et sert la recherche, les réponses et les agents aux utilisateurs. Plusieurs data stores sur une même application, c'est la recherche mixte.
@@ -65,7 +65,7 @@ Application destinée aux salariés : moteur de recherche d'entreprise, assistan
 - Point d'entrée unique des agents de l'entreprise, plutôt qu'un assistant par outil.
 - Automatisation de tâches administratives par des actions dans les outils connectés.
 
-**À éviter** pour intégrer de la recherche ou une réponse générée dans une application maison : c'est [Agent Search](#agent-search) qui expose l'API. À éviter aussi pour un agent destiné aux clients, sur un canal public ou téléphonique : voir [Customer Experience Agent Studio](#customer-experience-agent-studio). Enfin, pour une analyse approfondie d'un petit corpus choisi à la main, Gemini Notebook Enterprise est le produit prévu.
+**À éviter** pour intégrer de la recherche ou une réponse générée dans une application maison : c'est [Agent Search](#agent-search) qui expose l'API. À éviter aussi pour un agent destiné aux clients, sur un canal public ou téléphonique : voir [Customer Experience Agent Studio](#customer-experience-agent-studio). Enfin, pour une analyse approfondie d'un petit corpus choisi à la main, Gemini Notebook for business est le produit prévu.
 
 ## Alternatives en logiciel libre
 

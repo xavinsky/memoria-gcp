@@ -121,7 +121,7 @@ Un plan de reprise non testé ne vaut rien : le pilier fiabilité en fait un pri
 
 ## Backup and DR
 
-[Backup and DR](#backup-and-dr) centralise les sauvegardes de VM, de disques, de Filestore, de Cloud SQL, d'AlloyDB et de bases auto-gérées (Oracle, SQL Server, SAP HANA), dans des **coffres** immuables gérés par Google, qui peuvent être rattachés à un projet d'administration distinct du projet protégé. Il sert le modèle « sauvegarde et restauration » quand la politique doit être unique pour tout un parc, ou quand la rétention doit résister à un administrateur compromis. Pour quelques disques ou une seule base, les instantanés planifiés et les sauvegardes natives du service suffisent. Il clone aussi une production vers un autre projet ou une autre région, ce qui sert de répétition de reprise.
+[Backup and DR](#backup-and-dr) centralise les sauvegardes de VM, de disques, de Filestore, de Cloud SQL et d'AlloyDB, dans des **coffres** immuables gérés par Google, qui peuvent être rattachés à un projet d'administration distinct du projet protégé. Il sert le modèle « sauvegarde et restauration » quand la politique doit être unique pour tout un parc, ou quand la rétention doit résister à un administrateur compromis. Pour quelques disques ou une seule base, les instantanés planifiés et les sauvegardes natives du service suffisent. Il clone aussi une production vers un autre projet ou une autre région, ce qui sert de répétition de reprise.
 
 ## Pièges
 

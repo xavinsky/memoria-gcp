@@ -51,6 +51,7 @@ Service d'intégration de données **graphique** : on assemble un pipeline en re
 - **Wrangler** : préparation interactive sur un échantillon ; la suite de directives produite (la *recette*) devient un nœud de transformation du pipeline.
 - **Exécution** : le pipeline est compilé en job Spark. Par défaut, Cloud Data Fusion provisionne un cluster [Managed Service for Apache Spark](#managed-service-for-apache-spark) éphémère dans le projet client, exécute le pipeline, puis supprime le cluster. Un **profil de calcul** décrit cet environnement (provisionneur, mémoire, nombre de nœuds). Les transformations peuvent aussi être **poussées dans BigQuery** (*pushdown*) plutôt qu'exécutées dans Spark.
 - **Namespaces** : partitions logiques d'une instance, chacune avec ses pipelines, ses métadonnées et son compte de service.
+- **Droits** : à partir de la version 6.11.2, le contrôle d'accès par rôles (RBAC) est obligatoire sur les trois éditions ; attribuer les rôles aux utilisateurs avant une mise à niveau.
 - **Facturation** : à la minute, du moment où l'instance est créée à celui où elle est supprimée, au tarif de son édition ; l'exécution est facturée à part, au prix des clusters Spark et des autres ressources consommées.
 
 ## À quoi ça sert
