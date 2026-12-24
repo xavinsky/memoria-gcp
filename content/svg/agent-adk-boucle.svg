@@ -50,7 +50,7 @@
 
   <rect class="flow-box" x="250" y="250" width="180" height="56"/>
   <text class="flow-label" x="340" y="274" text-anchor="middle">Session</text>
-  <text class="edge-text" x="340" y="292">historique, état, mémoire</text>
+  <text class="edge-text" x="340" y="292">historique, état</text>
 
   <rect class="flow-box leaf" x="472" y="250" width="104" height="56"/>
   <text class="flow-label leaf-label" x="524" y="274" text-anchor="middle">Sous-agent</text>
