@@ -38,17 +38,17 @@ docs:
 
 ## Ce que c'est
 
-Des **serveurs physiques dédiés**, commandés par configuration et par durée, installés dans une *extension régionale* : une salle voisine d'une région Google Cloud, reliée à elle par un réseau géré à faible latence. C'est la réponse aux logiciels qui refusent la virtualisation ou dont les licences se comptent en cœurs physiques — au premier rang desquels Oracle Database.
+Des **serveurs physiques dédiés**, commandés par configuration et par durée, installés dans une *extension régionale* : une salle voisine d'une région Google Cloud, reliée à elle par un réseau géré à faible latence. C'est la réponse aux logiciels qui refusent la virtualisation ou dont les licences se comptent en cœurs physiques, au premier rang desquels Oracle Database.
 
 > [!WARNING]
-> Bare Metal Solution est proposé sur liste d'autorisation. Pour la plupart des déploiements Oracle, la documentation renvoie vers **Oracle Database@Google Cloud**, qui exécute Oracle Exadata Database Service et Autonomous Database dans Google Cloud, avec une facturation unique.
+> Bare Metal Solution est proposé sur liste d'autorisation. Pour la plupart des déploiements Oracle, la documentation renvoie vers **Oracle Database@Google Cloud**, qui exécute Oracle Exadata Database Service et Autonomous AI Database dans Google Cloud, avec une facturation unique.
 
-- **Partage des rôles.** Google fournit et entretient le matériel, la salle, l'alimentation, le réseau et la supervision matérielle, et installe le système au départ. Tout le reste est au client : système d'exploitation, correctifs, hyperviseur, clusters, bases, sauvegardes, chiffrement, supervision applicative, licences. Le modèle est *bring your own license*.
+- **Partage des rôles.** Google fournit et entretient le matériel, la salle, l'alimentation, le réseau et la supervision matérielle, et installe le système au départ. Tout le reste est au client : système d'exploitation, correctifs, hyperviseur, clusters, bases, sauvegardes, sécurité, supervision applicative, licences. Le modèle est *bring your own license*. Le stockage est chiffré au repos par défaut ; le chiffrement du trafic revient au client.
 - **Serveurs** : des configurations fixes de la série `o2`, de 16 vCPU et 192 Go de mémoire à 896 vCPU et 24 To ; processeurs Intel Xeon, quatre à huit ports réseau à 25 Gbit/s, et 200 Go de stockage réseau pour le disque de démarrage. L'hyperthreading est désactivé par défaut, ce qui compte pour le décompte des licences.
-- **Stockage** : blocs Fibre Channel présentés en LUN — dédiés à un serveur, ou multipath partagés entre serveurs pour Oracle RAC — et volumes NFS. Par tranches de 1 Tio, jusqu'à 16 Tio en SSD ou HDD, 8 Tio en SSD performance ; 200 LUN au plus par serveur. Les IOPS suivent la taille : environ 7 200 IOPS par Tio en SSD standard. Un volume provisionné n'est ni extensible ni convertible : il faut en commander un autre et migrer.
-- **Réseau** : une paire de rattachements VLAN Partner Interconnect relie le VPC au réseau client de l'extension, à travers un Cloud Router. Les serveurs ne sont pas joignables depuis Internet ; l'administration passe par un serveur relais du VPC, ou par la console série interactive.
+- **Stockage** : blocs Fibre Channel présentés en LUN (dédiés à un serveur, ou multipath partagés entre serveurs pour Oracle RAC) et volumes NFS. Un volume de blocs se commande par tranches de 1 Tio, jusqu'à 16 Tio en SSD ou HDD et 8 Tio en SSD performance ; un volume NFS va de 100 Gio à 16 Tio. 200 LUN au plus par serveur. Les IOPS suivent la taille : environ 7 200 IOPS par Tio en SSD standard. Un volume provisionné n'est ni extensible ni convertible : il faut en commander un autre et migrer.
+- **Réseau** : une paire de rattachements VLAN Partner Interconnect relie le VPC au réseau client de l'extension, à travers un Cloud Router. Les serveurs ne sont pas joignables depuis Internet ; l'administration passe par un serveur relais du VPC, par le réseau de l'entreprise relié au VPC (Cloud VPN ou Interconnect), ou par la console série interactive.
 - **Régions** : une douzaine, dont `europe-west2`, `europe-west3`, `europe-west4`, `us-central1` et `us-east4`.
-- **Instantanés** de volumes de stockage, à demander à la commande du volume.
+- **Instantanés** quotidiens, conservés 7 jours : d'office pour le volume de démarrage, sur demande pour un volume de données (à la commande ou auprès du support), avec 20 % du volume réservés. La documentation les déconseille pour les fichiers d'une base Oracle : les sauvegarder avec RMAN.
 
 ## À quoi ça sert
 
@@ -56,13 +56,13 @@ Des **serveurs physiques dédiés**, commandés par configuration et par durée,
 - Reprendre à l'identique un socle qui exige un accès bas niveau au serveur : hyperviseur tiers, logiciel lié au matériel, contrainte de certification de l'éditeur.
 - Étape intermédiaire d'une migration : sortir du centre de données propre sans réécrire l'application, puis moderniser ensuite.
 
-**À éviter** dès qu'une autre voie existe, car tout l'entretien logiciel reste à la charge du client, le matériel se commande et se livre, et l'accès au service est restreint à une liste d'autorisation. Pour Oracle, la documentation oriente vers Oracle Database@Google Cloud. Pour une application qui peut changer de moteur, une base gérée demande beaucoup moins d'exploitation : [Cloud SQL](#cloud-sql) ou [AlloyDB](#alloydb) pour le relationnel, [Spanner](#spanner) quand il faut l'échelle. Pour un simple besoin de machine physique dédiée, les instances *bare metal* de Compute Engine suffisent souvent.
+**À éviter** dès qu'une autre voie existe, car tout l'entretien logiciel reste à la charge du client, le matériel se commande et se livre, et l'accès au service est restreint à une liste d'autorisation. Pour Oracle, la documentation oriente vers Oracle Database@Google Cloud, ou vers Oracle sur Compute Engine. Pour une application qui peut changer de moteur, une base gérée demande beaucoup moins d'exploitation : [Cloud SQL](#cloud-sql) ou [AlloyDB](#alloydb) pour le relationnel, [Spanner](#spanner) quand il faut l'échelle. Pour un simple besoin de machine physique dédiée, les instances *bare metal* de Compute Engine suffisent souvent.
 
 ## Alternatives en logiciel libre
 
 Le service vend du matériel, pas un logiciel : l'alternative libre porte sur ce qu'on y exécute.
 
-- **PostgreSQL**, avec **Patroni** ou **CloudNativePG** pour la haute disponibilité : la cible la plus courante pour quitter Oracle.
+- **PostgreSQL**, avec **Patroni** ou **CloudNativePG** pour la haute disponibilité : une cible courante pour quitter Oracle.
 - **orafce**, **pg_dbms_job** et **ora2pg** : les extensions et l'outil de conversion qui rapprochent PostgreSQL du dialecte Oracle et automatisent une partie de la migration.
 - **Babelfish for PostgreSQL** : compatibilité du protocole et du dialecte SQL Server au-dessus de PostgreSQL, pour le même genre de sortie.
 - **KVM** et **oVirt**, **Proxmox VE** : la virtualisation libre, quand c'est l'hyperviseur tiers qui motivait le serveur physique.
