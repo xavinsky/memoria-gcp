@@ -2,7 +2,7 @@
 title: Appeler Gemini depuis du code
 ---
 
-En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 2.25 du SDK (septembre 2026) ; la version 3 apporte des changements incompatibles, listés dans le README du dépôt ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
+En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 3 du SDK (3.12, décembre 2026), dont les changements incompatibles avec la version 2 sont listés dans le README du dépôt ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
 
 ## Le client
 
@@ -67,7 +67,7 @@ for chunk in client.models.generate_content_stream(
     print(chunk.text or "", end="")
 ```
 
-Extraction structurée d'un PDF stocké dans [Cloud Storage](#cloud-storage) — l'agent de service de la plateforme doit pouvoir lire l'objet :
+Extraction structurée d'un PDF stocké dans [Cloud Storage](#cloud-storage) ; l'agent de service de la plateforme doit pouvoir lire l'objet :
 
 ```python
 from pydantic import BaseModel
@@ -130,7 +130,7 @@ response = client.models.generate_content(
 )
 ```
 
-Le cache implicite est actif par défaut et s'applique dès 4 096 jetons de préfixe commun sur Gemini 3 (6 144 pour 3.7 et 3.8 Flash) : placer le contenu stable en tête du prompt suffit souvent. Le cache explicite garantit la remise de 90 %, mais son stockage est facturé à la durée ; le supprimer (`client.caches.delete`) dès qu'il ne sert plus. En amont du modèle, un cache des réponses de l'application, par clé exacte ou sémantique (index vectoriel dans [Memorystore](#memorystore)), évite tout appel pour une question déjà traitée ([Well-Architected Framework, efficacité énergétique de l'IA](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)).
+Le cache implicite est actif par défaut et s'applique dès 4 096 jetons de préfixe commun sur Gemini 3 (6 144 pour 3.7 et 3.8 Flash et pour les préversions 3 Flash et 3.1 Pro) : placer le contenu stable en tête du prompt suffit souvent. Le cache explicite garantit la remise de 90 %, mais son stockage est facturé à la durée ; le supprimer (`client.caches.delete`) dès qu'il ne sert plus. En amont du modèle, un cache des réponses de l'application, par clé exacte ou sémantique (index vectoriel dans [Memorystore](#memorystore)), évite tout appel pour une question déjà traitée ([Well-Architected Framework, efficacité énergétique de l'IA](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)).
 
 Inférence par lots, depuis une table [BigQuery](#bigquery) :
 
@@ -151,11 +151,11 @@ Un lot contient jusqu'à 200 000 requêtes (fichier JSONL de 1 Go au plus depuis
 |---|---|---|
 | **Standard PayGo** (défaut) | Capacité partagée ; débit de référence en jetons par minute fixé par palier, selon les dépenses de l'organisation sur 30 jours ; dépassements servis au mieux | Trafic courant et variable |
 | **Priority PayGo** | Tarif majoré, traitement prioritaire ; en-tête `X-Vertex-AI-LLM-Shared-Request-Type: priority` ; `global`, `us`, `eu` | Application critique sans engagement |
-| [!PREVERSION] **Flex PayGo** | −50 %, latence et délestage plus élevés ; en-tête `...: flex` ; `global` seulement, délai jusqu'à 30 min | Traitements synchrones non urgents |
+| [!PREVERSION] **Flex PayGo** | −50 %, latence et délestage plus élevés ; en-tête `...: flex` ; `global` seulement, délai jusqu'à 30 min ; limité à Gemini 3.8 Flash et à des modèles antérieurs | Traitements synchrones non urgents |
 | **Provisioned Throughput** | Débit réservé en GSU, engagement d'une semaine à un an ; débordement facturé en PayGo | Charge de base constante, SLA |
 | **Inférence par lots** | Pool partagé, pas de quota prédéfini ; mise en file possible | Gros volumes asynchrones |
 
-Le palier Standard PayGo s'applique à chaque modèle séparément et se mesure sur l'endpoint `global`, qui puise dans la capacité de plusieurs régions. `usage_metadata.traffic_type` indique si une réponse a été servie en PayGo (`ON_DEMAND`, `ON_DEMAND_PRIORITY`, `ON_DEMAND_FLEX`) ou sur le débit provisionné. Le [tableau de bord d'observabilité des modèles](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-observability) de la console suit, par modèle et par emplacement, les requêtes par seconde, le débit de jetons, la latence du premier jeton et les taux d'erreur des appels à l'API ; ces métriques Cloud Monitoring servent aussi aux alertes. Les modèles auto-déployés n'y figurent pas.
+Le seuil du palier Standard PayGo s'applique à chaque modèle séparément, au total des requêtes envoyées à `global`, `us` et `eu` ; les endpoints régionaux sont hors paliers. `global` puise dans la capacité mondiale. `usage_metadata.traffic_type` indique si une réponse a été servie en PayGo (`ON_DEMAND`, `ON_DEMAND_PRIORITY`, `ON_DEMAND_FLEX`) ou sur le débit provisionné. Le [tableau de bord d'observabilité des modèles](https://docs.cloud.google.com/gemini/platform/models/model-observability) de la console suit, par modèle et par emplacement, les requêtes par seconde, le débit de jetons, la latence du premier jeton et les taux d'erreur des appels à l'API ; ces métriques Cloud Monitoring servent aussi aux alertes. Les modèles auto-déployés n'y figurent pas.
 
 Une **erreur 429** (`RESOURCE_EXHAUSTED`) signale une capacité partagée saturée ou un débit provisionné dépassé. Dans l'ordre : passer par `global` si la résidence le permet, lisser le trafic à la seconde (les pics brefs sont limités même sous la moyenne), monter progressivement en charge, relancer avec un délai exponentiel, puis réserver du débit.
 
@@ -169,11 +169,11 @@ client = genai.Client(
 )
 ```
 
-La page *Retry strategy* annonce des relances automatiques par défaut (cinq tentatives, délai de 1 à 60 s) ; déclarer `retry_options` fixe le comportement quelle que soit la version du client. Les codes relancés par défaut sont 408, 429 et 5xx ; 400, 401 et 403 ne se relancent pas. Les erreurs remontent en `errors.ClientError` (4xx) et `errors.ServerError` (5xx), avec `e.code` et `e.message`.
+Sans `retry_options`, le SDK Python ne relance rien, bien que la page *Retry strategy* annonce des relances automatiques. Avec `retry_options`, les valeurs par défaut sont cinq tentatives (appel initial compris) et un délai de 1 à 60 s, sur les codes 408, 429, 500, 502, 503, 504 et 529 ; 400, 401 et 403 ne se relancent pas. Les erreurs remontent en `errors.ClientError` (4xx) et `errors.ServerError` (5xx), avec `e.code` et `e.message`.
 
 ## Pièges
 
-- **Signatures de réflexion perdues.** Avec Gemini 3, le tour du modèle contient des signatures de réflexion à renvoyer telles quelles avec le résultat des fonctions. Reconstruire ce tour à la main, ou n'en garder que la partie `function_call`, produit une erreur 400. Toujours réinjecter `response.candidates[0].content` entier.
+- **Signatures de réflexion perdues.** Avec Gemini 3, le tour du modèle contient des signatures de réflexion à renvoyer telles quelles avec le résultat des fonctions. Reconstruire ce tour sans ses signatures, par exemple à partir de `response.function_calls`, produit une erreur 400. Toujours réinjecter `response.candidates[0].content` entier.
 - **`response.text` vide.** Une réponse bloquée par un filtre, arrêtée par `MAX_TOKENS` ou réduite à des appels de fonction n'a pas de texte. Lire `candidates[0].finish_reason` et `prompt_feedback` avant de conclure à un bug.
 - **Réflexion qui mange la sortie.** Les jetons de réflexion comptent dans `max_output_tokens` et sont facturés : une limite trop basse coupe la réponse avant qu'elle commence. Surveiller `thoughts_token_count`.
 - **Relances en rafale.** Une boucle de relance sans délai ni plafond aggrave la saturation. En temps réel, peu de tentatives et un échec rapide ; en Flex, allonger le délai d'attente plutôt que relancer ; pour un lot, ne rien relancer soi-même.
