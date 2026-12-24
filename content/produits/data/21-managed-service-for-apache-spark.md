@@ -42,12 +42,14 @@ docs:
 
 Service géré pour exécuter **Apache Spark** et l'écosystème Hadoop, sous deux formes :
 
-- **Clusters** : des VMs Compute Engine (un nœud maître, des nœuds de calcul) préinstallées avec Spark, Hadoop, Hive, et en option Flink, Trino, Jupyter. Création en une à deux minutes, autoscaling, nœuds secondaires en VMs Spot pour réduire le coût.
+- **Clusters** : des VMs Compute Engine (un nœud maître, ou trois en haute disponibilité, et des nœuds de calcul) préinstallées avec Spark, Hadoop, Hive, et en option Flink, Trino, Jupyter. Création en une à deux minutes, autoscaling, nœuds secondaires en VMs Spot pour réduire le coût.
 - **Serverless** : des *batches* et des sessions interactives Spark sans cluster à gérer ; le service alloue les ressources le temps du job.
 
-Les données restent de préférence dans **Cloud Storage** (connecteur `gs://`) ou BigQuery plutôt que dans le HDFS du cluster : le cluster devient jetable. Le catalogue des tables peut être partagé entre clusters par un metastore Hive géré. La facturation s'ajoute au prix des ressources Compute Engine utilisées, à la seconde.
+Les données restent de préférence dans **Cloud Storage** (connecteur `gs://`) ou BigQuery plutôt que dans le HDFS du cluster : le cluster devient jetable. Le catalogue des tables peut être partagé entre clusters par le catalogue d'exécution de [Lakehouse](#lakehouse), qui expose un point de terminaison Hive ; Dataproc Metastore est déprécié.
 
-**Autoscaling des clusters.** Une politique d'autoscaling fait varier le nombre de nœuds de calcul d'après la mémoire YARN en attente ou disponible ; le nœud maître et le type de machine ne changent pas. La documentation en fixe l'usage :
+**Facturation** à la seconde, avec une durée minimale. Sur les clusters, des frais de gestion par vCPU s'ajoutent au prix des ressources Compute Engine (VM, disques). En serverless, se paient des unités de calcul (*Data Compute Units*, DCU), le stockage du *shuffle* et les accélérateurs éventuels, sans VM facturées à part.
+
+**Autoscaling des clusters.** Une politique d'autoscaling fait varier le nombre de nœuds de calcul d'après la mémoire YARN en attente ou disponible (et aussi les cœurs, par défaut à partir de l'image 2.2) ; le nœud maître et le type de machine ne changent pas. La documentation en fixe l'usage :
 
 - **Adapté** aux clusters dont les données sont hors du cluster (Cloud Storage, BigQuery), aux clusters qui enchaînent de nombreux jobs, et pour agrandir un cluster dédié à un seul job.
 - **Nœuds secondaires seulement.** Les nœuds principaux portent les DataNodes HDFS : en retirer un impose de recopier ses blocs, parfois pendant des heures, et le décommissionnement peut rester bloqué. Fixer leur nombre (`minInstances` égal à `maxInstances`) et faire varier les nœuds secondaires, de calcul pur.
