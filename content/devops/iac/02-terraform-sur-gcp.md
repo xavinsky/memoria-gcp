@@ -2,7 +2,7 @@
 title: "Terraform sur Google Cloud : état, identités, pipeline"
 ---
 
-Un Terraform qui tient dans la durée sur Google Cloud repose sur trois décisions prises dès le premier projet : **où vit l'[état](#lexterm-etat-terraform-state)** (un bucket [Cloud Storage](#cloud-storage) versionné, un état par composant et par environnement), **sous quelle identité** s'exécutent les `plan` et les `apply` (un compte de service emprunté, jamais une clé), et **qui a le droit d'appliquer** (la CI sur une branche protégée, ou [Infrastructure Manager](#infrastructure-manager)). Tout ce qui suit vaut aussi pour OpenTofu, qui lit la même configuration.
+Un Terraform qui tient dans la durée sur Google Cloud repose sur trois décisions prises dès le premier projet : **où vit l'[état](#lexterm-etat-terraform-state)** (un bucket [Cloud Storage](#cloud-storage) versionné, un état par composant et par environnement), **sous quelle identité** s'exécutent les `plan` et les `apply` (un compte de service emprunté, jamais une clé), et **qui a le droit d'appliquer** (la CI sur une branche protégée, ou [Infrastructure Manager](#infrastructure-manager)). Hors Infrastructure Manager, qui n'exécute que Terraform, ce qui suit vaut aussi pour OpenTofu, qui lit la même configuration.
 
 ## Découpage du code et des états
 
@@ -17,14 +17,14 @@ Un Terraform qui tient dans la durée sur Google Cloud repose sur trois décisio
 - **Un état par composant et par environnement.** La recommandation de Google est de ne pas dépasser 100 ressources par état, idéalement quelques dizaines : chaque `plan` relit toutes les ressources de l'état. Un dossier `environments/dev`, `environments/prod`… par service, chacun avec son `backend.tf`, qui instancie un module commun.
 - **Pas d'espaces de travail multiples** (*workspaces*) pour séparer les environnements : un seul backend partagé devient un point de défaillance unique, et le code se remplit de `terraform.workspace == "prod" ? … : …`.
 - **Communication entre états** par les sorties : la couche réseau exporte l'identifiant du VPC, la couche application le lit avec la source de données `terraform_remote_state`.
-- **Versions figées.** Chaque module racine fixe la version mineure du fournisseur (`~> 8.4` accepte les correctifs 8.4.x) et versionne son `.terraform.lock.hcl`. Les versions se relisent régulièrement, par exemple avec Dependabot.
+- **Versions figées.** Chaque module racine fixe la version mineure du fournisseur (`~> 8.4.0` accepte les seuls correctifs 8.4.x, alors que `~> 8.4` accepterait toute version 8 à partir de la 8.4) et versionne son `.terraform.lock.hcl`. Les versions se relisent régulièrement, par exemple avec Dependabot.
 
 ## Backend et fournisseur
 
 ```hcl
 terraform {
   required_providers {
-    google = { source = "hashicorp/google", version = "~> 8.4" }
+    google = { source = "hashicorp/google", version = "~> 8.4.0" }
   }
   backend "gcs" {
     bucket                      = "PROJECT_ADMIN-tfstate"
@@ -93,8 +93,8 @@ steps:
 
 ## Modules de Google
 
-- **Cloud Foundation Toolkit** (CFT) : les modules de l'organisation GitHub `terraform-google-modules`, publiés dans le registre Terraform (`terraform-google-modules/project-factory/google`, `…/network/google`), et les *blueprints* qui les assemblent — `terraform-example-foundation` pour une fondation d'organisation sécurisée. Ils s'utilisent comme dépendances versionnées.
-- **Cloud Foundation Fabric** (dépôt `GoogleCloudPlatform/cloud-foundation-fabric`) : des modules plus minces, proches des ressources du fournisseur, et **FAST**, une fondation d'organisation par étapes. Le dépôt est fait pour être cloné puis repris dans ses propres dépôts, pas référencé comme une bibliothèque.
+- **Cloud Foundation Toolkit** (CFT) : les modules de l'organisation GitHub `terraform-google-modules`, publiés dans le registre Terraform (`terraform-google-modules/project-factory/google`, `…/network/google`), et les *blueprints* qui les assemblent, comme `terraform-example-foundation` pour une fondation d'organisation sécurisée. Ils s'utilisent comme dépendances versionnées.
+- **Cloud Foundation Fabric** (dépôt `GoogleCloudPlatform/cloud-foundation-fabric`) : des modules plus minces, proches des ressources du fournisseur, et **FAST**, une fondation d'organisation par étapes. Le dépôt est fait pour être cloné ou forké puis adapté ; on référence les modules de sa copie par une source Git figée avec `?ref=`.
 
 ## Reprendre l'existant
 
@@ -105,7 +105,7 @@ import {
 }
 ```
 
-- **Blocs `import`** (Terraform 1.5 et plus) : l'import se prévisualise au `plan` et s'exécute à l'`apply`. `terraform plan -generate-config-out=genere.tf` écrit les blocs `resource` correspondants, à relire. Le format de l'`id` est donné dans la section *Import* de chaque ressource du fournisseur. `terraform import ADRESSE ID` fait la même chose ressource par ressource, hors revue.
+- **Blocs `import`** (Terraform 1.5 et plus) : l'import se prévisualise au `plan` et s'exécute à l'`apply`. `terraform plan -generate-config-out=genere.tf` écrit les blocs `resource` correspondants, à relire (génération expérimentale). Le format de l'`id` est donné dans la section *Import* de chaque ressource du fournisseur. `terraform import ADRESSE ID` fait la même chose ressource par ressource, hors revue.
 - [!PREVERSION] **Export en masse** : `gcloud beta resource-config bulk-export --project=PROJECT_ID --resource-format=terraform --path=DOSSIER` (composant `config-connector`, API Cloud Asset) produit le HCL de tout un projet, un dossier ou une organisation ; `gcloud beta resource-config list-resource-types` liste les types couverts.
 - **Infrastructure Manager** : `--import-existing-resources` sur `deployments apply` importe une ressource au lieu d'échouer sur un conflit 409, pour les types pris en charge.
 - Google recommande de n'importer qu'avec une approbation explicite, et de recréer plutôt qu'importer quand c'est peu coûteux : une ressource importée garde une configuration dont on ne connaît pas toujours l'origine.
@@ -113,7 +113,7 @@ import {
 ## Pièges
 
 - **Secrets dans l'état.** `google_service_account_key`, `tls_private_key` ou un mot de passe passé à `google_sql_user` finissent en clair dans l'état ; `sensitive` ne les masque qu'à l'affichage. Les arguments *write-only* (`password_wo` de `google_sql_user`, `secret_data_wo` de `google_secret_manager_secret_version`) ne sont jamais écrits dans l'état, mais demandent Terraform 1.11 ou plus. Sinon, créer le secret dans [Secret Manager](#secret-manager) par Terraform et y ajouter la valeur hors de Terraform.
-- **API activées à terme.** `google_project_service` rend la main avant que l'API soit toujours utilisable : la ressource suivante échoue avec « API has not been used in project … or it is disabled », surtout dans un projet qui vient d'être créé. Relancer, ou faire dépendre les ressources de l'activation. `disable_on_destroy = false` évite qu'un `destroy` coupe une API dont d'autres dépendent.
+- **API activées à terme.** `google_project_service` rend la main avant que l'API soit toujours utilisable : la ressource suivante échoue avec « API has not been used in project … or it is disabled », surtout dans un projet qui vient d'être créé. Relancer, ou placer une attente (`time_sleep`) entre l'activation et les ressources qui en dépendent. Laisser `disable_on_destroy` à `false`, sa valeur par défaut, pour qu'un `destroy` ne coupe pas une API dont d'autres dépendent.
 - **Propagation IAM.** Une liaison de rôle s'applique en général en deux minutes, parfois sept ou plus : un `apply` qui crée un rôle puis l'utilise aussitôt peut échouer en 403 et réussir à la relance.
 - **Ressources IAM exclusives.** `google_project_iam_policy` et `google_project_iam_binding` réécrivent toute la stratégie ou tout le rôle, et retirent au passage les rôles posés par Google pour ses agents de service. Préférer `google_project_iam_member`, qui ajoute une liaison sans toucher aux autres (voir [IAM](#cloud-iam)).
 - **Protections contre la suppression, à deux niveaux.** `deletion_protection` du fournisseur (vrai par défaut sur les clusters GKE et les instances Cloud SQL) bloque seulement Terraform ; `deletion_protection_enabled` d'une instance Cloud SQL protège côté Google, contre la console et `gcloud` aussi. `google_project` porte `deletion_policy = "PREVENT"` par défaut. Pour le reste, `lifecycle { prevent_destroy = true }`.
