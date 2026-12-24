@@ -54,7 +54,7 @@ docs:
 - **Deux interfaces** : la console Google Cloud (liste des DAG, exécutions, journaux) et l'interface web native d'Airflow, propre à chaque environnement ; côté ligne de commande, `gcloud composer` relaie les commandes de la CLI Airflow.
 - **Extensibilité** : dépendances Python installées depuis PyPI ou un dépôt privé (Artifact Registry), plugins Airflow personnalisés, options de configuration Airflow modifiables — sauf une liste d'options bloquées par le service.
 - **Réseau et sécurité** : environnements à IP publique ou privée, rattachement à un VPC, VPC partagé, VPC Service Controls, CMEK. Les droits se donnent par IAM au niveau du projet, et par le contrôle d'accès de l'interface Airflow à l'intérieur de l'environnement.
-- **Génération 3** : la génération courante, qui propose des environnements Airflow 2 ou Airflow 3 ; un environnement Airflow 2 existant ne passe pas encore à Airflow 3 par mise à niveau. Les environnements des générations précédentes restent documentés à part.
+- **Génération 3** : la génération courante, qui propose des environnements Airflow 2 ou Airflow 3 ; un environnement Airflow 2 existant ne passe pas encore à Airflow 3 par mise à niveau. Les environnements des générations précédentes restent documentés à part. En Airflow 3, un environnement en **mode développement** se met en hibernation hors usage, ce qui ramène l'essentiel de son coût à zéro.
 - **Facturation** : en *milli-DCU-heures*, une unité qui agrège le vCPU, la mémoire et le stockage consommés par les composants de l'environnement — donc un coût de base tant que l'environnement existe, plus la part variable des workers autoscalés. S'ajoutent le stockage de la base Airflow et le trafic sortant.
 
 ## À quoi ça sert

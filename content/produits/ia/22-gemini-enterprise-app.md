@@ -49,11 +49,12 @@ Application destinée aux salariés : moteur de recherche d'entreprise, assistan
 
 - **Sources et data stores.** Des connecteurs prêts à l'emploi couvrent les applications Google et les applications tierces courantes — SharePoint, Jira Cloud, Confluence Cloud, ServiceNow. Chaque type d'entité d'une source (les tickets, les pièces jointes, les commentaires...) est synchronisé dans son propre **data store**.
 - **App.** Une application relie un ou plusieurs data stores et sert la recherche, les réponses et les agents aux utilisateurs. Plusieurs data stores sur une même application, c'est la recherche mixte.
-- **Assistant.** La zone de dialogue intégrée répond aux questions et aux relances, cite ses sources, analyse les documents et images déposés, génère du texte et des images, et produit des rapports de recherche.
+- **Assistant.** La zone de dialogue intégrée répond aux questions et aux relances, cite ses sources, analyse les documents et images déposés, génère du texte et des images, et produit des rapports de recherche. L'administrateur peut y ouvrir des modèles tiers (Claude, GPT).
 - **Actions.** Au-delà de la lecture, l'assistant peut écrire dans les sources connectées : créer un évènement d'agenda, modifier un ticket. Les actions s'activent à la création du data store ou après coup.
 - **Agents et compétences.** La **galerie d'agents** propose des agents prêts à l'emploi ; **Workflow Builder** sert à en construire ; un agent développé ailleurs, par exemple avec l'ADK sur [Agent Platform](#gemini-enterprise-agent-platform), s'enregistre dans l'application. Les **compétences** (*skills*) sont des instructions réutilisables que les utilisateurs créent et partagent sans écrire de code.
 - **Mesure.** Un tableau de bord Looker donne l'usage, la qualité des recherches et l'engagement ; l'observabilité expose les traces d'exécution bout en bout et les journaux d'audit.
 - **Éditions et facturation.** Business, Standard, Plus, Frontline et *pay-as-you-go* : l'achat se fait par postes utilisateurs, avec un quota de stockage et d'indexation mutualisé qui dépend de l'édition, et des fonctionnalités qui s'ajoutent d'une édition à l'autre.
+- **Plans Gemini** : une offre distincte, **Gemini** (plans Team, Enterprise, Enterprise Plus et à l'usage), fournit un agent qui mène des tâches en plusieurs étapes sur les fichiers et connecteurs ; la documentation appelle *classic* l'application décrite ici.
 
 > [!WARNING]
 > L'indexation conserve les autorisations de la source : un document que l'utilisateur n'a pas le droit de lire ne remonte ni en résultat ni en citation. Les droits mal réglés dans la source se retrouvent tels quels dans l'assistant, en plus visibles.

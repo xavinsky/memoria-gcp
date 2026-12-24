@@ -53,7 +53,7 @@ Plateforme de *business intelligence* bâtie sur un **modèle sémantique** : le
 - **Développement.** Un environnement de développement par utilisateur, une validation du LookML, un IDE intégré et une extension VS Code ; le passage en production suit les branches du dépôt Git.
 - **Looker (Google Cloud core)** est la forme provisionnée et administrée depuis la console Google Cloud, en éditions **Standard** (jusqu'à 50 utilisateurs internes), **Enterprise** (utilisateurs illimités, VPC Service Controls, Private Service Connect) et **Embed** (intégration signée, thèmes personnalisés, quotas d'API les plus élevés). L'édition se choisit à la création de l'instance et ne se change plus ensuite. Looker existe aussi hébergé par Looker ou par le client.
 - **Embarquer Looker** : une iframe signée porte une visualisation, un tableau de bord ou une exploration entière dans une application, avec le SDK d'intégration pour piloter l'échange. Les droits de l'utilisateur hôte sont transmis dans l'URL signée.
-- **Ouverture** : API REST pour tout ce que fait l'interface, SDK en plusieurs langages, *Action Hub* pour pousser des résultats vers des outils tiers, *extension framework* pour des applications internes, planifications et alertes sur seuil.
+- **Ouverture** : serveur **MCP** géré pour les agents, API REST pour tout ce que fait l'interface, SDK en plusieurs langages, *Action Hub* pour pousser des résultats vers des outils tiers, *extension framework* pour des applications internes, planifications et alertes sur seuil.
 - **Fonctions assistées par Gemini** (dont l'analyse conversationnelle) : chaque instance a une allocation de jetons ; à partir du 1er février 2027, le dépassement est facturé.
 
 ## À quoi ça sert

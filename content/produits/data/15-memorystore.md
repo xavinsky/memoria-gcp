@@ -44,7 +44,7 @@ Magasin **clé-valeur en mémoire** géré, décliné en quatre services qui exp
 - **Disponibilité** : 99,99 % pour une instance Valkey ou Redis Cluster multizone avec haute disponibilité, 99,9 % en zone unique ou pour Memorystore for Redis en niveau Standard. Le type de nœud `shared-core-nano` n'a pas de SLA : c'est un type pour le développement.
 - **Versions** : Valkey 7.2, 8.0, 9.0 et 9.1. Seul un sous-ensemble des commandes du moteur est exposé : celles qui administrent ou reconfigurent le serveur restent du ressort de Google.
 - **Au-delà du cache** : recherche vectorielle, documents JSON et filtres de Bloom sont disponibles côté Valkey.
-- **Réseau** : l'instance vit dans un VPC, joignable par IP privée ; le chiffrement en transit et l'authentification IAM sont optionnels.
+- **Réseau** : l'instance vit dans un VPC, joignable par IP privée ; le chiffrement en transit et l'authentification (IAM, ou par jeton) sont optionnels.
 - **Facturation** : à la capacité provisionnée, c'est-à-dire au nombre de nœuds et à leur type, pas au trafic.
 
 > [!WARNING]

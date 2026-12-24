@@ -14,7 +14,7 @@ Le périmètre ne vise que les services Google gérés : il ne filtre ni interne
 | Brique | Rôle | À retenir |
 |---|---|---|
 | **Stratégie d'accès** (*access policy*) | Conteneur des périmètres et niveaux d'accès | Une seule au niveau de l'organisation ; des stratégies **à portée réduite** sur un dossier ou un projet délèguent l'administration |
-| **Périmètre de service** | Liste de projets (ou de réseaux VPC) et de **services restreints** | Un projet appartient à un seul périmètre appliqué et à un seul périmètre en simulation |
+| **Périmètre de service** | Liste de projets, de dossiers (tous leurs projets) ou de réseaux VPC, et de **services restreints** | Un projet appartient à un seul périmètre appliqué et à un seul périmètre en simulation |
 | **Niveau d'accès** (Access Context Manager) | Condition sur l'origine : plage IPv4/IPv6, région, identité, état de l'appareil | Voir [niveau d'accès](#lexterm-niveau-d-acces) ; sert de source dans les règles d'entrée ; pas de mode simulation propre |
 | **Règle d'entrée** (*ingress*) | Autorise un client **hors** périmètre à appeler des ressources **dedans** | Bloc `from` (identités ou type d'identité, sources : niveau d'accès, projet, réseau VPC, point de terminaison PSC) et bloc `to` (services, méthodes ou permissions, rôles IAM, ressources) |
 | **Règle de sortie** (*egress*) | Autorise un appel qui implique une ressource **hors** périmètre depuis l'intérieur | Nécessaire dès qu'une même opération touche une ressource dedans et une ressource dehors, quel que soit le sens de la donnée |

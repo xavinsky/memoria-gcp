@@ -83,6 +83,7 @@ Les fonctions `AI.*` appellent des modèles depuis une requête ; `AI.GENERATE`,
 | `AI.GENERATE_TEXT`, `AI.GENERATE_TABLE` | Table en entrée, sur un modèle distant : `AI.GENERATE_TEXT` sert Gemini (réglé ou non), les modèles partenaires et ouverts ; `AI.GENERATE_TABLE` sert Gemini seul, avec une sortie selon un schéma |
 | `AI.GENERATE_BOOL`, `_INT`, `_DOUBLE` | Une seule valeur typée à extraire |
 | `AI.IF`, `AI.CLASSIFY`, `AI.SCORE`, `AI.AGG` | Fonctions gérées : filtrer, classer, noter, résumer ; BigQuery choisit le modèle et construit le *prompt* |
+| `AI.PARSE_DOCUMENT`, `AI.CHUNK_DOCUMENT` | Extraire la structure de documents et les découper en fragments pour un RAG |
 | `AI.EMBED`, `AI.GENERATE_EMBEDDING` | *Embeddings* de texte, d'images ou de vidéos |
 | `AI.COUNT_TOKENS` | Estimer les jetons avant de lancer la requête |
 | `ML.ANNOTATE_IMAGE`, `ML.TRANSLATE`, `ML.UNDERSTAND_TEXT`, `ML.PROCESS_DOCUMENT`, `ML.TRANSCRIBE` | Appeler Vision, Translation, Natural Language, Document AI ou Speech-to-Text |

@@ -52,6 +52,7 @@ Base **compatible PostgreSQL** dont Google a réécrit le moteur et le stockage,
 - **Moteur en colonnes** : une représentation des données en colonnes, tenue en mémoire, qui accélère les requêtes analytiques sur les tables transactionnelles, sans copie vers un autre système.
 - **Réglage automatique** : conseiller d'index, autovacuum adaptatif, gestion automatique de la mémoire et du stockage.
 - **AlloyDB AI** : l'extension `vector` (variante de pgvector), l'index `alloydb_scann` pour la recherche approximative de voisins, `google_ml_integration` pour appeler un modèle depuis le SQL, `alloydb_ai_nl` pour interroger la base en langage naturel.
+- **BigQuery** : l'extension `bigquery_fdw` interroge ses tables sans les copier ; `alloydb_sync` les copie ou les tient en miroir pour une lecture à faible latence.
 - **Reprise** : sauvegarde continue avec restauration à un instant donné, sauvegardes complètes planifiées, clusters secondaires inter-régions.
 - **AlloyDB Omni** : le même moteur, téléchargeable, exécutable sur n'importe quel environnement Linux.
 - **Facturation** : vCPU et mémoire des instances, stockage consommé, sortie réseau.

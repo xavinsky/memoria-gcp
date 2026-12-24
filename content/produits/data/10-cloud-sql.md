@@ -51,6 +51,7 @@ Service de bases de données relationnelles géré, pour trois moteurs du march�
 - **Disponibilité** : en configuration haute disponibilité, une VM de secours dans une autre zone bascule automatiquement. SLA de 99,95 % en Enterprise (hors maintenance) et 99,99 % en Enterprise Plus (maintenance comprise).
 - **Réplication** : réplicas de lecture dans la même région ou ailleurs, réplication depuis ou vers un serveur externe.
 - **Reprise** : sauvegardes automatiques, restauration à un instant donné à partir des journaux de transactions, clonage d'instance.
+- **Montées de version MySQL** : un **déploiement bleu-vert** prépare la nouvelle version ou configuration sur un environnement répliqué, puis bascule, avec une coupure typique sous la seconde en Enterprise Plus et sous la minute en Enterprise.
 - **Connexion** : adresse IP privée dans un VPC (ou Private Service Connect), Cloud SQL Auth Proxy et connecteurs de langage, authentification des utilisateurs de base par IAM.
 - **Facturation** : vCPU, mémoire, stockage provisionné, adresses IP et sortie réseau, à la seconde.
 

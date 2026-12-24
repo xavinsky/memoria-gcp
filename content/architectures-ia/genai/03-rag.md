@@ -39,7 +39,7 @@ Si les fragments et leurs métadonnées vivent déjà en base, la recherche vect
 |---|---|---|
 | **[AlloyDB](#alloydb)** | Extension `vector` (pgvector), index `scann` de `alloydb_scann` | `embedding('MODEL', texte)` appelle Agent Platform depuis le SQL ; filtres et jointures dans la même requête ; index conseillé au-delà de 10 000 lignes |
 | **[Cloud SQL](#cloud-sql)** | PostgreSQL : pgvector, index HNSW ; MySQL : type `VECTOR`, index ScaNN | PostgreSQL : `embedding()` de `google_ml_integration`, comme AlloyDB ; MySQL : un seul index vectoriel par table |
-| **[BigQuery](#bigquery)** | `VECTOR_SEARCH`, `AI.SEARCH`, index `IVF` ou `TREE_AH` | Embeddings par `AI.GENERATE_EMBEDDING` ou colonne générée tenue à jour ; recherche hybride avec `lexical_search_columns` [!PREVERSION] ; index inutilisé sous 10 Mo et en édition Standard |
+| **[BigQuery](#bigquery)** | `VECTOR_SEARCH`, `AI.SEARCH`, index `IVF` ou `TREE_AH` | Embeddings par `AI.GENERATE_EMBEDDING` ou colonne générée tenue à jour ; reclassement par `AI.RANK` ou `rerank` de `AI.SEARCH` ; recherche hybride avec `lexical_search_columns` [!PREVERSION] ; index inutilisé sous 10 Mo et en édition Standard |
 | **[Spanner](#spanner)** | `COSINE_DISTANCE` (exact), `APPROX_COSINE_DISTANCE` avec index vectoriel | Éditions Enterprise et Enterprise Plus ; la fonction approchée impose `ORDER BY … LIMIT` et un filtre `IS NOT NULL` |
 | **[Firestore](#firestore)** | `find_nearest` sur un index vectoriel `flat` | Recherche exacte ; 2 048 dimensions au plus ; filtre préalable par un index composite |
 | **[Memorystore](#memorystore)** | Valkey : index HNSW (approché) ou FLAT (exact) | Latence la plus faible, données en mémoire ; adapté au cache sémantique |

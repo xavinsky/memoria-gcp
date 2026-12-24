@@ -47,7 +47,7 @@ Entrepôt de données analytique **serverless** : aucune instance à dimensionne
 - **Stockage et calcul séparés.** Les tables sont stockées en format colonnes sur le stockage distribué de Google ; les requêtes s'exécutent sur un moteur massivement parallèle qui alloue dynamiquement des unités de calcul, les **slots**.
 - **Organisation** : projet → dataset (porte la région et les droits) → tables, vues, vues matérialisées, fonctions, modèles.
 - **Ingestion** : chargement par lots depuis Cloud Storage (gratuit), écriture en continu par la Storage Write API, abonnement Pub/Sub vers BigQuery, transferts planifiés (BigQuery Data Transfer Service).
-- **Données externes** : tables externes et tables BigLake sur des fichiers de Cloud Storage (Parquet, ORC, Avro, Iceberg), requêtes fédérées vers Cloud SQL, AlloyDB et Spanner.
+- **Données externes** : tables externes et tables BigLake sur des fichiers de Cloud Storage (Parquet, ORC, Avro, Iceberg), requêtes fédérées vers Cloud SQL, AlloyDB et Spanner ; **connexions multicloud** (*cross-cloud connections*) vers AWS, Azure et Salesforce Data 360, depuis toutes les régions.
 - **Au-delà du SQL** : BigQuery ML pour entraîner et appeler des modèles en SQL, notebooks et DataFrames Python, accélération en mémoire par BI Engine.
 - **Facturation** : stockage au volume (moins cher après 90 jours sans modification) ; calcul soit **à la demande** (au volume lu par la requête), soit **en capacité** (éditions, facturées en slots).
 

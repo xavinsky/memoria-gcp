@@ -42,7 +42,7 @@ docs:
 Service de **transformation SQL** dans [BigQuery](#bigquery) : le *T* d'un pipeline ELT. Le code d'un entrepôt — tables, vues, tests — vit dans un dépôt versionné, et Dataform l'exécute dans le bon ordre.
 
 - **Dataform core** : une extension de SQL écrite dans des fichiers **SQLX**. Chaque fichier contient un bloc `config` (type d'objet, description, schéma cible) et une requête `SELECT` ; Dataform en déduit le `CREATE OR REPLACE` correspondant.
-- **Types d'objets** : déclaration de source, table, table incrémentale, vue, vue matérialisée, **assertion** (test de qualité), opération SQL brute, *includes* JavaScript pour factoriser variables et fonctions.
+- **Types d'objets** : déclaration de source, table, table incrémentale, vue, vue matérialisée, **assertion** (test de qualité), **test unitaire** (sur des données fictives), opération SQL brute, *includes* JavaScript pour factoriser variables et fonctions.
 - **Dépendances** : une requête référence une autre table par `ref()` au lieu de son nom complet. Le graphe orienté acyclique qui en découle est visualisable (*Compiled graph*) et fixe l'ordre d'exécution.
 - **Dépôts et espaces de travail** : un dépôt contient le code et peut être relié à un fournisseur Git tiers ; chaque développeur travaille dans un **espace de développement**, compile, teste, puis pousse ses commits.
 - **Exécution** : manuelle sur tout le workflow, sur une sélection d'actions ou sur un **tag** ; planifiée par une **configuration de release** (qui produit un résultat de compilation) puis une **configuration de workflow** (qui choisit les actions et l'horaire). Les exécutions passent par un compte de service dédié au dépôt.

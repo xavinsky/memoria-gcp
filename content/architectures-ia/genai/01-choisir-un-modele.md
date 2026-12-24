@@ -38,7 +38,7 @@ Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » 
 
 **Modèles spécialisés** de la même plateforme :
 
-- **Image** : `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image` et `gemini-3-pro-image` génèrent et retouchent des images par la même API `generateContent`.
+- **Image** : `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image` et `gemini-3-pro-image` génèrent et retouchent des images par la même API `generateContent`. [*] `gemini-nano-banana-3` (jusqu'à 8K, fond transparent) et `gemini-nano-banana-2.1` (rapide), à disponibilité courte, peuvent être testés.
 - **Embeddings** : `gemini-embedding-2` (GA) projette texte, images, audio, vidéo et documents dans un même espace vectoriel, en 3 072 dimensions réductibles par `output_dimensionality`, pour 8 192 jetons d'entrée ; `gemini-embedding-001` reste le modèle texte seul. C'est la brique de la recherche sémantique du [RAG](#rag).
 - **Temps réel** : la Live API ouvre une session WebSocket bidirectionnelle audio et vidéo ; `gemini-3.8-live` est GA (`us`, `eu`, `us-central1`, `asia-south1`) ; `gemini-live-2.5-flash-native-audio` [!DECONSEILLE] : date de retrait au 31 mars 2027, remplaçant `gemini-3.8-live`.
 - **Transcription** : Gemini Transcribe 1 (GA, `us` et `eu`), `gemini-transcribe-1` pour les fichiers et `gemini-transcribe-live-1` en flux.

@@ -71,7 +71,7 @@ Un modèle qui prédit mal a deux familles de causes : des données d'entraînem
 - **Oublier l'endpoint.** Un modèle AutoML ou personnalisé déployé en ligne se facture tant qu'il reste déployé sur l'endpoint, même sans trafic ; la réduction à zéro réplica [!PREVERSION] n'est pas proposée sur les endpoints publics partagés. Pour des prédictions périodiques, l'inférence par lots ne réserve aucune machine.
 - **Compter sur BigQuery ML en édition Standard.** BigQuery ML n'est pas disponible dans une réservation Standard ; il faut la tarification à la demande ou une réservation Enterprise ou Enterprise Plus.
 - **Comparer des approches sans jeu d'évaluation.** Un *prompt*, un modèle réglé et un modèle AutoML ne se départagent que sur le même jeu de test, avec une métrique fixée avant l'essai.
-- **Payer au jeton une classification de masse.** Des millions de textes courts à classer dans une taxonomie fixe coûtent moins cher avec un modèle BigQuery ML entraîné sur des *embeddings* qu'avec un appel à Gemini par ligne. Pour `AI.CLASSIFY`, le mode optimisé [!PREVERSION], alimenté par des *embeddings*, entraîne un modèle distillé sur un échantillon et évite l'appel au modèle pour la plupart des lignes (environ 3 000 lignes au minimum).
+- **Payer au jeton une classification de masse.** Des millions de textes courts à classer dans une taxonomie fixe coûtent moins cher avec un modèle BigQuery ML entraîné sur des *embeddings* qu'avec un appel à Gemini par ligne. Pour `AI.CLASSIFY`, le mode optimisé, alimenté par des *embeddings*, entraîne un modèle distillé sur un échantillon et évite l'appel au modèle pour la plupart des lignes (environ 3 000 lignes au minimum).
 
 ## Alternatives en logiciel libre
 

@@ -152,6 +152,7 @@ Un lot contient jusqu'à 200 000 requêtes (fichier JSONL de 1 Go au plus depuis
 | **Standard PayGo** (défaut) | Capacité partagée ; débit de référence en jetons par minute fixé par palier, selon les dépenses de l'organisation sur 30 jours ; dépassements servis au mieux | Trafic courant et variable |
 | **Priority PayGo** | Tarif majoré, traitement prioritaire ; en-tête `X-Vertex-AI-LLM-Shared-Request-Type: priority` ; `global`, `us`, `eu` | Application critique sans engagement |
 | [!PREVERSION] **Flex PayGo** | −50 %, latence et délestage plus élevés ; en-tête `...: flex` ; `global` seulement, délai jusqu'à 30 min ; limité à Gemini 3.8 Flash et à des modèles antérieurs | Traitements synchrones non urgents |
+| **Deferred** | Tarif réduit ; exécution asynchrone de l'Interactions API, jusqu'à 24 h, endpoint `global`, modèles récents compris | Boucles d'agents non urgentes |
 | **Provisioned Throughput** | Débit réservé en GSU, engagement d'une semaine à un an ; débordement facturé en PayGo | Charge de base constante, SLA |
 | **Inférence par lots** | Pool partagé, pas de quota prédéfini ; mise en file possible | Gros volumes asynchrones |
 

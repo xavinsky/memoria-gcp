@@ -55,6 +55,7 @@ Base relationnelle **distribuée** : les tables sont découpées en *splits* ré
 - **Trois éditions.** *Standard* (régional, SLA 99,99 %) ; *Enterprise* ajoute Spanner Graph, la recherche plein texte et vectorielle, l'autoscaling géré, les groupes de localité et les sauvegardes incrémentales ; *Enterprise Plus* ajoute les configurations birégionales et multirégionales (jusqu'à 99,999 % de disponibilité) et le partitionnement géographique.
 - **Multimodèle** : relationnel en GoogleSQL ou en dialecte PostgreSQL, accès clé-valeur, graphes (Spanner Graph, requêtes en GQL), recherche plein texte et recherche vectorielle dans la même base.
 - **Flux de changements** (*change streams*) : chaque insertion, modification ou suppression peut être publiée et consommée par Dataflow ou Kafka.
+- **Files** (*Spanner queues*, Enterprise et Enterprise Plus) : un message s'écrit dans la même transaction que les données et se livre au moins une fois, pour le travail asynchrone sans courtier à synchroniser.
 - **Analyse** : *Data Boost* exécute les requêtes lourdes sur un calcul serverless indépendant des nœuds de service ; BigQuery interroge Spanner en requête fédérée, et l'*inverse ETL* ramène des résultats depuis BigQuery.
 - **Facturation** : capacité de calcul, stockage, sauvegardes et sortie réseau ; le prix dépend de l'édition et de la configuration d'instance.
 

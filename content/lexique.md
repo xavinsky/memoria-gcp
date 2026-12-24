@@ -568,7 +568,7 @@ Type de donnée sensible reconnu par Sensitive Data Protection — numéro de ca
 
 ## Périmètre de service
 
-Frontière VPC Service Controls autour d'un ensemble de projets et de services Google : les appels circulent librement à l'intérieur, et tout échange qui traverse la frontière est refusé sauf règle d'entrée ou de sortie. Un mode simulation (*dry run*) journalise les refus sans bloquer. Voir [VPC Service Controls](#vpc-service-controls).
+Frontière VPC Service Controls autour d'un ensemble de projets (ou de dossiers) et de services Google : les appels circulent librement à l'intérieur, et tout échange qui traverse la frontière est refusé sauf règle d'entrée ou de sortie. Un mode simulation (*dry run*) journalise les refus sans bloquer. Voir [VPC Service Controls](#vpc-service-controls).
 
 ## Résultat (finding)
 

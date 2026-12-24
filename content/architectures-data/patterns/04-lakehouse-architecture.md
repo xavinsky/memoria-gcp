@@ -66,7 +66,7 @@ EXPORT TABLE METADATA FROM DATASET.ventes;
 - **Des équipes Spark, Flink ou Trino écrivent aussi ?** Le catalogue partagé évite deux copies et leur synchronisation : c'est le cas d'école.
 - **Les données doivent-elles rester dans un format ouvert ?** Réversibilité, obligation de garder les fichiers dans ses propres buckets, lecture par un outil tiers : tables Iceberg, gérées par BigQuery si lui seul écrit.
 - **Un metastore Hive existe déjà ?** Le point Hive du catalogue le remplace sans réécrire les jobs qui s'en tiennent au sous-ensemble pris en charge (ni fonctions utilisateur, ni transactions, ni Kerberos).
-- **Les données restent chez un autre fournisseur ?** L'accès multicloud interroge un catalogue Glue ou Unity sans migration, ou une table BigLake lit S3 ou Azure par BigQuery Omni.
+- **Les données restent chez un autre fournisseur ?** L'accès multicloud interroge un catalogue Glue ou Unity sans migration, ou une table BigLake lit S3 ou Azure par BigQuery Omni ; les connexions multicloud (*cross-cloud connections*) le font depuis toutes les régions.
 - **Faut-il de la sécurité au niveau ligne ?** Les politiques d'accès aux lignes de BigQuery couvrent les tables natives, BigLake, Iceberg gérées et Iceberg du catalogue d'exécution, pas les catalogues fédérés du multicloud. Sur les tables du catalogue, elles se posent en DDL BigQuery et leur filtre n'admet pas de sous-requête.
 
 ## Organiser en couches (médaillon)

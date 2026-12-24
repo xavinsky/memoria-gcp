@@ -43,7 +43,7 @@ docs:
 
 ## Ce que c'est
 
-**Google Cloud VMware Engine** fournit une pile **VMware Cloud Foundation** complète sur des serveurs *bare metal* dédiés, dans les régions Google Cloud. Google installe, met à jour et surveille l'infrastructure ; le client administre ses VM avec les outils VMware habituels.
+**Google Cloud VMware Engine** fournit une pile **VMware Cloud Foundation** complète sur des serveurs *bare metal* dédiés, dans les régions Google Cloud. Google installe, met à jour et surveille l'infrastructure ; le client administre ses VM avec les outils VMware habituels. Pour exploiter VCF soi-même, avec sa licence, sur des instances *bare metal* Compute Engine de son VPC, il existe aussi **VMware solution**.
 
 - **Cloud privé** (*private cloud*) : une pile VMware isolée — hyperviseur ESXi, vCenter Server, stockage vSAN, réseau NSX, outil de migration HCX — avec son propre vCenter. Tous ses nœuds sont dans la même région. Le client s'y connecte avec le compte `CloudOwner@gve.local`, aux droits restreints ; des comptes de solution servent aux tâches qui en demandent plus (sources d'identité, gestion des utilisateurs).
 - **Nœuds** : l'unité de consommation. Nœuds hyperconvergés `ve1-standard-72` (72 vCPU, 768 Gio, 19,2 To bruts) ou `ve2-*` (64 à 128 vCPU, 2 048 Gio, 12,8 à 51,2 To selon la taille *small*, *standard*, *large*, *mega*), et nœuds de **stockage seul** (`-so`) pour ajouter de la capacité vSAN sans calcul. Le nombre de cœurs actifs peut être réduit pour limiter le coût des licences logicielles facturées au cœur.
