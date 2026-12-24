@@ -1552,7 +1552,7 @@ Destinataires, définis sur l'organisation, un dossier ou un projet, des notific
 
 ## Puits agrégé (aggregated sink)
 
-Puits de journaux posé sur une organisation ou un dossier avec l'option `--include-children`, qui recopie les journaux de tous les projets descendants vers une destination unique. Un puits interceptant empêche en plus les projets de les router eux-mêmes. Voir [Organiser l'environnement : organisation, dossiers, projets](#hierarchie-des-ressources).
+Puits de journaux posé sur une organisation ou un dossier avec l'option `--include-children`, qui recopie les journaux de tous les projets descendants vers une destination unique. Un puits interceptant empêche en plus les puits des projets (hors `_Required`) de router les entrées qu'il capte. Voir [Organiser l'environnement : organisation, dossiers, projets](#hierarchie-des-ressources).
 
 ## Mode simulation (règle d'administration)
 
