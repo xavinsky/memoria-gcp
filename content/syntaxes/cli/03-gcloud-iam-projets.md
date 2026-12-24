@@ -32,8 +32,8 @@ Un principal s'écrit `user:EMAIL`, `group:EMAIL`, `serviceAccount:EMAIL` ou `do
 | Activer des API | `gcloud services enable run.googleapis.com artifactregistry.googleapis.com` | Plusieurs services en une commande ; quelques minutes de propagation possibles |
 | Lister les API activées | `gcloud services list --enabled` | Nom et titre de chaque service |
 | Chercher le nom d'une API | `gcloud services list --available --filter="name:bigquery"` | Services activables dont le nom contient ce mot |
-| Désactiver une API | `gcloud services disable SERVICE.googleapis.com` | Refusé si d'autres API activées en dépendent ou si l'API a servi récemment ; `--force` passe outre et désactive aussi les API dépendantes |
-| [!PREVERSION] Créer l'agent de service d'une API | `gcloud beta services identity create --service=SERVICE.googleapis.com --project=PROJECT_ID` | Adresse de l'agent de service, à qui donner un rôle avant la première utilisation (CMEK, par exemple) |
+| Désactiver une API | `gcloud services disable SERVICE.googleapis.com` | Refusé si d'autres API activées en dépendent, si l'API a servi dans les 30 derniers jours ou si elle a été activée depuis 3 jours au plus ; `--force` passe outre et désactive aussi les API dépendantes |
+| Créer l'agent de service d'une API | `gcloud workload-identity service-agents generate --service=SERVICE.googleapis.com --project=PROJECT_NUMBER` | Adresse de l'agent de service, à qui donner un rôle avant la première utilisation (CMEK, par exemple) |
 
 ### Stratégie d'autorisation (IAM)
 
@@ -60,8 +60,8 @@ Un principal s'écrit `user:EMAIL`, `group:EMAIL`, `serviceAccount:EMAIL` ou `do
 |---|---|---|
 | Créer un compte de service | `gcloud iam service-accounts create SA_NAME --display-name="Pipeline ventes"` | Adresse `SA_NAME@PROJECT_ID.iam.gserviceaccount.com` ; aucun rôle par défaut |
 | Lister les comptes de service | `gcloud iam service-accounts list --format="table(email, disabled)"` | Inclut les comptes de service par défaut du projet |
-| Lister les clés gérées par l'utilisateur | `gcloud iam service-accounts keys list --iam-account=SA@PROJECT_ID.iam.gserviceaccount.com --managed-by=user` | Clés téléchargées, donc à auditer ; `system` : clés gérées par Google |
-| Supprimer une clé | `gcloud iam service-accounts keys delete KEY_ID --iam-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Les applications qui l'utilisent perdent l'accès aussitôt |
+| Lister les clés gérées par l'utilisateur | `gcloud iam service-accounts keys list --iam-account=SA@PROJECT_ID.iam.gserviceaccount.com --managed-by=user` | Clés créées ou importées par les utilisateurs, donc à auditer ; `system` : clés gérées par Google |
+| Supprimer une clé | `gcloud iam service-accounts keys delete KEY_ID --iam-account=SA@PROJECT_ID.iam.gserviceaccount.com` | La clé ne permet plus de s'authentifier ; les jetons courts déjà émis avec elle restent valables jusqu'à leur expiration |
 | Autoriser l'emprunt d'identité | `gcloud iam service-accounts add-iam-policy-binding SA@PROJECT_ID.iam.gserviceaccount.com --member=user:EMAIL --role=roles/iam.serviceAccountTokenCreator` | Rôle donné **sur le compte de service**, pas sur le projet : l'utilisateur peut émettre des jetons courts pour ce seul compte |
 | Autoriser l'attachement à une ressource | `gcloud iam service-accounts add-iam-policy-binding SA@PROJECT_ID.iam.gserviceaccount.com --member=user:EMAIL --role=roles/iam.serviceAccountUser` | Permet de déployer une VM, un service Cloud Run ou un job avec ce compte de service |
 | Obtenir un jeton en tant que compte de service | `gcloud auth print-access-token --impersonate-service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Jeton court, sans clé |
@@ -79,7 +79,7 @@ Un principal s'écrit `user:EMAIL`, `group:EMAIL`, `serviceAccount:EMAIL` ou `do
 | Rôles attribuables sur une ressource | `gcloud iam list-grantable-roles //cloudresourcemanager.googleapis.com/projects/PROJECT_ID` | Rôles applicables à ce type de ressource |
 | Créer un rôle personnalisé | `gcloud iam roles create ROLE_ID --project=PROJECT_ID --title="Lecteur des jobs" --permissions=bigquery.jobs.get,bigquery.jobs.list --stage=GA` | Rôle `projects/PROJECT_ID/roles/ROLE_ID` ; `--file=role.yaml` pour une définition en fichier |
 | Ajouter des permissions à un rôle personnalisé | `gcloud iam roles update ROLE_ID --project=PROJECT_ID --add-permissions=bigquery.jobs.create` | `--remove-permissions` pour en retirer |
-| Partir d'un rôle prédéfini | `gcloud iam roles copy --source=roles/viewer --destination=ROLE_ID --dest-project=PROJECT_ID` | Copie à élaguer ensuite |
+| Partir d'un rôle prédéfini | `gcloud iam roles copy --source=roles/storage.objectViewer --destination=ROLE_ID --dest-project=PROJECT_ID` | Copie à élaguer ensuite |
 | Supprimer un rôle personnalisé | `gcloud iam roles delete ROLE_ID --project=PROJECT_ID` | Récupérable par `gcloud iam roles undelete` pendant 7 jours ; les liaisons qui le citent restent mais n'ont plus d'effet |
 
 ### Règles d'administration
@@ -89,7 +89,8 @@ Un principal s'écrit `user:EMAIL`, `group:EMAIL`, `serviceAccount:EMAIL` ou `do
 | Règles définies sur un projet | `gcloud org-policies list --project=PROJECT_ID` | Contraintes qui ont une règle à ce niveau ; `--show-unset` pour toutes |
 | Règle effective (héritage compris) | `gcloud org-policies describe iam.managed.disableServiceAccountKeyCreation --project=PROJECT_ID --effective` | Résultat de la hiérarchie pour cette contrainte |
 | Appliquer une règle depuis un fichier | `gcloud org-policies set-policy policy.yaml` | Fichier YAML : `name: projects/PROJECT_ID/policies/CONTRAINTE`, puis `spec:` → `rules:` → `- enforce: true` pour une contrainte booléenne |
-| Revenir à la règle héritée | `gcloud org-policies reset CONTRAINTE --project=PROJECT_ID` | La règle du parent s'applique de nouveau |
+| Revenir à la règle héritée | `gcloud org-policies delete CONTRAINTE --project=PROJECT_ID` | La règle du parent s'applique de nouveau |
+| Rétablir le comportement par défaut de la contrainte | `gcloud org-policies reset CONTRAINTE --project=PROJECT_ID` | Les règles définies plus haut dans la hiérarchie sont ignorées sur ce projet |
 
 ### Audit à l'échelle de l'organisation
 
