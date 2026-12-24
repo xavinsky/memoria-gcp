@@ -38,7 +38,7 @@ La liste à jour des langues et des fonctions par modèle et par emplacement se 
 | Besoin | Méthode | Limites | Résultat |
 |---|---|---|---|
 | Extrait court, réponse immédiate | `client.recognize(request=RecognizeRequest(...))`, audio en `content=` ou `uri=` | 1 minute et 10 Mo | `response.results` |
-| Fichier long | `client.batch_recognize(...)` : opération longue | Audio sur Cloud Storage uniquement ; 8 h par fichier (1 h pour `chirp_3`, 20 min avec horodatage au mot) ; 15 fichiers par requête | En ligne (un seul fichier) ou JSON dans un bucket |
+| Fichier long | `client.batch_recognize(...)` : opération longue | Audio sur Cloud Storage uniquement ; 8 h par fichier (1 h pour `chirp_3`, 20 min avec horodatage au mot) ; 5 fichiers par requête | En ligne (un seul fichier) ou JSON dans un bucket |
 | Direct (micro, téléphonie) | `client.streaming_recognize(requests=générateur)` | 5 minutes par flux, 25 Ko d'audio par message, envoi au rythme du temps réel | Itérateur de réponses, résultats intermédiaires possibles |
 | Coût réduit, délai accepté | `batch_recognize(..., processing_strategy=DYNAMIC_BATCHING)` | Lots uniquement | Facturé à un tarif réduit par rapport au traitement standard |
 
