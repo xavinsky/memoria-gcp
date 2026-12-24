@@ -26,9 +26,9 @@ Google Cloud propose la chaîne à plusieurs niveaux d'intégration. Plus on des
 | **Vector Search** | Fichiers d'embeddings, index, endpoint | Entièrement à sa charge | Vecteurs denses et creux (hybride) ; reclassement à ajouter | Mise à jour en flux ou reconstruction par lots | Restrictions (*restricts*) par vecteur | Nœuds de l'endpoint tant qu'il est déployé, construction d'index |
 | **Base de données** (AlloyDB, BigQuery, Cloud SQL, Spanner, Firestore, Memorystore) | SQL ou API de la base | À sa charge ; embeddings calculables en SQL | Selon la base (voir ci-dessous) | Transactionnelle : le fragment est à jour dès l'écriture | Les droits de la base (lignes, vues, clauses `WHERE`) | Celle de la base |
 
-- **Ancrage Google Search.** Pour l'actualité et les connaissances publiques. La réponse porte des métadonnées d'ancrage et des suggestions de recherche, **à afficher obligatoirement** en production. Cet outil ne se combine pas, dans une même requête, avec l'appel de fonctions ou l'outil RAG Engine. Facturé par requête de recherche d'ancrage, en plus des jetons ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
+- **Ancrage Google Search.** Pour l'actualité et les connaissances publiques. La réponse porte des métadonnées d'ancrage et des suggestions de recherche, **à afficher** en production ; au tarif standard, l'affichage des suggestions devient facultatif sous un million de requêtes ancrées par jour. Cet outil ne se combine pas, dans une même requête, avec l'appel de fonctions ou l'outil RAG Engine. Facturé par requête de recherche d'ancrage, en plus des jetons ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 - **Agent Search** est le choix par défaut pour un corpus documentaire : PDF, HTML, pages web, tables BigQuery, Drive et applications tierces par connecteurs. Le même data store sert l'application de recherche, l'outil de récupération d'un agent et l'ancrage de Gemini (outil `Retrieval` avec `VertexAISearch`). Le découpage s'active à la création du data store et ne se change plus.
-- **RAG Engine** convient quand on veut régler la chaîne sans l'écrire. Il tourne en mode *Serverless* (vecteurs dans une collection Agent Retrieval de son projet, pas de CMEK) ou *Spanner* (instance Spanner dédiée gérée par le service, CMEK, paliers Basic ou Scaled). Il accepte aussi Pinecone ou Weaviate. Son module Python est `vertexai.rag`.
+- **RAG Engine** convient quand on veut régler la chaîne sans l'écrire. Il tourne en mode *Serverless* (vecteurs dans une collection Agent Retrieval de son projet, pas de CMEK) ou *Spanner* (instance Spanner dédiée gérée par le service, CMEK, paliers Basic ou Scaled). Il accepte aussi Pinecone ou Weaviate. En Python, il se pilote par `agentplatform.Client().rag` (le module `vertexai.rag` est déprécié). En `us-central1`, `us-east1`, `us-east4` et `europe-west1`, l'accès des nouveaux projets passe par une liste d'autorisation.
 - **Agent Retrieval** (*Vector Search 2.0* dans l'API) est un moteur de recherche géré : il stocke les objets et leurs vecteurs, calcule les embeddings et combine plusieurs recherches. **Vector Search** (classes `MatchingEngineIndex` du SDK `aiplatform`) n'est qu'un index ANN servi sur des machines réservées : les documents vivent ailleurs.
 
 ## Vecteurs dans la base qu'on a déjà
@@ -39,14 +39,14 @@ Si les fragments et leurs métadonnées vivent déjà en base, la recherche vect
 |---|---|---|
 | **[AlloyDB](#alloydb)** | Extension `vector` (pgvector), index `scann` de `alloydb_scann` | `embedding('MODEL', texte)` appelle Agent Platform depuis le SQL ; filtres et jointures dans la même requête ; index conseillé au-delà de 10 000 lignes |
 | **[Cloud SQL](#cloud-sql)** | PostgreSQL : pgvector, index HNSW ; MySQL : type `VECTOR`, index ScaNN | PostgreSQL : `embedding()` de `google_ml_integration`, comme AlloyDB ; MySQL : un seul index vectoriel par table |
-| **[BigQuery](#bigquery)** | `VECTOR_SEARCH`, `AI.SEARCH`, index `IVF` ou `TREE_AH` | Embeddings par `AI.GENERATE_EMBEDDING` ou colonne générée tenue à jour ; recherche hybride avec `lexical_search_columns` ; index inutilisé sous 10 Mo et en édition Standard |
+| **[BigQuery](#bigquery)** | `VECTOR_SEARCH`, `AI.SEARCH`, index `IVF` ou `TREE_AH` | Embeddings par `AI.GENERATE_EMBEDDING` ou colonne générée tenue à jour ; recherche hybride avec `lexical_search_columns` [!PREVERSION] ; index inutilisé sous 10 Mo et en édition Standard |
 | **[Spanner](#spanner)** | `COSINE_DISTANCE` (exact), `APPROX_COSINE_DISTANCE` avec index vectoriel | Éditions Enterprise et Enterprise Plus ; la fonction approchée impose `ORDER BY … LIMIT` et un filtre `IS NOT NULL` |
 | **[Firestore](#firestore)** | `find_nearest` sur un index vectoriel `flat` | Recherche exacte ; 2 048 dimensions au plus ; filtre préalable par un index composite |
 | **[Memorystore](#memorystore)** | Valkey : index HNSW (approché) ou FLAT (exact) | Latence la plus faible, données en mémoire ; adapté au cache sémantique |
 
 ## Embeddings, découpage, hybride, reclassement
 
-**Modèles d'embeddings** (Agent Platform, septembre 2026) :
+**Modèles d'embeddings** (Agent Platform, décembre 2026) :
 
 | Modèle | Entrées | Dimensions | Jetons par entrée | Type de tâche |
 |---|---|---|---|---|
@@ -162,7 +162,7 @@ Mesurer séparément la récupération et la génération : une mauvaise répons
 ## Alternatives en logiciel libre
 
 - **pgvector** (licence PostgreSQL) : l'extension utilisée par AlloyDB et Cloud SQL, sur un PostgreSQL autogéré ; index HNSW ou IVFFlat, filtres, jointures et droits de la base, mais pas de ScaNN ni de fonction `embedding()` : les vecteurs se calculent hors de la base.
-- **Qdrant** (Apache 2.0), **Milvus** (Apache 2.0), **Weaviate** (BSD 3-Clause) : bases vectorielles dédiées, avec filtrage sur métadonnées et recherche hybride dense et creuse ; l'équivalent d'Agent Retrieval, à dimensionner et à exploiter soi-même. Weaviate est aussi l'une des bases acceptées par RAG Engine.
+- **Qdrant** (Apache 2.0), **Milvus** (Apache 2.0), **Weaviate** (BSD 3-Clause, hors répertoire `wl/` des fonctions d'entreprise, sous licence propriétaire) : bases vectorielles dédiées, avec filtrage sur métadonnées et recherche hybride dense et creuse ; l'équivalent d'Agent Retrieval, à dimensionner et à exploiter soi-même. Weaviate est aussi l'une des bases acceptées par RAG Engine.
 - **OpenSearch** (Apache 2.0) : plein texte BM25 et k-NN dans le même moteur, fusion hybride et reclassement dans un pipeline de recherche ; le plus proche d'Agent Search côté index, sans l'analyse de mise en page ni les connecteurs.
 - **Valkey** (BSD 3-Clause) avec son module **valkey-search** (BSD 3-Clause) : index HNSW et FLAT en mémoire, comme Memorystore, pour un cache sémantique.
 - **LlamaIndex** (MIT), **Haystack** (Apache 2.0) : la chaîne complète d'ingestion, découpage, récupération hybride, reclassement et génération citée, soit le rôle de RAG Engine ; **Docling** (MIT) fait le découpage structuré des PDF.
