@@ -41,11 +41,11 @@ docs:
 
 Outil de conteneurisation d'applications qui tournent sur des VM : il extrait l'application et son environnement du système source et produit de quoi la faire tourner en conteneur, sans accès au code source ni réécriture. Il se présente comme une CLI, `m2c`, exécutée sur un poste de travail ; il n'a pas d'interface dans la console.
 
-- **Étapes** : `m2c copy` copie le système de fichiers de la machine source (SSH direct, ou `gcloud` pour une VM Compute Engine) ; `m2c analyze` en tire un **plan de migration** (`config.yaml`) qu'on édite ; `m2c generate` produit les artefacts ; `m2c migrate-data`, facultatif, recopie les données dans des volumes persistants.
+- **Étapes** : `m2c copy` copie le système de fichiers de la machine source (SSH direct, ou `gcloud` pour une VM Compute Engine) ; `m2c analyze` en tire un **plan de migration** (`config.yaml`) qu'on édite ; `m2c generate` produit les artefacts ; `m2c migrate-data`, facultatif, recopie les données dans des volumes persistants. Pour Windows IIS, il n'y a pas de copie : `m2c analyze` lit les images disque VHD ou VHDX de la VM.
 - **Artefacts** : un ou plusieurs Dockerfile, des manifestes de déploiement Kubernetes et une configuration Skaffold, à intégrer ensuite dans une chaîne CI/CD pour maintenir l'image.
 - **Plugins** par type de charge : **conteneur système Linux** (tout l'espace utilisateur de la VM, relancé par un gestionnaire de services qui démarre les services d'origine), Apache Tomcat, Apache HTTP Server, JBoss et WildFly, IBM WebSphere (traditionnel et Liberty), WordPress, applications Windows IIS. Les plugins Java demandent Java SE 8 ou plus.
 - **Cibles** : GKE (Standard, Autopilot, GKE Enterprise) ; Cloud Run pour une charge sans état.
-- **Poste de migration** : Linux 64 bits pour les charges Linux, Windows Server 2019 pour IIS, avec l'espace disque nécessaire pour la copie. Par défaut, l'analyse refuse une image dont les couches dépassent 15 Go.
+- **Poste de migration** : Linux 64 bits pour les charges Linux, Windows Server 2019 pour IIS, avec l'espace disque nécessaire pour la copie. Pour un conteneur système Linux, une image dont les couches dépassent 15 Go fait échouer la génération (contrôle désactivable à l'analyse par `skip_size_checks`).
 - **Évaluation** : l'aptitude d'une VM à la conteneurisation se mesure avec la CLI mcdc de [Migration Center](#migration-center).
 - **Facturation** : l'outil est gratuit ; on paie le cluster GKE ou le service Cloud Run cible.
 - **État du produit** : les versions récentes des plugins ne contiennent que des correctifs de vulnérabilités, et la liste des systèmes sources testés s'arrête à RHEL 8, Debian 10, Ubuntu 19.04 et SUSE 15.
@@ -58,11 +58,12 @@ Outil de conteneurisation d'applications qui tournent sur des VM : il extrait l'
 **À éviter** pour une application dont on maîtrise le code : un Dockerfile écrit à la main, construit par [Cloud Build](#cloud-build), donne une image plus petite et plus propre qu'une copie de système de fichiers. Pour une charge qu'on ne veut pas toucher, [Migrate to Virtual Machines](#migrate-to-virtual-machines) la reprend telle quelle sur Compute Engine.
 
 > [!WARNING]
-> Un conteneur système Linux embarque tout le système de fichiers de la VM, bibliothèques obsolètes comprises : les failles de l'OS source suivent l'application dans l'image. Faire analyser l'image par [Artifact Analysis](#artifact-analysis) avant la mise en production.
+> Un conteneur système Linux embarque tout le système de fichiers de la VM, bibliothèques obsolètes comprises : les failles de l'OS source suivent l'application dans l'image. Faire analyser l'image par [Artifact Analysis](#artifact-analysis) avant la mise en production, en vérifiant que l'OS source est couvert : des versions anciennes acceptées par l'outil (Debian 10 et antérieures, RHEL 6) ne le sont pas.
 
 ## Alternatives en logiciel libre
 
-- **Konveyor** (projet CNCF) : analyse d'applications Java et .NET en vue de leur modernisation, et **Move2Kube**, qui génère Dockerfile et manifestes Kubernetes à partir d'une application existante.
+- **Konveyor** (projet CNCF) : analyse du code d'applications Java, .NET, Go et Node.js en vue de leur modernisation.
+- [!SOMMEIL] **Move2Kube** (projet Konveyor) : génère Dockerfile et manifestes Kubernetes à partir des fichiers sources d'une application existante.
 - **Buildpacks** (Cloud Native Buildpacks, Paketo) : construction d'une image à partir du code source, sans Dockerfile.
 - **KubeVirt** : garder la VM telle quelle, mais la faire tourner sur Kubernetes à côté des conteneurs.
 - **Skaffold** : l'outil de construction et de déploiement que les artefacts générés utilisent déjà.
