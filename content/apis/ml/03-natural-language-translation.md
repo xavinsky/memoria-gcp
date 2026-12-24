@@ -6,7 +6,7 @@ Deux API de traitement du texte, chacune avec sa bibliothèque : `google-cloud-l
 
 ## Natural Language : v1 ou v2 [!DECONSEILLE]
 
-Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde un intérêt sur de gros volumes de textes courts, où le coût par caractère l'emporte.
+Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde un intérêt pour des notes comparables dans le temps et pour sa taxonomie fixe.
 
 | Fonction | Méthode Python | v2 | v1 | Remarque |
 |---|---|---|---|---|
@@ -125,7 +125,7 @@ La v2, dite *Basic* (`translate_v2.Client`), ne connaît ni glossaire, ni docume
 
 La frontière est tracée dans [Choisir une approche ML](#choisir-une-approche-ml) et dans la section « À éviter » de chaque fiche.
 
-- **Natural Language** gagne pour un grand volume de textes courts, facturés à l'unité de 1 000 caractères, et pour une note de sentiment ou une taxonomie qui doivent rester comparables dans le temps. **Gemini** ([Appeler Gemini](#appeler-gemini)) gagne dès qu'il faut une catégorie maison, un champ hors des types d'entités, une explication, ou une sortie au schéma libre.
+- **Natural Language** gagne pour une note de sentiment ou une taxonomie qui doivent rester comparables dans le temps. **Gemini** ([Appeler Gemini](#appeler-gemini)) gagne dès qu'il faut une catégorie maison, un champ hors des types d'entités, une explication, ou une sortie au schéma libre.
 - **Translation** : le Translation LLM est lui-même un modèle Gemini spécialisé dans la traduction. L'API reste le bon choix pour la traduction pure : glossaire, format de document conservé, lots depuis Cloud Storage, coût au caractère prévisible. **Gemini** gagne quand la traduction se mêle à une autre tâche : résumer dans une autre langue, réécrire selon une consigne de ton, adapter plutôt que traduire.
 
 ## Pièges

@@ -19,7 +19,7 @@ schema:
     - {from: run, to: nl, text: "annotateText renvoie sentiment, entités et modération en une seule requête"}
     - {from: run, to: bq, text: "Le texte et les scores sont insérés dans la table d'analyses"}
     - {from: bq, to: lk, text: "Tableaux de bord et requêtes SQL des équipes produit"}
-deprecie: "Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde un intérêt sur de gros volumes de textes courts, où le coût par caractère l'emporte."
+deprecie: "Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde un intérêt pour des notes comparables dans le temps et pour sa taxonomie fixe."
 docs:
   Page produit: https://cloud.google.com/natural-language
   Documentation: https://docs.cloud.google.com/natural-language/docs
@@ -56,7 +56,7 @@ docs:
 - Filtrer les contenus nuisibles avant publication.
 - Alimenter une table [BigQuery](#bigquery) de métriques calculées sur du texte.
 
-**À éviter** dès que la tâche demande une catégorie maison, une extraction de champs qui n'entrent pas dans les types d'entités prévus, une nuance de ton ou une explication : un modèle Gemini avec une sortie structurée imposée fait tout cela sans entraînement. Le fonds documentaire de l'API est d'ailleurs stable, sa dernière note de version datant de 2023. L'API reste préférable pour du **volume élevé de textes courts** où le coût par 1 000 caractères bat largement le coût par jeton, quand il faut une note de sentiment comparable dans le temps, et quand la taxonomie fixe suffit.
+**À éviter** dès que la tâche demande une catégorie maison, une extraction de champs qui n'entrent pas dans les types d'entités prévus, une nuance de ton ou une explication : un modèle Gemini avec une sortie structurée imposée fait tout cela sans entraînement. Le fonds documentaire de l'API est d'ailleurs stable, sa dernière note de version datant de 2023. L'API reste préférable quand il faut une note de sentiment comparable dans le temps, et quand la taxonomie fixe suffit.
 
 ## Alternatives en logiciel libre
 
