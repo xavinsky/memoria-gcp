@@ -3,7 +3,7 @@ title: "Lakehouse : tables ouvertes et gouvernance"
 id: lakehouse-architecture
 ---
 
-Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un stockage objet, et leur ajoute ce qu'offre un entrepôt : tables transactionnelles, schéma, sécurité fine, performances. Quatre briques le composent : le **stockage objet**, un **format de table ouvert** ([Iceberg](#lexterm-iceberg-apache-iceberg)), un **catalogue partagé** qui tient les métadonnées, et **plusieurs moteurs** qui lisent et écrivent les mêmes tables. La gouvernance — recherche, lignage, qualité, droits — s'applique au-dessus, quel que soit le moteur.
+Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un stockage objet, et leur ajoute ce qu'offre un entrepôt : tables transactionnelles, schéma, sécurité fine, performances. Quatre briques le composent : le **stockage objet**, un **format de table ouvert** ([Iceberg](#lexterm-iceberg-apache-iceberg)), un **catalogue partagé** qui tient les métadonnées, et **plusieurs moteurs** qui lisent et écrivent les mêmes tables. La gouvernance (recherche, lignage, qualité, droits) s'applique au-dessus, quel que soit le moteur.
 
 ![Architecture d'un lakehouse : moteurs, catalogue, stockage en couches et gouvernance](../../svg/lakehouse-architecture.svg)
 
@@ -18,7 +18,7 @@ Un *lakehouse* garde une seule copie des données, en fichiers ouverts dans un s
 | Gouvernance | [Knowledge Catalog](#knowledge-catalog) | Catalogage automatique des tables, découverte, lignage, qualité, profil, glossaire |
 | Sécurité | IAM, *policy tags*, sécurité des lignes, masquage | Droits portés par BigQuery et le catalogue, jamais par l'accès direct au bucket |
 
-Depuis BigQuery, une table du catalogue se nomme `PROJECT_ID.CATALOG.NAMESPACE.TABLE` ; depuis Spark ou Trino, l'entrepôt (*warehouse*) se désigne par `bl://projects/PROJECT_ID/catalogs/CATALOG_ID`. Le produit s'appelle Lakehouse, mais l'API, `gcloud` et les rôles IAM gardent le préfixe `biglake`.
+Depuis BigQuery, une table du catalogue se nomme `PROJECT_ID.CATALOG.NAMESPACE.TABLE` ; depuis Spark ou Trino, l'entrepôt (*warehouse*) d'un catalogue à plusieurs buckets, le type recommandé, se désigne par `bl://projects/PROJECT_ID/catalogs/CATALOG_ID`. Le produit s'appelle Lakehouse, mais l'API, `gcloud` et les rôles IAM gardent le préfixe `biglake`.
 
 ## Choisir le type de table
 
@@ -31,14 +31,14 @@ La question qui tranche est celle du moteur qui écrit : c'est lui qui gère les
 | **Table native BigQuery** | Stockage BigQuery | BigQuery | Lecture par l'API Storage Read (connecteurs Spark, Trino) | Colonnes, lignes, masquage, vues autorisées | Aucune |
 | **Table Iceberg gérée** par BigQuery | Vos buckets, Iceberg + Parquet | BigQuery seul (DML, API Storage Write) | Lecture de l'instantané de métadonnées exporté | Colonnes, lignes, masquage ; ni vues autorisées, ni vues matérialisées | Automatique : compactage, *clustering*, ramasse-miettes, facturés en DCU |
 | **Table Iceberg du catalogue** (REST) | Vos buckets, Iceberg | Moteurs open source ; BigQuery en DML [!PREVERSION] | Lecture et écriture par tout client Iceberg REST | IAM au niveau catalogue, espace de noms ou table ; lignes et masquage par BigQuery | Par vous, ou par Google [!PREVERSION] |
-| **Table Hive du catalogue** | Vos buckets, Parquet, ORC, Avro | Spark, Hive | BigQuery en lecture | IAM au niveau table | Par vous |
+| **Table Hive du catalogue** | Vos buckets, Parquet, ORC, Avro, Delta Lake | Spark, Hive | BigQuery en lecture | IAM au niveau table | Par vous |
 | **Table BigLake** (externe avec connexion) | Cloud Storage, S3 ou Azure (BigQuery Omni) | Le producteur des fichiers ; BigQuery lit seulement | Connecteurs BigQuery, avec les mêmes contrôles | Colonnes, lignes ; masquage sur Cloud Storage | Par le producteur des fichiers |
-| **Accès multicloud** | S3, Azure ou Cloud Storage, catalogue AWS Glue, Databricks Unity, Snowflake Horizon | Le propriétaire du catalogue distant | Lecture par Iceberg REST | IAM au niveau table | Hors Google Cloud |
+| **Accès multicloud** | S3, Azure ou Cloud Storage, catalogue AWS Glue, Databricks Unity, Snowflake Horizon, Workday, SAP Business Data Cloud | Le propriétaire du catalogue distant | Lecture par Iceberg REST | IAM au niveau table | Hors Google Cloud |
 
 La documentation Lakehouse recommande par défaut les **tables Iceberg du catalogue, servies par le point Iceberg REST** : c'est la configuration la plus interopérable entre les moteurs open source et BigQuery. Quand BigQuery est le seul à écrire, la table Iceberg gérée offre la même expérience qu'une table native, avec les fichiers dans vos buckets.
 
 > [!WARNING]
-> Les **tables externes Iceberg** [!DECONSEILLE] de BigQuery (métadonnées gérées hors de Google Cloud, lecture seule) sont déconseillées par la documentation, qui oriente vers le catalogue d'exécution et son accès multicloud.
+> Les **tables externes Iceberg** [!DECONSEILLE] de BigQuery (métadonnées gérées hors de Google Cloud, lecture seule) sont déconseillées par la documentation, qui oriente vers le catalogue d'exécution et son accès multicloud, sauf pour des fichiers sur Azure Blob Storage ou un catalogue distant non pris en charge.
 
 Créer une table Iceberg gérée par BigQuery, dans un bucket accessible au compte de service de la connexion :
 
@@ -46,7 +46,8 @@ Créer une table Iceberg gérée par BigQuery, dans un bucket accessible au comp
 CREATE TABLE DATASET.ventes (
   id INT64,
   montant NUMERIC,
-  jour DATE
+  jour DATE,
+  region STRING
 )
 CLUSTER BY id
 WITH CONNECTION `PROJECT_ID.REGION.CONNECTION`
@@ -64,7 +65,7 @@ EXPORT TABLE METADATA FROM DATASET.ventes;
 - **Un seul moteur, BigQuery ?** Les tables natives sont plus simples, plus rapides et portent toute la sécurité fine. Le lakehouse ne se justifie pas (voir [Choisir une base de données](#choisir-une-base)).
 - **Des équipes Spark, Flink ou Trino écrivent aussi ?** Le catalogue partagé évite deux copies et leur synchronisation : c'est le cas d'école.
 - **Les données doivent-elles rester dans un format ouvert ?** Réversibilité, obligation de garder les fichiers dans ses propres buckets, lecture par un outil tiers : tables Iceberg, gérées par BigQuery si lui seul écrit.
-- **Un metastore Hive existe déjà ?** Le point Hive du catalogue le remplace sans réécrire les jobs.
+- **Un metastore Hive existe déjà ?** Le point Hive du catalogue le remplace sans réécrire les jobs qui s'en tiennent au sous-ensemble pris en charge (ni fonctions utilisateur, ni transactions, ni Kerberos).
 - **Les données restent chez un autre fournisseur ?** L'accès multicloud interroge un catalogue Glue ou Unity sans migration, ou une table BigLake lit S3 ou Azure par BigQuery Omni.
 - **Faut-il de la sécurité au niveau ligne ?** Les politiques d'accès aux lignes de BigQuery couvrent les tables natives, BigLake, Iceberg gérées et Iceberg du catalogue d'exécution, pas les catalogues fédérés du multicloud. Sur les tables du catalogue, elles se posent en DDL BigQuery et leur filtre n'admet pas de sous-requête.
 
@@ -84,14 +85,14 @@ La couche or est en général servie par BigQuery, pour les performances et la s
 
 - **Catalogage** : les tables enregistrées dans le catalogue d'exécution sont inscrites automatiquement dans Knowledge Catalog, comme les datasets et tables BigQuery.
 - **Découverte** : une analyse de découverte parcourt un bucket et crée des tables BigLake ou externes pour les données structurées, des **tables d'objets** pour les fichiers non structurés (réglages ci-dessous).
-- **Lignage** : alimenté automatiquement par BigQuery, Dataflow, Managed Service for Apache Spark, Cloud Data Fusion ou Managed Service for Apache Airflow, jusqu'à la colonne dans BigQuery et sur les tables Iceberg ; il sert l'analyse d'impact avant un changement de schéma.
-- **Qualité et profil** : analyses planifiées sur les tables BigQuery et les tables du catalogue Iceberg REST, résultats publiés dans le catalogue.
+- **Lignage** : une fois l'API Data Lineage activée, remonté par BigQuery, Dataflow, Managed Service for Apache Spark, Cloud Data Fusion ou Managed Service for Apache Airflow, jusqu'à la colonne pour les jobs BigQuery et Spark ; il sert l'analyse d'impact avant un changement de schéma.
+- **Qualité et profil** : analyses planifiées sur les tables BigQuery et les tables Iceberg et Hive du catalogue d'exécution, résultats publiables dans Knowledge Catalog.
 - **Sens métier** : glossaires, descriptions de colonnes, aspects.
 
 Pour un *data mesh*, où chaque domaine métier produit et publie ses données :
 
 - [!PREVERSION] les **domaines de données** regroupent les ressources par domaine, indépendamment des dossiers et projets, avec un propriétaire par domaine ;
-- les **produits de données** empaquettent des assets BigQuery avec leur documentation, leur contrat et des groupes d'accès que le consommateur demande en libre-service ;
+- les **produits de données** empaquettent des assets (datasets, tables et vues BigQuery, buckets Cloud Storage, objets Looker) avec leur documentation, leur contrat et des groupes d'accès que le consommateur demande en libre-service ;
 - les *lakes*, *zones* et *assets* regroupent logiquement des buckets et des datasets (détail ci-dessous).
 
 Côté ressources, un projet par domaine producteur garde la facturation et les droits séparés (voir [Organiser BigQuery](#organiser-bigquery)) ; le partage BigQuery (*BigQuery sharing*) publie des datasets vers d'autres projets ou organisations sans copie.
@@ -108,7 +109,7 @@ Côté ressources, un projet par domaine producteur garde la facturation et les 
 - Le démarrage rapide *Build a data mesh* fait du lac le **domaine**, et des zones les équipes ou les contrats de données à l'intérieur du domaine, avec au moins une zone brute et une zone organisée par domaine. La zone brute recouvre la couche bronze, la zone organisée les couches argent et or.
 - L'identifiant d'une zone devient le nom d'un dataset BigQuery : il doit être unique dans le projet, même entre deux lacs.
 - La découverte se règle sur la zone (motifs d'inclusion et d'exclusion, options CSV et JSON, planning cron, toutes les 60 minutes par défaut et jamais plus souvent) ; un asset hérite de ce réglage sauf s'il porte le sien.
-- La documentation actuelle ne traite des lacs et des zones que dans ce démarrage rapide et dans la référence de l'API (`lakes`, `zones`, `assets`). Ses pages de concepts organisent le *data mesh* par **domaines de données**, indépendants des projets et des dossiers, qui accueillent projets, datasets, tables et produits de données, et par **produits de données** ; la découverte s'y fait par des analyses autonomes. Un nouveau lac se construit donc sur domaines, produits de données et analyses de découverte ; lacs et zones se rencontrent dans des environnements existants.
+- La documentation actuelle n'explique la mise en œuvre des lacs et des zones que dans ce démarrage rapide et dans la référence de l'API (`lakes`, `zones`, `assets`). Ses pages de concepts organisent le *data mesh* par **domaines de données** [!PREVERSION], indépendants des projets et des dossiers, qui accueillent projets, datasets, tables et produits de données, et par **produits de données** ; la découverte s'y fait par des analyses autonomes. Un nouveau *data mesh* se construit donc sur domaines, produits de données et analyses de découverte ; lacs et zones se rencontrent dans des environnements existants.
 
 ### Régler la découverte
 
@@ -150,11 +151,11 @@ Un dossier donne une table : la découverte ne regroupe que des fichiers de mêm
 |---|---|---|---|
 | **IAM** | Projet, dataset, table ; catalogue, espace de noms, table | Tous les types | Rôles BigQuery et `biglake` |
 | ***Policy tags*** | Colonne | Natives, BigLake, Iceberg gérées | Taxonomie de tags posée sur les colonnes ; lecture réservée aux titulaires de *Fine-Grained Reader* sur le tag |
-| **Masquage dynamique** | Colonne | Natives, BigLake sur Cloud Storage, Iceberg gérées, Iceberg du catalogue (règle posée sur la colonne, sans *policy tag*) | Valeur remplacée à la lecture par `NULL`, une valeur par défaut ou un hachage, selon l'utilisateur |
-| **Politique d'accès aux lignes** | Ligne | Natives, BigLake, Iceberg gérées, Iceberg du catalogue | Filtre évalué à chaque requête, par groupe |
+| **Masquage dynamique** | Colonne | Natives, BigLake sur Cloud Storage, Iceberg gérées, Iceberg du catalogue (règle posée sur la colonne, sans *policy tag*) | Valeur remplacée à la lecture par `NULL`, une valeur par défaut, un hachage ou un masque partiel, selon l'utilisateur |
+| **Politique d'accès aux lignes** | Ligne | Natives, BigLake, Iceberg gérées, Iceberg du catalogue | Filtre évalué à chaque requête, selon l'utilisateur ou le groupe |
 | **Vue autorisée** | Sous-ensemble de lignes et colonnes | Natives, BigLake | La vue lit la table ; le lecteur n'a de droit que sur la vue |
 | **Dataset autorisé** | Toutes les vues d'un dataset | Idem | Autorise en bloc les vues d'un dataset sur un autre, sans les déclarer une à une |
-| **Credential vending** | Chemin de fichiers | Tables du catalogue Iceberg REST | Le catalogue délivre au moteur un jeton court, limité aux fichiers de la requête ; sur une table à lignes filtrées ou colonnes masquées, seulement à qui a l'accès complet |
+| **Credential vending** | Chemin de fichiers | Tables du catalogue Iceberg REST | Le catalogue délivre au moteur un jeton court, limité aux chemins de la table ; sur une table à lignes filtrées ou colonnes masquées, seulement à qui a l'accès complet |
 
 ```sql
 CREATE ROW ACCESS POLICY filtre_emea
@@ -164,7 +165,7 @@ FILTER USING (region = 'EMEA');
 ```
 
 > [!WARNING]
-> Un droit de lecture direct sur le bucket contourne tous ces contrôles : n'importe quel moteur lit alors les fichiers Parquet en clair. Le schéma recommandé ne donne l'accès aux fichiers qu'au compte de service de la **connexion** BigQuery, et fait passer les moteurs externes par l'API BigQuery Storage, qui applique *policy tags* et masquage.
+> Un droit de lecture direct sur le bucket contourne tous ces contrôles : n'importe quel moteur lit alors les fichiers Parquet en clair. Pour une table BigLake, seul le compte de service de la **connexion** BigQuery accède aux fichiers, et les moteurs externes passent par l'API BigQuery Storage, qui applique la sécurité des lignes et des colonnes. Pour les tables Iceberg du catalogue, activer le *credential vending*.
 
 Le détail des droits (rôles, comptes de service, périmètres VPC Service Controls) relève de l'onglet Plateforme ; la détection des données sensibles, de [Sensitive Data Protection](#sensitive-data-protection).
 
@@ -175,5 +176,5 @@ Le détail des droits (rôles, comptes de service, périmètres VPC Service Cont
 - **Unity Catalog** (Apache 2.0, version open source) : catalogue de tables et de fichiers compatible avec l'API Iceberg REST et le metastore Hive, qui gère aussi les tables Delta Lake.
 - **Trino** et **Apache Spark** (Apache 2.0) : les moteurs qui lisent et écrivent les mêmes tables ; ce sont eux, et non un service géré, qui assurent le compactage et l'expiration des instantanés.
 - **Delta Lake** et **Apache Hudi** (Apache 2.0) : formats de table concurrents d'Iceberg, avec transactions et *time travel* ; Hudi vise surtout les mises à jour fréquentes issues du CDC.
-- **DataHub** et **OpenMetadata** (Apache 2.0) : catalogue, lignage au niveau colonne, glossaire et contrôles de qualité, le rôle de Knowledge Catalog ; les domaines et produits de données y existent aussi.
-- **Apache Ranger** (Apache 2.0) : politiques d'accès centralisées avec filtrage des lignes et masquage de colonnes, appliquées par des greffons dans Hive, Spark ou Trino ; l'équivalent des *policy tags* et des politiques d'accès aux lignes, moteur par moteur.
+- **DataHub** (Apache 2.0) et **OpenMetadata** (Apache 2.0, sauf les connecteurs d'ingestion, sous Collate Community License, non libre) : catalogue, lignage au niveau colonne, glossaire et suivi des contrôles de qualité, le rôle de Knowledge Catalog ; les domaines et produits de données y existent aussi.
+- **Apache Ranger** (Apache 2.0) : politiques d'accès centralisées avec filtrage des lignes et masquage de colonnes, appliquées par des greffons dans Hive ou Trino, et dans Spark par le greffon AuthZ d'Apache Kyuubi ; l'équivalent des *policy tags* et des politiques d'accès aux lignes, moteur par moteur.
