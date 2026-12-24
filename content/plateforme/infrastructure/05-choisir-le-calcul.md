@@ -15,12 +15,12 @@ La première question porte sur la **forme de la charge** : un service qui répo
 |---|---|---|---|---|
 | **Compute Engine** (VM, [MIG](#lexterm-groupe-d-instances-gere-mig)) | Total : OS, noyau, type de machine, *bare metal* | Disques persistants ; MIG avec état | Toutes les séries A et G (voir [Cloud GPUs](#cloud-gpus)), TPU à part | Aucune ; [Spot VMs](#spot-vms) reprises à tout moment |
 | **GKE Standard** | Nœuds et pools : image, DaemonSets, Pods privilégiés, Arm, Windows | Volumes persistants, StatefulSets | GPU et TPU par pool | Aucune ; Pods réordonnancés aux mises à niveau |
-| **GKE Autopilot** | API Kubernetes complète, pas d'accès aux nœuds | Volumes persistants, StatefulSets | GPU et TPU demandés par le Pod | Pods protégés de l'éviction jusqu'à 7 jours |
-| **Cloud Run service** | Conteneur, CPU, mémoire, concurrence ; x86 seulement | Aucun : système de fichiers en mémoire ; montages Cloud Storage ou NFS | L4 ou RTX PRO 6000, un par instance | 60 minutes par requête |
-| **Cloud Run functions** | Code source et déclencheur ; mêmes réglages qu'un service | Aucun | Oui | 60 minutes en HTTP, 9 minutes en événementiel créé par l'API Cloud Functions v2 |
-| **Cloud Run job** | Tâches indexées en parallèle, relances | Aucun | Oui | 168 heures par tâche, 12 heures avec GPU |
-| **Cloud Run worker pool** | Consommateur sans URL ni requête entrante | Aucun | Oui | Aucune |
-| **Batch** | Job de VM : séries, Spot, réservations, MPI | Disques, Filestore, Cloud Storage FUSE | Séries A et G | 14 jours en exécution, 7 jours en Flex-start |
+| **GKE Autopilot** | API Kubernetes sous contraintes de sécurité (Pods privilégiés bloqués, hors partenaires vérifiés), pas d'accès aux nœuds | Volumes persistants, StatefulSets | GPU et TPU demandés par le Pod | Pods protégés de l'éviction jusqu'à 7 jours |
+| **Cloud Run service** | Conteneur, CPU, mémoire, concurrence ; x86 seulement | Rien de persistant : système de fichiers en mémoire, disque éphémère ; montages Cloud Storage ou NFS | L4 ou RTX PRO 6000, un par instance | 60 minutes par requête |
+| **Cloud Run functions** | Code source et déclencheur ; mêmes réglages qu'un service | Comme un service | Oui | 60 minutes en HTTP, 9 minutes en événementiel créé par l'API Cloud Functions v2 |
+| **Cloud Run job** | Tâches indexées en parallèle, relances | Rien de persistant | Oui | 168 heures par tâche, 12 heures avec GPU [!PREVERSION] |
+| **Cloud Run worker pool** | Consommateur sans URL ni point d'entrée équilibré | Rien de persistant | Oui | Aucune |
+| **Batch** | Job de VM : séries, Spot, réservations, MPI | Disques, Filestore, Cloud Storage FUSE | A2 à A4, G2, G4, et N1 avec GPU | 14 jours en exécution, 7 jours en Flex-start |
 
 Limites d'une instance Cloud Run : 8 vCPU et 32 Gio de mémoire (la GPU RTX PRO 6000 entière impose au moins 20 vCPU et 80 Gio), 4 minutes pour démarrer, 1 000 requêtes simultanées. Ce sont les seuils qui envoient une charge vers GKE ; la page *Is my app a good fit for a Cloud Run service?* y ajoute l'absence de système de fichiers local persistant et la capacité à tourner en plusieurs instances simultanées.
 
@@ -36,26 +36,26 @@ Limites d'une instance Cloud Run : 8 vCPU et 32 Gio de mémoire (la GPU RTX PRO 
 | **Cloud Run worker pool** | Nombre d'instances fixé à la main, par un système externe ou par autoscaling sur le processeur [!PREVERSION] | Sans objet | À l'instance, qu'elle travaille ou non | Image standard | Faible : dimensionnement à piloter |
 | **Batch** | Les VM n'existent que pendant le job | Création des VM à chaque job | VM, disques et réseau seulement ; le service est gratuit | Scripts et conteneurs ; définition de job propre à Batch | Faible |
 
-[App Engine](#app-engine) n'apparaît pas dans ces tableaux : Google recommande Cloud Run pour tout nouveau projet, et les notions d'App Engine (service, version, répartition du trafic) s'y transposent presque terme à terme.
+[App Engine](#app-engine) n'apparaît pas dans ces tableaux : Google recommande aux nouveaux utilisateurs Cloud Run de préférence à App Engine, et les notions d'App Engine (service, version, répartition du trafic) s'y transposent presque terme à terme.
 
 ## Questions qui départagent
 
-- **Cloud Run ou GKE Autopilot ?** Cloud Run tant que la charge respecte le contrat de conteneur : HTTP, gRPC ou WebSockets, pas d'état local, 8 vCPU et 32 Gio au plus (hors GPU RTX PRO 6000), x86. Autopilot dès qu'il faut des volumes persistants, des processus de plus de 60 minutes par requête, de l'Arm, des TPU, des opérateurs ou des outils qui parlent à l'API Kubernetes (Helm, CRD), ou un contrôle fin du trafic entre services (NetworkPolicy, Gateway API).
+- **Cloud Run ou GKE Autopilot ?** Cloud Run tant que la charge respecte le contrat de conteneur : HTTP, gRPC ou WebSockets, pas de disque persistant, 8 vCPU et 32 Gio au plus (hors GPU RTX PRO 6000), x86. Autopilot dès qu'il faut des volumes persistants, des processus de plus de 60 minutes par requête, de l'Arm, des TPU, des opérateurs ou des outils qui parlent à l'API Kubernetes (Helm, CRD), ou un contrôle fin du trafic entre services (NetworkPolicy, Gateway API).
 - **Autopilot ou Standard ?** Standard seulement si l'on doit agir sur les nœuds : DaemonSets privilégiés, image de nœud ou noyau particuliers, nœuds Windows, logiciels du Marketplace qui l'exigent. Des demandes de ressources surdimensionnées se paient en nœuds vides en Standard, et en Pods trop chers en Autopilot : dans les deux cas, dimensionner au plus juste.
-- **Cloud Run ou VM pour une charge constante ?** Un service qui ne descend jamais à zéro et occupe plusieurs vCPU en permanence revient moins cher en facturation à l'instance, avec un engagement d'utilisation flexible, ou sur un MIG. Cloud Run garde l'avantage de ne rien avoir à patcher.
-- **Job Cloud Run ou Batch ?** Job Cloud Run pour des tâches en conteneur de moins de 7 jours, sans exigence de machine. Batch pour choisir la série de VM, consommer une réservation, lancer du MPI multi-nœuds ou dépasser les limites d'une instance Cloud Run. Pour un enchaînement d'étapes avec dépendances, ni l'un ni l'autre : un orchestrateur (voir [Orchestration](#orchestration)).
+- **Cloud Run ou VM pour une charge constante ?** Un service qui ne descend jamais à zéro et occupe plusieurs vCPU en permanence peut revenir moins cher en facturation à l'instance, avec un engagement d'utilisation flexible, ou sur un MIG. Cloud Run garde l'avantage de ne rien avoir à patcher.
+- **Job Cloud Run ou Batch ?** Job Cloud Run pour des tâches en conteneur de 7 jours au plus (12 heures avec GPU), sans exigence de machine. Batch pour choisir la série de VM, consommer une réservation, lancer du MPI multi-nœuds ou dépasser les limites d'une instance Cloud Run. Pour un enchaînement d'étapes avec dépendances, ni l'un ni l'autre : un orchestrateur (voir [Orchestration](#orchestration)) ; les dépendances entre jobs Batch sont possibles [!PREVERSION].
 - **Worker pool ou service à abonnement *push* ?** Un abonnement *push* Pub/Sub vers un service Cloud Run descend à zéro et se facture à la requête. Le worker pool convient aux clients *pull* qui gardent une connexion ouverte : Kafka, RabbitMQ, lecture Pub/Sub à fort débit.
 - **Où servir un modèle ?** Voir [Entraîner et servir](#entrainer-et-servir) : Cloud Run sur GPU pour une inférence qui descend à zéro, GKE pour des pools de GPU ou de TPU dimensionnés, Compute Engine pour de très grosses machines.
 
 ## Pièges
 
 - **Choisir GKE pour une poignée de services HTTP.** Le frais de cluster, les montées de version et la sécurité des nœuds se paient même quand le cluster est presque vide ; Cloud Run couvre ce besoin sans cluster.
-- **Écrire sur le disque d'une instance Cloud Run.** Le système de fichiers est en mémoire : ce qui y est écrit consomme la mémoire de l'instance et disparaît avec elle.
-- **Du travail en arrière-plan après la réponse, en facturation à la requête.** Le CPU n'est alloué que pendant le traitement des requêtes : un traitement lancé après la réponse n'avance pas. Le passer en facturation à l'instance, dans un job ou dans un worker pool.
+- **Écrire dans le système de fichiers d'une instance Cloud Run.** Il est en mémoire : ce qui y est écrit consomme la mémoire de l'instance et disparaît avec elle. Pour de gros fichiers temporaires, monter un disque éphémère ; pour conserver, un bucket ou un partage NFS.
+- **Du travail en arrière-plan après la réponse, en facturation à la requête.** Le CPU n'est alloué que pendant le traitement des requêtes : un traitement lancé après la réponse n'avance pas. Le passer en facturation à l'instance avec au moins une instance minimale, dans un job ou dans un worker pool.
 - **Compter sur la mise à zéro d'un MIG piloté par le CPU.** L'autoscaler ne descend pas à zéro sur l'utilisation CPU ni sur la capacité du load balancer ; il faut un calendrier ou une métrique extérieure aux instances, comme la longueur d'une file.
 - **Des Spot VMs pour un service joignable.** Préavis nul par défaut, 30 secondes au mieux pour s'arrêter : les réserver aux charges qui reprennent d'un point de sauvegarde (voir [Spot VMs](#spot-vms)).
 - **Une image multi-architecture sans `linux/amd64`.** Cloud Run exige cette entrée dans le manifeste ; une image construite seulement pour Arm sur un poste de développement ne se déploie pas.
-- **Laisser le délai de requête à 5 minutes.** C'est la valeur par défaut d'un service Cloud Run ; un export ou un appel à un modèle plus long est coupé sans erreur applicative. Le relever, ou passer en job.
+- **Laisser le délai de requête à 5 minutes.** C'est la valeur par défaut d'un service Cloud Run ; un export ou un appel à un modèle plus long est coupé, et le client reçoit une erreur 504. Le relever, ou passer en job.
 
 ## Alternatives en logiciel libre
 
