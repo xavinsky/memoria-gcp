@@ -2140,7 +2140,7 @@ Jeton OIDC signé par Google, valable une heure, qui atteste l'identité de l'ap
 
 ## Audience (jeton d'identité)
 
-Champ `aud` d'un jeton d'identité : le destinataire pour lequel il a été émis, par exemple l'URL d'un service Cloud Run ou l'ID client OAuth d'IAP. Le destinataire refuse un jeton émis pour une autre audience. Voir [Authentification côté code](#authentification-code).
+Champ `aud` d'un jeton d'identité : le destinataire pour lequel il a été émis, par exemple l'URL d'un service Cloud Run ou un ID client OAuth autorisé par IAP. Le destinataire refuse un jeton émis pour une autre audience. Voir [Authentification côté code](#authentification-code).
 
 ## ErrorInfo
 
