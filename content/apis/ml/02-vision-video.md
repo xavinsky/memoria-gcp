@@ -73,7 +73,7 @@ Chaque JSON produit contient `responses[i].fullTextAnnotation` ; les boîtes y s
 
 ## Video Intelligence [!DECONSEILLE]
 
-Un modèle Gemini raisonne sur la vidéo, ce que cette API ne fait pas. Elle garde un intérêt pour l'annotation massive à vocabulaire fermé et pour un flux en direct.
+API dépréciée, arrêtée le 14 septembre 2027 : un nouveau projet passe par un modèle Gemini. Ce qui suit sert à maintenir et migrer l'existant.
 
 Toute annotation passe par `annotate_video`, qui ouvre une **opération longue**, même pour une vidéo de quelques secondes. La vidéo est lue sur Cloud Storage (`input_uri`, jokers `*` et `?` acceptés) ou envoyée en octets (`input_content`) ; 50 Go et 3 heures au plus, une vidéo par requête.
 
@@ -112,7 +112,7 @@ for label in resultat.segment_label_annotations:
 
 ## Gemini ou API dédiée ?
 
-Gemini prend images, PDF et vidéos en entrée et répond à une question ouverte, dans le format demandé (voir [Appeler Gemini](#appeler-gemini)). Il remplace ces API dès qu'il faut **interpréter** : décrire une scène, vérifier une règle métier sur une photo, classer selon une taxonomie maison, résumer une vidéo ou retrouver un moment décrit en langage courant. La documentation de Gemini fixe elle-même la limite : localisation imprécise du texte et des objets, comptages approximatifs, hallucinations possibles sur le manuscrit ou les images de mauvaise qualité, vidéo échantillonnée à une image par seconde, 45 minutes environ avec le son. Vision et Video Intelligence restent préférables pour des sorties **géométriques et stables** (boîtes, sommets, horodatage à l'image), un OCR avec coordonnées, une modération à catégories fixes, un tarif à l'unité et des volumes de millions d'images ; pour un document structuré, [Document AI](#document-ai) passe avant les deux. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
+Gemini prend images, PDF et vidéos en entrée et répond à une question ouverte, dans le format demandé (voir [Appeler Gemini](#appeler-gemini)). Il remplace ces API dès qu'il faut **interpréter** : décrire une scène, vérifier une règle métier sur une photo, classer selon une taxonomie maison, résumer une vidéo ou retrouver un moment décrit en langage courant. La documentation de Gemini fixe elle-même la limite : localisation imprécise du texte et des objets, comptages approximatifs, hallucinations possibles sur le manuscrit ou les images de mauvaise qualité, vidéo échantillonnée à une image par seconde, 45 minutes environ avec le son. Vision reste préférable pour des sorties **géométriques et stables** (boîtes, sommets), un OCR avec coordonnées, une modération à catégories fixes, un tarif à l'unité et des volumes de millions d'images ; pour un document structuré, [Document AI](#document-ai) passe avant les deux. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Pièges
 
