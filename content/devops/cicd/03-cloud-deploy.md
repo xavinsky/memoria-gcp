@@ -35,7 +35,7 @@ Pipeline et cibles se déclarent en YAML et s'enregistrent par `gcloud deploy ap
 
 ## Configuration
 
-`clouddeploy.yaml` : trois étapes, des tests en staging, un canary en prod. Les cibles dev et staging se déclarent comme prod, sans approbation.
+`clouddeploy.yaml` : trois étapes, des tests en staging, un canary en prod. Les cibles dev et staging se déclarent comme prod, sans approbation ; staging ajoute `VERIFY` aux `usages` de son environnement d'exécution.
 
 ```yaml
 apiVersion: deploy.cloud.google.com/v1
@@ -55,7 +55,7 @@ serialPipeline:
             command: ["/bin/sh"]
             args: ["-c", "pytest tests/e2e --base-url=$SERVICE_URL"]
             env:
-              SERVICE_URL: "${{ rollout.metadata.cloud_run.service_url }}"
+              SERVICE_URL: "${{ rollout.metadata.cloud_run.service.url }}"
   - targetId: prod
     strategy:
       canary:
@@ -104,7 +104,7 @@ spec:
 
 Une configuration qui varie selon l'environnement (nombre d'instances, variables) passe par des **profils Skaffold** nommés dans `stages[].profiles`, ou par des **paramètres de déploiement** (`deployParameters`) posés sur le pipeline, la cible ou la release. Sans `skaffold.yaml`, `--from-run-manifest=service.yaml` ou `--from-k8s-manifest=...` le fait générer à la création de la release.
 
-Cloud Deploy exécute rendu et déploiement dans Cloud Build, avec son propre *fork* de Skaffold (version affichée `cd-skaffold`) : le `skaffold.yaml` reste le format de configuration. La documentation annonce aussi le retrait de Skaffold de la gcloud CLI après le 15 janvier 2027 et l'archivage du dépôt Skaffold public le 29 janvier 2027 (consulté en septembre 2026) : pour tester un rendu en local, Skaffold s'installera alors séparément.
+Cloud Deploy exécute rendu et déploiement dans Cloud Build, avec son propre *fork* de Skaffold (version affichée `cd-skaffold`) : le `skaffold.yaml` reste le format de configuration. La documentation annonce aussi le retrait de Skaffold de la gcloud CLI après le 15 janvier 2027 et l'archivage du dépôt Skaffold public le 29 janvier 2027 (consulté en décembre 2026) : pour tester un rendu en local, Skaffold s'installera alors séparément.
 
 ## Stratégies de déploiement
 
@@ -168,9 +168,9 @@ rules:
 
 ## Vérification, *hooks* et analyse
 
-Dans un rollout, les jobs s'enchaînent ainsi : `predeploy`, `deploy`, `verify`, `analysis`, `postdeploy`. Tous se décrivent par des **tâches** conteneurisées (`type: container`, `image`, `command`, `args`, `env`), avec des paramètres système comme `${{ rollout.metadata.cloud_run.service_url }}` ou `${{ target.id }}`.
+Dans un rollout, les jobs s'enchaînent ainsi : `predeploy`, `deploy`, `verify`, `analysis`, `postdeploy`. `predeploy`, `verify`, `postdeploy` et l'analyse personnalisée se décrivent par des **tâches** conteneurisées (`type: container`, `image`, `command`, `args`, `env`), avec des paramètres système comme `${{ rollout.metadata.cloud_run.service.url }}` ou `${{ target.id }}`.
 
-- **`verify`** : tests contre la version déployée ; un code de sortie non nul fait échouer le rollout. Sur GKE, la vérification peut tourner dans le cluster de l'application.
+- **`verify`** : tests contre la version déployée ; un code de sortie non nul fait échouer le rollout. Sur GKE, la vérification peut tourner dans le cluster de l'application, à condition de la décrire dans le `verify` du `skaffold.yaml` et non par des tâches.
 - **`predeploy`, `postdeploy`** : migration de schéma avant, purge de cache ou notification après. En canary, `predeploy` s'exécute au début de la première phase.
 - **`analysis`** : pendant une durée (`duration: 300s`), surveille des règles d'alerte [Cloud Monitoring](#cloud-monitoring) (`googleCloud.alertPolicyChecks`) ; si l'une se déclenche, le rollout échoue, ce qu'une `repairRolloutRule` transforme en retour arrière. Un conteneur maison couvre un autre système de métriques, comme Prometheus ou Datadog.
 
