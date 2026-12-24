@@ -38,7 +38,7 @@ docs:
   Opérateurs Google Cloud pour Airflow: https://airflow.apache.org/docs/apache-airflow-providers-google/stable/index.html
   API REST: https://docs.cloud.google.com/composer/docs/reference/rest
   Commandes gcloud: https://docs.cloud.google.com/sdk/gcloud/reference/composer
-  Bibliothèques clientes: https://docs.cloud.google.com/composer/docs/apis
+  API et références: https://docs.cloud.google.com/composer/docs/apis
   Client Python: https://docs.cloud.google.com/python/docs/reference/composer/latest
   Quotas et limites: https://docs.cloud.google.com/composer/quotas
   Tarifs: https://cloud.google.com/products/managed-service-for-apache-airflow/pricing
@@ -49,13 +49,13 @@ docs:
 
 **Apache Airflow** exploité par Google : on décrit des workflows en Python, le service fournit l'infrastructure qui les planifie et les exécute.
 
-- **DAG** (*Directed Acyclic Graph*) : un fichier Python déclare des tâches et leurs dépendances. Chaque tâche appelle un **opérateur** — une requête BigQuery, un job Dataflow, un pod Kubernetes, un appel HTTP, un envoi de courriel. Un DAG se déclenche à l'horaire, à la main, ou sur un événement comme le dépôt d'un fichier dans un bucket.
+- **DAG** (*Directed Acyclic Graph*) : un fichier Python déclare des tâches et leurs dépendances. Une tâche est le plus souvent un **opérateur** prêt à l'emploi (requête BigQuery, job Dataflow, pod Kubernetes, appel HTTP, envoi de courriel), sinon un capteur (*sensor*) ou une fonction Python décorée `@task`. Un DAG se déclenche à l'horaire, à la main, ou sur un événement comme le dépôt d'un fichier dans un bucket.
 - **Environnement** : un déploiement Airflow isolé, dans une région, reposant sur un cluster **GKE** géré par le service. Il réunit les composants Airflow (planificateur, processeur de DAG, *workers* autoscalés, *triggerer*, serveur web), une base de données de métadonnées gérée, et un **bucket Cloud Storage** qui contient les dossiers `dags/`, `plugins/`, `data/` et `logs/`. Plusieurs environnements peuvent cohabiter dans un même projet.
 - **Deux interfaces** : la console Google Cloud (liste des DAG, exécutions, journaux) et l'interface web native d'Airflow, propre à chaque environnement ; côté ligne de commande, `gcloud composer` relaie les commandes de la CLI Airflow.
-- **Extensibilité** : dépendances Python installées depuis PyPI ou un dépôt privé (Artifact Registry), plugins Airflow personnalisés, options de configuration Airflow modifiables — sauf une liste d'options bloquées par le service.
+- **Extensibilité** : dépendances Python installées depuis PyPI ou un dépôt privé (Artifact Registry), plugins Airflow personnalisés, options de configuration Airflow modifiables, sauf une liste d'options bloquées par le service.
 - **Réseau et sécurité** : environnements à IP publique ou privée, rattachement à un VPC, VPC partagé, VPC Service Controls, CMEK. Les droits se donnent par IAM au niveau du projet, et par le contrôle d'accès de l'interface Airflow à l'intérieur de l'environnement.
-- **Génération 3** : la génération courante, qui propose des environnements Airflow 2 ou Airflow 3 ; un environnement Airflow 2 existant ne passe pas encore à Airflow 3 par mise à niveau. Les environnements des générations précédentes restent documentés à part. En Airflow 3, un environnement en **mode développement** se met en hibernation hors usage, ce qui ramène l'essentiel de son coût à zéro.
-- **Facturation** : en *milli-DCU-heures*, une unité qui agrège le vCPU, la mémoire et le stockage consommés par les composants de l'environnement — donc un coût de base tant que l'environnement existe, plus la part variable des workers autoscalés. S'ajoutent le stockage de la base Airflow et le trafic sortant.
+- **Génération 3** : la génération courante, qui propose des environnements Airflow 2 ou Airflow 3 ; un environnement Airflow 2 existant ne passe pas encore à Airflow 3 par mise à niveau. Les environnements des générations précédentes restent documentés à part. Un environnement en **mode développement** (Airflow 3, 2.11.1 ou 2.10.5) peut être mis en hibernation hors usage, ce qui ramène à zéro l'essentiel de son coût.
+- **Facturation** : en *milli-DCU-heures*, une unité qui agrège le vCPU, la mémoire et le stockage consommés par les composants de l'environnement : donc un coût de base tant que l'environnement existe, plus la part variable des workers autoscalés. S'ajoutent le stockage de la base Airflow et le trafic sortant.
 
 ## À quoi ça sert
 
@@ -64,14 +64,14 @@ docs:
 - Piloter des ressources éphémères : créer un cluster pour un job, le supprimer à la fin.
 - Orchestrer au-delà de Google Cloud : les *providers* Airflow couvrent les autres fournisseurs, les bases de données et les systèmes sur site.
 
-**À éviter** pour un déclenchement événementiel à la seconde ou à très forte fréquence : Airflow planifie des tâches, il ne réagit pas à un flux — préférer Eventarc, Cloud Run ou un pipeline [Dataflow](#dataflow). À éviter aussi pour un seul job périodique isolé : Cloud Scheduler, Cloud Run Jobs ou les requêtes planifiées de BigQuery coûtent bien moins cher qu'un environnement qui tourne en permanence.
+**À éviter** pour un déclenchement événementiel à la seconde ou à très forte fréquence : Airflow orchestre des traitements par lots, il ne traite pas un flux en continu : préférer Eventarc, Cloud Run ou un pipeline [Dataflow](#dataflow). À éviter aussi pour un seul job périodique isolé : Cloud Scheduler, Cloud Run Jobs ou les requêtes planifiées de BigQuery coûtent bien moins cher qu'un environnement qui tourne en permanence.
 
 > [!TIP]
 > Le code d'un DAG est relu à chaque analyse du fichier : tout ce qui est écrit au niveau du module (requête, appel réseau, lecture de fichier) s'exécute en boucle, même quand le DAG ne tourne pas. Ce travail se place dans les tâches, pas dans le corps du fichier.
 
 ## Alternatives en logiciel libre
 
-- **Apache Airflow** lui-même, installé sur un cluster Kubernetes avec son chart Helm ou son opérateur : mêmes DAG, mêmes opérateurs.
+- **Apache Airflow** lui-même, installé sur un cluster Kubernetes avec son chart Helm officiel : mêmes DAG, mêmes opérateurs.
 - **Dagster** : orchestration centrée sur les actifs de données produits plutôt que sur les tâches, avec typage et tests.
 - **Prefect** : workflows en Python ordinaire, sans DAG déclaré à l'avance.
 - **Argo Workflows** : enchaînement de conteneurs sur Kubernetes, décrit en YAML.
