@@ -17,7 +17,7 @@ Partager une donnée BigQuery, c'est d'abord choisir **qui la consomme** : une �
 | **Partage BigQuery, sujet Pub/Sub** | Partenaire qui consomme un flux | Non : abonnement Pub/Sub lié | Éditeur : publication ; abonné : lecture | Accès par fiche, livraison choisie par l'abonné |
 | **Salle blanche** (*data clean room*) | Partenaire avec qui croiser des données sensibles | Non | Contributeur : stockage ; abonné : requêtes | Règles d'analyse, modèles de requêtes, export bloqué |
 | **Connected Sheets** | Utilisateurs de Google Sheets | Aperçu et extraits dans la feuille | Le projet choisi dans la feuille paie les requêtes | IAM BigQuery ; sans droit BigQuery, pas d'actualisation |
-| **[Data Studio](#data-studio) ou [Looker](#looker)** | Lecteurs de tableaux de bord, internes ou externes | Non (cache) | Le projet des identifiants utilisés | Identifiants du propriétaire ou du lecteur ; modèle LookML |
+| **[Data Studio](#data-studio) ou [Looker](#looker)** | Lecteurs de tableaux de bord, internes ou externes | Non (cache) | Le projet de facturation de la source de données (Data Studio) ou de la connexion (Looker) | Identifiants du propriétaire ou du lecteur ; modèle LookML |
 | **Export vers Cloud Storage** | Outil ou plateforme hors de BigQuery | Oui | Export par job d'extraction sans frais de traitement dans la limite de 50 Tio par jour ; transfert facturé s'il change de région | Droits sur le bucket ; la donnée échappe aux contrôles BigQuery |
 
 ## Partage BigQuery
@@ -29,26 +29,27 @@ Le partage BigQuery (*BigQuery sharing*, ex-Analytics Hub) publie des datasets e
 - **Abonnement** : l'abonné crée dans son projet un **dataset lié**, en lecture seule, qui pointe vers le dataset partagé. Aucune copie, pas de stockage facturé à l'abonné, et une modification de schéma chez l'éditeur est visible tout de suite. Un dataset partagé accepte jusqu'à 1 000 datasets liés. Pour un sujet Pub/Sub, l'abonnement crée un **abonnement Pub/Sub lié**, dont l'abonné choisit la livraison (y compris vers BigQuery) ; un sujet partagé accepte 10 000 abonnements.
 - **Rôles** : *Analytics Hub Admin* crée les échanges et gère les droits ; *Publisher* crée les fiches, *Listing Admin* les modifie, les supprime et les partage sans en créer ; *Subscriber* s'abonne, *Subscription Owner* gère ses abonnements ; *Viewer* parcourt les fiches et peut demander l'accès.
 - **Restrictions d'export** (*data egress*), choisies sur la fiche : bloquer la copie et l'export du dataset partagé, ou aussi celui des résultats de requête, ou l'export des tables par l'API. Une fois bloqués : ni copie, clone, instantané ou export, ni BigQuery Data Transfer Service, ni `CREATE TABLE AS SELECT` ou table de destination.
-- **Fiches commerciales** : un échange public intégré à Google Cloud Marketplace vend des abonnements payants, gratuits ou d'essai, pour une durée donnée. L'abonné achète depuis Marketplace ou depuis la page de partage.
-- **Suivi** : la vue `INFORMATION_SCHEMA.SHARED_DATASET_USAGE` donne à l'éditeur les jobs, les projets et organisations abonnés, les lignes et octets traités. La journalisation des e-mails des abonnés est une option de l'échange ; dans une salle blanche, une fois enregistrée, elle ne se désactive qu'en recréant la salle.
+- **Fiches commerciales** : une fiche de dataset d'un échange public, publiée sur Google Cloud Marketplace, se vend en abonnements payants, gratuits ou d'essai, pour une durée donnée. L'abonné achète depuis Marketplace ou depuis la page de partage.
+- **Suivi** : la vue `INFORMATION_SCHEMA.SHARED_DATASET_USAGE` donne à l'éditeur les jobs, les projets et organisations abonnés, les lignes et octets traités. La journalisation de l'identité des abonnés (*Subscriber Email Logging*) est une option de l'échange ou de la fiche ; une fois enregistrée, elle ne se désactive qu'en recréant l'échange ou la fiche.
 - **Coût** : échanges et fiches ne sont pas facturés ; l'éditeur paie le stockage, l'abonné ses requêtes, à la demande ou en slots.
 
 ## Salles blanches
 
 Une salle blanche est un échange de partage BigQuery réservé aux données sensibles : plusieurs parties y joignent et analysent leurs données sans voir les lignes des autres. Le **propriétaire** gère l'accès (rôle *Admin*), le **contributeur** publie (*Publisher*), l'**abonné** interroge (*Subscriber* et *Subscription Owner*).
 
+- **Restriction par défaut** : à la création, la salle limite l'abonné aux modèles de requêtes approuvés et masque les tables et vues de son dataset lié. Le SQL libre s'obtient en décochant cette option, sans retour possible. L'option se déploie par étapes selon les projets et les régions.
 - **Ressources partagées** : tables, vues et fonctions table, jusqu'à 100 par salle ; pas de dataset entier, pas de modèle.
 - **Export** : la copie et l'export des données brutes sont bloqués d'office ; le contributeur peut bloquer aussi les résultats de requête.
-- **Règles d'analyse**, posées sur une **vue** — une table partagée sans vue à règle reste lisible en clair :
+- **Règles d'analyse**, posées sur une **vue** : une table partagée sans vue à règle reste lisible en clair :
 
 | Règle | Ce qu'elle impose |
 |---|---|
 | **Seuil d'agrégation** | Requêtes d'agrégation seulement (`SELECT WITH AGGREGATION_THRESHOLD`) ; un groupe qui compte moins d'unités de confidentialité distinctes que le seuil est omis du résultat |
 | **Confidentialité différentielle** | Bruit ajouté aux agrégats et budget de confidentialité (epsilon, delta) : l'abonné ne peut plus interroger quand la somme de ses requêtes atteint le budget |
 | **Recouvrement de listes** | Seules les lignes présentes des deux côtés d'une jointure sont interrogeables |
-| **Restriction de jointure** | Option des trois règles : jointure interne obligatoire sur toutes (`JOIN_ALL`) ou une (`JOIN_ANY`) des colonnes autorisées |
+| **Restriction de jointure** | Politique que porte la règle de recouvrement et que les deux autres acceptent en option : jointure obligatoire sur toutes (`JOIN_ALL`) ou au moins une (`JOIN_ANY`) des colonnes autorisées, facultative mais limitée à ces colonnes (`JOIN_NOT_REQUIRED`), ou interdite (`JOIN_BLOCKED`) |
 
-- **Modèles de requêtes** : le propriétaire publie des requêtes approuvées, sous forme de fonctions table, au lieu de laisser l'abonné écrire son SQL. La documentation prévient que les règles d'analyse n'arrêtent pas toute requête conçue pour extraire des lignes : les modèles limitent l'abonné aux requêtes approuvées.
+- **Modèles de requêtes** : le propriétaire ou un contributeur propose des requêtes sous forme de fonctions table, que le propriétaire des données approuve. La documentation prévient que les règles d'analyse n'arrêtent pas toute requête conçue pour extraire des lignes : les modèles limitent l'abonné aux requêtes approuvées.
 - Les règles d'analyse existent aussi hors salle blanche, posées par `CREATE VIEW ... OPTIONS (privacy_policy = ...)`.
 
 ## Région et multicloud
@@ -68,7 +69,7 @@ Connected Sheets ouvre une table, une vue ou une requête enregistrée BigQuery 
 
 [Knowledge Catalog](#knowledge-catalog) et le partage BigQuery répondent à deux questions différentes :
 
-- **Knowledge Catalog** : *trouver et gouverner* dans l'organisation — recherche, sens métier, lignage, qualité, produits de données. Il décrit les actifs ; les droits restent portés par IAM.
+- **Knowledge Catalog** : *trouver et gouverner* dans l'organisation (recherche, sens métier, lignage, qualité, produits de données). Il décrit les actifs ; les droits restent portés par IAM.
 - **Partage BigQuery** : *publier* vers d'autres projets ou organisations, avec abonnement, dataset lié et contrôle de l'export.
 
 Les deux se rejoignent : les datasets et sujets partagés sont indexés dans Knowledge Catalog. Au-delà de 100 abonnés ou de 100 tables dans un dataset partagé, l'indexation d'une modification de schéma peut prendre jusqu'à 18 heures.
@@ -78,22 +79,22 @@ Les deux se rejoignent : les datasets et sujets partagés sont indexés dans Kno
 - **IAM ou partage BigQuery ?** Pour quelques équipes de l'organisation, un rôle sur un dataset ou une vue autorisée suffit. Dès qu'il y a des dizaines de consommateurs, des organisations externes, un besoin de catalogue de fiches, de suivi de la consommation ou de blocage de l'export, le partage BigQuery l'emporte.
 - **Partage ou salle blanche ?** Si le partenaire peut lire les lignes partagées, une fiche ordinaire suffit, filtrée par vue autorisée ou politique de lignes. S'il faut croiser deux jeux de clients sans que personne ne voie les lignes de l'autre, c'est une salle blanche avec des règles d'analyse.
 - **Dataset lié ou export ?** Tant que le consommateur a un projet Google Cloud, le dataset lié évite la copie, reste à jour et laisse l'éditeur couper l'accès. L'export vers Cloud Storage (CSV, JSON, Avro, Parquet ; 1 Go par fichier, au-delà un nom à caractère générique) ne se justifie que pour un outil qui ne lit pas BigQuery.
-- **Connected Sheets, Data Studio ou Looker ?** Des analystes qui font leurs propres tableaux croisés : Connected Sheets. Un rapport figé à diffuser largement : Data Studio. Des indicateurs à définition unique partagés par toute l'entreprise : Looker, dont le modèle se lit aussi depuis Connected Sheets et Data Studio.
+- **Connected Sheets, Data Studio ou Looker ?** Des analystes qui font leurs propres tableaux croisés : Connected Sheets. Un rapport figé à diffuser largement : Data Studio. Des indicateurs à définition unique partagés par toute l'entreprise : Looker, dont le modèle se lit aussi depuis Data Studio et, pour les instances hébergées par Looker, depuis Connected Sheets.
 - **Quel format pour une plateforme de lakehouse ouverte ?** Des tables Iceberg exposées par le catalogue d'exécution se lisent depuis Spark ou d'autres moteurs (voir [Lakehouse](#lakehouse-architecture)) ; le partage BigQuery ne concerne que les consommateurs BigQuery et Pub/Sub.
 
 ## Pièges
 
 - **Vue partagée sans autorisation.** Pour interroger une vue d'un dataset lié, l'abonné doit avoir un droit sur le dataset source, sauf si la vue est autorisée. Partager des vues autorisées évite de lui ouvrir la source.
 - **Définitions visibles.** Le plan de requête révèle le SQL des vues et routines partagées, avec les ID de projets et les datasets qu'elles lisent : rien de sensible dans ce SQL.
-- **Sécurité de lignes et coût de l'abonné.** Une table partagée avec une politique d'accès aux lignes ou un masquage interdit à l'abonné une réservation Standard : il l'interroge à la demande ou en édition Enterprise ou Enterprise Plus.
+- **Sécurité de lignes et coût de l'abonné.** Une table partagée avec une politique d'accès aux lignes, un contrôle d'accès aux colonnes ou un masquage interdit à l'abonné une réservation Standard : il l'interroge à la demande ou en édition Enterprise ou Enterprise Plus.
 - **Droits au niveau table dans un dataset lié.** Impossible : IAM et tags se posent sur le dataset lié entier.
-- **Politique d'organisation.** `iam.allowedPolicyMemberDomains` empêche d'accorder un rôle à une identité d'une autre organisation (voir [Hiérarchie des ressources](#hierarchie-des-ressources)).
-- **Périmètre VPC Service Controls.** Un échange ou un dataset partagé dans un périmètre demande des règles d'entrée et de sortie pour les projets de l'éditeur, de l'échange et de l'abonné (voir [Périmètres VPC Service Controls](#perimetres-vpc-sc)). Pour Connected Sheets, il faut une règle de sortie vers le projet de Sheets, et une actualisation planifiée échoue si le périmètre filtre sur le contexte de l'utilisateur (adresse IP, appareil).
+- **Politique d'organisation.** la restriction de partage par domaine (contrainte `iam.managed.allowedPolicyMembers`, ou l'ancienne `iam.allowedPolicyMemberDomains`) empêche d'accorder un rôle à une identité d'une organisation non autorisée (voir [Hiérarchie des ressources](#hierarchie-des-ressources)).
+- **Périmètre VPC Service Controls.** Un échange ou un dataset partagé dans un périmètre demande des règles d'entrée et de sortie pour les projets de l'éditeur, de l'échange et de l'abonné (voir [Périmètres VPC Service Controls](#perimetres-vpc-sc)). Pour Connected Sheets, il faut un niveau d'accès ou une règle d'entrée, plus une règle de sortie vers le projet de Sheets, et une actualisation planifiée échoue si le périmètre filtre sur le contexte de l'utilisateur (adresse IP, appareil).
 - **Export sans restriction.** Une fiche sans restriction d'export laisse l'abonné copier tout le dataset dans son projet ; l'éditeur perd alors la main sur la donnée.
 
 ## Alternatives en logiciel libre
 
-- **Delta Sharing** (Apache 2.0) : protocole REST ouvert de partage de tables Delta Lake et Parquet posées sur un stockage objet ; le destinataire lit avec pandas ou Spark sans déployer la même plateforme. C'est l'équivalent le plus proche du dataset lié, sans les restrictions d'export.
+- **Delta Sharing** (Apache 2.0) : protocole REST ouvert de partage de tables Delta Lake et Parquet posées sur un stockage objet ; le destinataire lit avec pandas ou Spark sans déployer la même plateforme ; le serveur à déployer est OpenSharing (Apache 2.0). C'est l'équivalent le plus proche du dataset lié, sans les restrictions d'export.
 - **Apache Polaris** (Apache 2.0) : catalogue REST pour Apache Iceberg, avec contrôle d'accès ; plusieurs moteurs lisent les mêmes tables sans copie, comme avec le catalogue d'exécution du lakehouse de Google Cloud.
 - **OpenDP** (MIT) : bibliothèque de confidentialité différentielle en Rust, avec des interfaces Python et R ; le mécanisme de la règle de confidentialité différentielle d'une salle blanche, à intégrer soi-même.
 - **Differential Privacy de Google** (Apache 2.0) : bibliothèques de statistiques différentiellement privées, dont des variantes pour Apache Beam ; même usage qu'OpenDP.
