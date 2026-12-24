@@ -20,7 +20,7 @@ Les fondations décrites dans [Organiser l'environnement](#hierarchie-des-ressou
 - **Licence libre.** Le moteur, le SDK Python et le fournisseur `gcp` sont sous Apache 2.0 ; Terraform est sous BSL. Le CLI, un état dans Cloud Storage et des règles exécutées localement couvrent tout ce qui suit sans service payant.
 - **Même couverture que Terraform.** Le fournisseur `pulumi_gcp` (version 10.x) est construit à partir du fournisseur Terraform `google-beta` : mêmes ressources, mêmes arguments, mêmes comportements, y compris les protections contre la suppression.
 - **Le langage du reste du site.** Boucles, fonctions, tests unitaires avec `pytest`, paquets Python : une *project factory* est une boucle sur un dictionnaire.
-- **Automation API.** Le module `pulumi.automation` pilote les stacks depuis un programme Python, par exemple un portail interne qui crée un projet sur demande sans passer par le CLI.
+- **Automation API.** Le module `pulumi.automation` pilote les stacks depuis un programme Python, par exemple un portail interne qui crée un projet sur demande sans lancer de commande à la main (le CLI reste installé : l'API s'appuie sur lui).
 - **Quand rester en Terraform.** Pour reprendre une fondation existante en HCL, ou pour déployer tel quel `terraform-example-foundation` ou FAST de Cloud Foundation Fabric, les deux fondations de référence de Google.
 
 ## Découper en projets Pulumi et en stacks
@@ -42,7 +42,7 @@ dossiers = org.require_output("dossiers")                  # {"dev": "folders/�
 ```
 
 - **Rythme et rayon d'action.** Les couches hautes changent rarement mais touchent tout ; les applications changent tous les jours. Les séparer réduit la durée de chaque `preview` et le périmètre de chaque compte de service.
-- **Un compte de service par couche**, limité à son périmètre : `sa-reseau` n'a de rôles que sur les projets hôtes, `sa-projets` sur les dossiers d'environnement et le compte de facturation (`roles/billing.user`).
+- **Un compte de service par couche**, limité à son périmètre : `sa-reseau` a ses droits réseau sur les projets hôtes, `sa-projets` les siens sur les dossiers d'environnement et le compte de facturation (`roles/billing.user`). Activer un projet hôte ou y rattacher un projet demande en plus `roles/compute.xpnAdmin` sur l'organisation ou le dossier.
 - **Avec un état dans Cloud Storage**, la partie organisation du nom de stack est toujours le mot `organization`.
 
 ## L'amorçage
@@ -81,7 +81,7 @@ pulumi config set --secret motDePasseBase VALEUR   # chiffré par la clé KMS, v
 | Reprise après incident | Versions d'objets du bucket ; pas de reprise transparente d'une mise à jour interrompue | Journal transactionnel des points de contrôle |
 | Accès | IAM du bucket et de la clé KMS | Équipes et rôles dans Pulumi Cloud |
 | Règles (*policy packs*) | Exécutées localement avec `--policy-pack` | Appliquées à des groupes de stacks, packs prêts à l'emploi (éditions payantes) |
-| Coût | Stockage et opérations Cloud Storage | Gratuit pour un usage individuel ou open source, éditions payantes pour les équipes |
+| Coût | Stockage et opérations Cloud Storage | Édition gratuite pour un seul utilisateur, éditions payantes pour les équipes |
 
 - **Secrets.** Avec un état dans Cloud Storage, le fournisseur de secrets par défaut est une phrase de passe à distribuer. `gcpkms://` chiffre à la place la clé de données de la stack par une clé [Cloud KMS](#cloud-kms) de type `ENCRYPT_DECRYPT` : la CI et les administrateurs n'ont besoin que de `roles/cloudkms.cryptoKeyEncrypterDecrypter` sur la clé. Les valeurs chiffrées vivent dans `Pulumi.STACK.yaml`, qui se versionne. Une clé détruite rend ces secrets et ceux de l'état illisibles.
 - **Accès au bucket.** Seuls les comptes de service des pipelines et un ou deux administrateurs : l'état contient les attributs de toutes les ressources. Pour les secrets applicatifs eux-mêmes, [Secret Manager](#secret-manager) reste la bonne place ; Pulumi n'y crée que le secret, la valeur arrive hors du code.
@@ -146,7 +146,7 @@ pulumi.export("projets", projets)
 
 ## Règles avant l'application
 
-Pulumi Policies (aussi appelé CrossGuard, paquet Python `pulumi_policy`) évalue chaque ressource pendant `preview` et `up`, avant tout appel à Google Cloud. Un pack écrit en Python s'applique à des programmes écrits dans n'importe quel langage.
+Pulumi Policies (aussi appelé CrossGuard, paquet Python `pulumi_policy`) évalue chaque ressource pendant `preview` et `up`, avant tout changement chez Google Cloud. Un pack écrit en Python s'applique à des programmes écrits dans n'importe quel langage.
 
 ```python
 # politiques/__main__.py — pulumi preview --policy-pack ./politiques
@@ -203,15 +203,15 @@ jobs:
 
 - **Preview sur la pull request, up à la fusion**, sur une branche protégée ; jamais de `pulumi up` depuis un poste pour les couches de la fondation. Pour la production, un environnement GitHub avec approbation obligatoire devant l'étape `up`.
 - **Deux identités.** Un compte de service limité à la lecture des ressources pour les `preview`, celui qui a les droits d'écriture réservé à l'`up` de la branche principale.
-- **Dérive.** Un job planifié lance `pulumi preview --refresh` avec `expect-no-changes: true` et échoue dès qu'une ressource a été modifiée hors du code.
+- **Dérive.** Un job planifié lance `pulumi preview --refresh` avec `expect-no-changes: true` et échoue dès que le `preview` propose un changement, donc quand le réel s'écarte du code.
 - **Sur Google Cloud**, le même enchaînement tourne dans [Cloud Build](#cloud-build), sous le compte de service du déclencheur, sans fédération d'identité.
 
 ## Pièges
 
 - **API activées à terme.** `gcp.projects.Service` rend la main avant que l'API soit toujours utilisable dans un projet qui vient d'être créé. Faire dépendre les ressources du service (`opts=pulumi.ResourceOptions(depends_on=[service])`), et relancer si l'erreur « API has not been used in project » persiste.
 - **Propagation IAM.** Un rôle accordé est en général effectif en deux minutes, parfois sept ou plus : un `up` qui crée un compte de service, lui donne un rôle et l'utilise aussitôt peut échouer en 403 puis réussir à la relance.
-- **Deux protections, deux niveaux.** `protect=True` fait refuser par Pulumi toute suppression ou remplacement de la ressource (le lever demande `pulumi state unprotect`). Les protections du fournisseur agissent en plus : `deletion_policy="PREVENT"` par défaut sur un projet, `deletion_protection=True` par défaut sur un dossier. À poser sur les dossiers, les projets hôtes, le bucket d'état et les clés KMS.
-- **Renommer, c'est remplacer.** Changer le nom logique d'une ressource dans le code (le premier argument) ou un argument immuable comme `project_id` fait supprimer puis recréer la ressource. Pour un renommage dans le code, `aliases` garde le lien avec l'existant.
+- **Deux protections, deux niveaux.** `protect=True` fait refuser par Pulumi toute suppression ou remplacement de la ressource (le lever demande `protect=False` suivi d'un `up`, ou `pulumi state unprotect`). Les protections du fournisseur agissent en plus : `deletion_policy="PREVENT"` par défaut sur un projet, `deletion_protection=True` par défaut sur un dossier. À poser sur les dossiers, les projets hôtes, le bucket d'état et les clés KMS.
+- **Renommer, c'est remplacer.** Changer le nom logique d'une ressource dans le code (le premier argument) ou un argument immuable comme `project_id` fait remplacer la ressource : une nouvelle est créée et l'ancienne supprimée. Pour un renommage dans le code, `aliases` garde le lien avec l'existant.
 - **Supprimer un projet.** Avec `deletion_policy="DELETE"`, le projet part en suppression réversible pendant trente jours, compte encore dans le quota et son ID n'est jamais réutilisable. `ABANDON` le retire de l'état sans le supprimer.
 - **Quotas de projets.** Le compte de service de la *project factory* crée tous les projets : c'est son quota de création, ou celui de l'organisation, qui s'épuise, ainsi que le nombre de projets liés au compte de facturation. Demander les augmentations avant d'ouvrir la *factory* aux équipes.
 - **`auto_create_network=False`.** Le fournisseur laisse Google créer le réseau `default` puis le supprime, en laissant l'API Compute Engine activée. La règle d'administration `compute.skipDefaultNetworkCreation` évite sa création même.
@@ -222,4 +222,4 @@ jobs:
 - **Cloud Foundation Fabric** et sa fondation **FAST** (Apache 2.0) : modules HCL minces et étapes d'organisation, de réseau et de *project factory* pilotées par des fichiers YAML, à cloner dans ses propres dépôts.
 - **Crossplane** (Apache 2.0) : décrit la fondation en ressources Kubernetes réconciliées en continu, et offre aux équipes des « projets » maison par ses compositions.
 - **SOPS** (MPL 2.0) : chiffre des fichiers de configuration YAML ou JSON avec une clé Cloud KMS, pour versionner les secrets d'une IaC qui n'a pas de fournisseur de secrets intégré.
-- **Open Policy Agent** et **Conftest** (Apache 2.0) : règles Rego évaluées sur la sortie JSON d'un plan ou d'un `preview`, là où Pulumi Policies utilise Python.
+- **Open Policy Agent** et **Conftest** (Apache 2.0) : règles Rego évaluées sur la sortie JSON d'un plan ou d'un `preview`, en dehors du moteur de Pulumi Policies, qui accepte aussi Rego.
