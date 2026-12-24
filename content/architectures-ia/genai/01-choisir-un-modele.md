@@ -9,17 +9,18 @@ Le choix se fait en deux temps. D'abord **quel modèle** : un Gemini géré par 
 
 ## La famille Gemini
 
-État du catalogue en décembre 2026 (pages *Google models* et *Model versions and lifecycle* de la documentation). Tous ces modèles acceptent en entrée du texte, des images, de l'audio, de la vidéo et des PDF, produisent du texte, et ont une fenêtre de contexte de 1 048 576 jetons. La sortie va jusqu'à 65 536 jetons sur les générations 3.x ; sur Gemini 4, le million de jetons est partagé entre entrée et sortie.
+État du catalogue en décembre 2026 (pages *Google models* et *Model versions and lifecycle* de la documentation). Tous ces modèles acceptent en entrée du texte, des images, de l'audio, de la vidéo et des PDF, produisent du texte, et ont une fenêtre de contexte de 1 048 576 jetons. La sortie va jusqu'à 65 536 jetons sur les générations 3.x ; sur Gemini 4 et Helium, le million de jetons est partagé entre entrée et sortie.
 
 | Modèle | ID | Statut | Emplacements | Réglage | Profil |
 |---|---|---|---|---|---|
-| Gemini 4 Argon | `gemini-4-argon` | GA, retrait au plus tôt le 13 octobre 2027 | `global`, `us`, `eu` | Non | Travail de fond sur des tâches complexes : code, finance, juridique, cybersécurité, sciences |
+| Gemini 4 Argon | `gemini-4-argon` | GA, retrait au plus tôt le 13 octobre 2027 | `global`, `us`, `eu` ; `europe-west2`, `asia-southeast1` hors paiement à la demande | Non | Travail de fond sur des tâches complexes : code, finance, juridique, cybersécurité, sciences |
 | [!DECONSEILLE] Gemini 4 Hydrogen | `gemini-4-hydrogen` | GA, disponibilité courte : pas de date de retrait annoncée, préavis d'au moins 45 jours | `global`, `us`, `eu` | Non | Rapide et économe, pour le code et les agents courants |
 | [!DECONSEILLE] Gemini 4 Neon, Carbon | `gemini-4-neon`, `gemini-4-carbon` | GA, disponibilité courte ; réservés aux entreprises vérifiées, dans certaines régions | `global`, `us`, `eu` | Non | *Google Frontier Models* : Neon à faible latence, Carbon pour les tâches de fond ; requêtes et réponses journalisées (ci-dessous) |
+| [!DECONSEILLE] Gemini Helium | `gemini-helium` | GA, disponibilité courte ; réservé aux entreprises vérifiées, dans certaines régions | `global`, `us` | Non | *Google Frontier Model* rapide : code, documents, vidéo longue, sous-agents en parallèle ; requêtes et réponses journalisées (ci-dessous) |
 | Gemini 3.8 Flash | `gemini-3.8-flash` | GA, retrait au plus tôt le 2 septembre 2027 | `global`, `us`, `eu` ; `northamerica-northeast1`, `asia-northeast1` hors paiement à la demande | Supervisé | **Modèle par défaut** : agents au long cours, code, raisonnement multi-étapes |
 | [!DECONSEILLE] Gemini 3.7 Flash, 3.6 Flash | `gemini-3.7-flash`, `gemini-3.6-flash` | GA, **retrait le 28 janvier 2027**, remplacement désigné : `gemini-4-hydrogen` | `global`, `us`, `eu` | Non | Versions précédentes de la même lignée : existant à migrer |
 | Gemini 3.5 Flash | `gemini-3.5-flash` | GA, retrait au plus tôt le 19 mai 2027 | `global`, `us`, `eu`, quelques régions (`europe-west2`, `europe-west3`, Asie) | Supervisé ; par renforcement [!PREVERSION] | Région européenne (débit provisionné) ou réglage par renforcement |
-| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` | Supervisé | Gros volumes, faible latence, coût minimal |
+| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | GA, retrait au plus tôt le 21 juillet 2027 | `global`, `us`, `eu` ; `asia-south1` hors paiement à la demande | Supervisé | Gros volumes, faible latence, coût minimal |
 | Gemini 3.1 Flash-Lite | `gemini-3.1-flash-lite` | GA, retrait au plus tôt le 7 mai 2027 | `global`, `us`, `eu` | Supervisé ; par renforcement [!PREVERSION] | Gros volumes quand il faut régler le modèle |
 | [!PREVERSION] Gemini 3.1 Pro | `gemini-3.1-pro-preview` | Pré-GA, sans date de retrait | `global` | Non | Raisonnement poussé, gros dépôts de code |
 | [!DECONSEILLE] Gemini 2.5 Pro, Flash, Flash-Lite | `gemini-2.5-pro`… | **Retirés depuis le 20 octobre 2026** | — | — | Existant à migrer : 3.8 Flash, 3.5 Flash ou 3.5 Flash-Lite |
@@ -33,13 +34,14 @@ Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » 
 - seul le cache implicite existe ; Hydrogen et les modèles suivants recevront un contrôle du cache par durée de vie à partir du 12 janvier 2027.
 
 > [!WARNING]
-> Sur Neon et Carbon, Google peut journaliser **requêtes et réponses** jusqu'à 30 jours pour la surveillance des abus, dans l'environnement du client, sans chiffrement CMEK ([documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring)). Sous les conditions en ligne de Google Cloud, les requêtes signalées peuvent être relues par un humain.
+> Sur Helium, Neon et Carbon, Google peut journaliser **requêtes et réponses** jusqu'à 30 jours pour la surveillance des abus, dans l'environnement du client, sans chiffrement CMEK ([documentation](https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring)). Sous les conditions en ligne de Google Cloud, les requêtes signalées peuvent être relues par un humain.
 
 **Modèles spécialisés** de la même plateforme :
 
 - **Image** : `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image` et `gemini-3-pro-image` génèrent et retouchent des images par la même API `generateContent`.
 - **Embeddings** : `gemini-embedding-2` (GA) projette texte, images, audio, vidéo et documents dans un même espace vectoriel, en 3 072 dimensions réductibles par `output_dimensionality`, pour 8 192 jetons d'entrée ; `gemini-embedding-001` reste le modèle texte seul. C'est la brique de la recherche sémantique du [RAG](#rag).
-- **Temps réel** : la Live API ouvre une session WebSocket bidirectionnelle audio et vidéo ; `gemini-3.8-live` est GA (`us`, `eu`, `us-central1`) ; `gemini-live-2.5-flash-native-audio` [!DECONSEILLE] : date de retrait au 13 décembre 2026, remplaçant `gemini-3.8-live`. `gemini-3.5-transcribe` ne fait que la transcription de fichiers ; sa variante en flux, `gemini-3.5-transcribe-live-preview` [!PREVERSION], est en préversion.
+- **Temps réel** : la Live API ouvre une session WebSocket bidirectionnelle audio et vidéo ; `gemini-3.8-live` est GA (`us`, `eu`, `us-central1`, `asia-south1`) ; `gemini-live-2.5-flash-native-audio` [!DECONSEILLE] : date de retrait au 31 mars 2027, remplaçant `gemini-3.8-live`.
+- **Transcription** : Gemini Transcribe 1 (GA, `us` et `eu`), `gemini-transcribe-1` pour les fichiers et `gemini-transcribe-live-1` en flux.
 - **Synthèse vocale** : `Gemini 3.8 Flash TTS` et `Flash-Lite TTS` s'appellent par la plateforme, pas par l'API [Text-to-Speech](#text-to-speech).
 - **Vidéo et musique** : Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`, GA, retrait au plus tôt le 5 novembre 2027) génère et retouche des vidéos jusqu'à 15 secondes ; Veo 3.1 (`veo-3.1-generate-001`, variante `fast`, retrait au plus tôt le 4 mai 2027, remplacement désigné : Omni) reste servi ; Lyria 3 [!PREVERSION] et Lyria 2 pour la musique.
 
@@ -48,16 +50,16 @@ Deux régimes de disponibilité coexistent. Les modèles « au moins 12 mois » 
 | Mode | Modèles proposés | Appel | Facturation |
 |---|---|---|---|
 | **Gemini** (Google) | Famille ci-dessus | `generateContent`, SDK `google-genai` | Jetons, ou débit provisionné |
-| **Partenaire en MaaS** | Anthropic Claude (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2…), xAI Grok (4.7, 4.6), Mistral (Medium 3, Small 3.1, OCR, Codestral 2) ; [!PREVERSION] OpenAI GPT 6.x (Astra, Sol, Terra, Luna), Meta Muse, AI21 Jamba 1.5 | API de l'éditeur exposée par la plateforme : format Messages d'Anthropic par `rawPredict`, API compatible OpenAI pour Grok | Jetons, au tarif de l'éditeur ; activation et acceptation des conditions dans Model Garden |
+| **Partenaire en MaaS** | Anthropic Claude (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2…), xAI Grok (4.7, 4.6), Mistral (Medium 3, Small 3.1, OCR, Codestral 2) ; OpenAI GPT (6.3 Astra, 6.2 Sol, 6.1 Terra, 6.0 Luna) ; [!PREVERSION] GPT 6.1 Sol et 6.0 Astra, Meta Muse, AI21 Jamba 1.5 | API de l'éditeur exposée par la plateforme : format Messages d'Anthropic par `rawPredict`, API compatible OpenAI pour Grok | Jetons, au tarif de l'éditeur ; activation et acceptation des conditions dans Model Garden |
 | **Ouvert en MaaS** | gpt-oss 120B, Llama 4 (Maverick, Scout) ; DeepSeek V4.1 Flash, GLM 5.2, Gemma 4 26B (cache de contexte [!PREVERSION]) | API *Chat Completions* compatible OpenAI | Jetons, sans machine réservée ; accès à accorder aux utilisateurs |
-| **Ouvert auto-déployé** | Gemma, Llama, Qwen, modèles du Hub Hugging Face, poids réglés par soi | *Endpoint* dédié, conteneur vLLM, Hex-LLM (TPU), SGLang, TGI, ou vLLM sur [GKE](#gke) | Machines et accélérateurs, facturés tant que l'endpoint existe |
+| **Ouvert auto-déployé** | Gemma, Llama, Qwen, modèles du Hub Hugging Face, poids réglés par soi | *Endpoint* dédié, conteneur vLLM (GPU ou TPU), SGLang, TGI, ou vLLM sur [GKE](#gke) | Machines et accélérateurs, facturés tant que l'endpoint existe |
 
 Le MaaS convient au prototypage, au trafic variable et à qui ne veut pas gérer de GPU. L'auto-déploiement se justifie pour des poids personnalisés, un trafic élevé et prévisible (coût par jeton plus bas à pleine charge), le choix exact du matériel, ou une exigence d'isolement que le service mutualisé ne couvre pas. Le déploiement d'un endpoint est détaillé dans [Entraîner et servir un modèle](#entrainer-et-servir).
 
-Pour les modèles ouverts en MaaS, prompts et réponses ne sont pas partagés avec des tiers ; pour les partenaires comme pour les ouverts, la journalisation des prompts est désactivée par défaut. Les emplacements varient d'un modèle à l'autre : Claude Opus 5.5 et Sonnet 5.5, par exemple, sont proposés sur les endpoints `global`, `us` et `eu`.
+Pour les modèles ouverts en MaaS, prompts et réponses ne sont pas partagés avec des tiers ; pour les partenaires comme pour les ouverts, la journalisation des prompts est désactivée par défaut, hors modèles *Advanced AI* (ci-dessous). Les emplacements varient d'un modèle à l'autre : Claude Opus 5.5 et Sonnet 5.5, par exemple, sont proposés sur les endpoints `global`, `us` et `eu`.
 
 > [!WARNING]
-> Les modèles Claude Fable et Mythos sont une exception : requêtes et réponses sont conservées jusqu'à 30 jours pour la surveillance des abus. L'option sans conservation, *Enterprise Frontier Safeguards* [!PREVERSION], est réservée aux entreprises éligibles ([documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/enterprise-frontier-safeguards)).
+> Les modèles partenaires désignés *Advanced AI* font exception : Claude Fable, Mythos et Opus 5.6, OpenAI GPT Astra, Sol, Terra et Luna. Requêtes et réponses sont journalisées jusqu'à 30 jours pour la surveillance des abus ([documentation](https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring)), et Anthropic exige le partage de ces données avec lui. La conservation nulle est réservée aux clients approuvés par le fournisseur ; pour Claude, *Enterprise Frontier Safeguards* propose en plus une variante [!PREVERSION] qui stocke les données dans le projet du client, chiffrées CMEK ([documentation](https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/enterprise-frontier-safeguards)).
 
 ## Adapter le modèle
 
@@ -77,11 +79,11 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 |---|---|
 | **Qualité** | 4 Argon pour les tâches de fond les plus difficiles, 3.1 Pro [!PREVERSION] pour le raisonnement ; 3.8 Flash couvre l'essentiel des agents et du code ; Flash-Lite pour la classification, l'extraction, le routage |
 | **Latence** | Flash-Lite, niveau de réflexion bas, sortie courte, *streaming* ; 3.8 Flash n'accepte pas `MINIMAL` (valeurs `LOW`, `MEDIUM` par défaut, `HIGH`) |
-| **Coût par jeton** | Flash-Lite < Flash < Pro ; lot et Flex PayGo à −50 % ; cache de contexte −90 % sur les jetons en cache (−95 % sur Gemini 4) (voir [Appeler Gemini](#appeler-gemini)) |
+| **Coût par jeton** | Flash-Lite < Flash < Pro ; lot à −50 % ; Flex PayGo [!PREVERSION], jusqu'à 3.8 Flash, à −50 % ; cache de contexte −90 % sur les jetons en cache (−95 % sur Gemini 4) (voir [Appeler Gemini](#appeler-gemini)) |
 | **Résidence des données** | Endpoint régional ou multirégional (`us`, `eu`) : le traitement ML reste dans la juridiction. L'endpoint `global` n'en garantit aucune |
-| **Contrôles de sécurité** | CMEK, VPC Service Controls, résidence et Access Transparency sur les modèles GA ; **aucun sur les modèles en *preview*** |
+| **Contrôles de sécurité** | CMEK, VPC Service Controls, résidence et Access Transparency sur les principaux modèles GA, avec des exceptions (pas de résidence pour Helium, pas de CMEK sur le cache de Gemini 4 : [tableau](https://docs.cloud.google.com/gemini/platform/models/security-controls)) ; **aucun sur les modèles en *preview*** |
 | **Taille du contexte** | 1 M de jetons pour toute la famille Gemini ; au-delà d'un corpus qui tient dans le prompt, le RAG coûte moins cher qu'un contexte rempli à chaque appel |
-| **Durée de vie** | Date de retrait au plus tôt publiée (4 Argon, 3.8 Flash, 3.5 Flash, Flash-Lite) contre retrait annoncé (3.7 et 3.6 Flash) ou disponibilité courte (4 Hydrogen, Neon, Carbon) |
+| **Durée de vie** | Date de retrait au plus tôt publiée (4 Argon, 3.8 Flash, 3.5 Flash, Flash-Lite) contre retrait annoncé (3.7 et 3.6 Flash) ou disponibilité courte (4 Hydrogen, Helium, Neon, Carbon) |
 | **Réglage** | Supervisé : 3.8 Flash, 3.5 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite ; renforcement : 3.5 Flash et 3.1 Flash-Lite ; pas de réglage sur 3.1 Pro ni sur Gemini 4 |
 
 > [!TIP]
@@ -92,7 +94,7 @@ On monte d'un échelon seulement quand l'évaluation (voir [Évaluer et sécuris
 - **Un ID de modèle qui disparaît.** Un appel vers un modèle retiré échoue. Épingler l'ID complet dans la configuration, suivre la table des retraits et planifier la migration comme une mise à jour de dépendance, évaluation comprise. La génération 2.5 est retirée depuis le 20 octobre 2026.
 - **L'endpoint `global` pris par défaut.** Il donne la meilleure disponibilité et le moins d'erreurs 429, mais la requête peut être traitée dans n'importe quelle région. Pour une contrainte de résidence, utiliser `us`, `eu` ou une région, et bloquer `global` par la contrainte d'organisation `constraints/gcp.restrictEndpointUsage`. Le réglage et les corpus RAG Engine ne fonctionnent pas sur `global`.
 - **Un endpoint multirégional derrière un accès privé à Google.** Les hôtes `aiplatform.us.rep.googleapis.com` et `aiplatform.eu.rep.googleapis.com` ne passent pas par l'accès privé à Google : il faut un endpoint [Private Service Connect](#private-service-connect) vers les API régionales.
-- **Une *preview* en production.** Gemini 3.1 Pro [!PREVERSION] : pas de CMEK, pas de VPC Service Controls, pas d'engagement de résidence, et des changements possibles sans préavis.
+- **Une *preview* en production.** Gemini 3.1 Pro [!PREVERSION] : pas de CMEK, pas de VPC Service Controls, pas d'engagement de résidence, et des changements incompatibles possibles.
 - **Régler trop tôt.** Un réglage fige une version de modèle et devra être refait à chaque migration. Un meilleur prompt ou un meilleur RAG se transporte d'un modèle à l'autre.
 - **Un endpoint auto-déployé laissé allumé.** Il coûte le prix des GPU sans trafic ; pour un usage intermittent, le MaaS revient presque toujours moins cher.
 

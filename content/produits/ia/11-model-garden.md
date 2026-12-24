@@ -19,7 +19,7 @@ schema:
     - {from: dev, to: mg, control: true, text: "Recherche d'un modèle dans le catalogue par tâche, fournisseur et fonctionnalité, puis lecture de sa fiche"}
     - {from: gcs, to: tune, text: "Dépôt du jeu de données de réglage"}
     - {from: mg, to: tune, from_offset: -16, text: "Réglage fin du modèle ouvert choisi, sur l'infrastructure gérée"}
-    - {from: mg, to: ep, from_offset: 16, text: "Déploiement du modèle sur un endpoint, avec le conteneur de service fourni (vLLM, Hex-LLM)"}
+    - {from: mg, to: ep, from_offset: 16, text: "Déploiement du modèle sur un endpoint, avec le conteneur de service fourni (vLLM)"}
     - {from: app, to: ep, from_offset: -16, to_offset: 16, text: "L'application interroge son endpoint dédié : machines réservées, facturées tant qu'il est déployé"}
     - {from: app, to: maas, text: "Ou appel d'un modèle géré à l'API, facturé aux jetons, sans infrastructure à réserver"}
 captures:
@@ -46,7 +46,7 @@ docs:
 Catalogue de modèles d'apprentissage automatique de [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) : il sert à découvrir, essayer, personnaliser et déployer des modèles de Google, de ses partenaires et de la communauté, depuis un seul endroit et selon un schéma de déploiement identique d'un modèle à l'autre.
 
 - **Trois familles** : les **modèles de fondation** préentraînés multitâches, appelables tels quels ou personnalisables ; les **modèles réglables**, affinés par un notebook ou un pipeline ; les **solutions par tâche**, prêtes à l'emploi et souvent personnalisables avec ses propres données.
-- **Deux modes de consommation**. Le *modèle en tant que service* : l'appel passe par l'API de la plateforme, sans machine à réserver, facturé aux jetons — c'est le cas des modèles Gemini et de modèles partenaires. Le **déploiement** : le modèle ouvert est servi sur un **endpoint** dédié, avec un conteneur de service fourni (vLLM, Hex-LLM pour les TPU, xDiT pour l'image et la vidéo) et le coût des machines et accélérateurs associés.
+- **Deux modes de consommation**. Le *modèle en tant que service* : l'appel passe par l'API de la plateforme, sans machine à réserver, facturé aux jetons — c'est le cas des modèles Gemini et de modèles partenaires. Le **déploiement** : le modèle ouvert est servi sur un **endpoint** dédié, avec un conteneur de service fourni (vLLM sur GPU ou TPU, xDiT pour l'image et la vidéo) et le coût des machines et accélérateurs associés.
 - **Recherche** dans le catalogue par tâche, collection (modèles gérés par Google, par un partenaire ou par soi), fournisseur et fonctionnalité ; chaque modèle a une **fiche** qui documente son usage, ses licences et ses options de déploiement.
 - **Analyse de sécurité** : Google teste les conteneurs de service et de réglage qu'il fournit et les analyse en continu ; les modèles des partenaires mis en avant passent par une vérification d'empreinte, ceux du Hub Hugging Face sont analysés par Hugging Face (logiciels malveillants, fichiers *pickle*, secrets). Un modèle jugé dangereux est bloqué au déploiement, un modèle suspect reste signalé mais déployable.
 - **Contrôle d'accès** : une règle d'administration Model Garden, posée au niveau de l'organisation, du dossier ou du projet, restreint les modèles utilisables à une liste validée.
