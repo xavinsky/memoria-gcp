@@ -61,7 +61,7 @@ Magasin **clé-valeur en mémoire** géré, décliné en quatre services qui exp
 
 ## Alternatives en logiciel libre
 
-- **Valkey** : le fork de Redis maintenu par la Linux Foundation sous licence BSD ; c'est le moteur que Memorystore exécute.
+- **Valkey** : le fork de Redis maintenu par la Linux Foundation sous licence BSD ; c'est le moteur de Memorystore for Valkey.
 - **Redis** : le moteur d'origine, proposé au choix sous licence AGPL v3, RSAL ou SSPL ; seule l'AGPL v3 en fait un logiciel libre.
 - **Memcached** : cache clé-valeur minimal, sans persistance ni structures de données.
 - **Apache Ignite** : grille de données en mémoire, avec calcul rapproché des données et requêtes SQL.

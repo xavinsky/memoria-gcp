@@ -69,7 +69,8 @@ Service de bases de données relationnelles géré, pour trois moteurs du march�
 
 ## Alternatives en logiciel libre
 
-- **PostgreSQL**, **MySQL**, **MariaDB** : les moteurs eux-mêmes, autohébergés ; c'est la même base, sans l'exploitation.
+- **PostgreSQL**, **MySQL** : les moteurs eux-mêmes, autohébergés ; c'est la même base, sans l'exploitation.
+- **MariaDB** : dérivé de MySQL, absent de Cloud SQL, à autohéberger.
 - **CloudNativePG** : opérateur Kubernetes pour PostgreSQL (bascule, sauvegardes, réplicas), l'équivalent le plus direct d'une instance gérée.
 - **Percona Operator for MySQL** et **Percona XtraDB Cluster** : haute disponibilité MySQL sur Kubernetes ou sur machines.
 - **Patroni** : bascule automatique d'un groupe PostgreSQL, appuyée sur etcd ou Consul.
