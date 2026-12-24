@@ -18,7 +18,7 @@ Le moteur se choisit d'abord sur le **point de départ** : du code Spark à repr
 | **Préparation de données BigQuery** | Graphique, suggestions de Gemini | Lots, planifiés par Dataform | Tables BigQuery à nettoyer | Aucune | Requêtes BigQuery |
 
 - **Où tourne réellement le calcul.** Dataform et la préparation de données BigQuery produisent du SQL exécuté par BigQuery. Cloud Data Fusion compile ses pipelines en jobs Spark, ou pousse les transformations dans BigQuery (*pushdown*). Seuls Dataflow et Spark sont des moteurs à part entière.
-- **Continu.** Dataflow est le choix par défaut dès qu'il faut du fenêtrage, de l'état, des données tardives ou un enrichissement au fil de l'eau (voir [Streaming](#streaming)). Les requêtes continues de BigQuery traitent en SQL les lignes qui arrivent dans une table et les exportent vers Pub/Sub, Bigtable ou Spanner, mais demandent une réservation Enterprise ou Enterprise Plus et n'acceptent qu'une partie du SQL (opérations avec état limitées).
+- **Continu.** Dataflow est le choix par défaut dès qu'il faut du fenêtrage, de l'état, des données tardives ou un enrichissement au fil de l'eau (voir [Streaming](#streaming)). Les requêtes continues de BigQuery traitent en SQL les lignes qui arrivent dans une table, puis les écrivent dans une table BigQuery ou les exportent vers Pub/Sub, Bigtable ou Spanner, mais demandent une réservation Enterprise ou Enterprise Plus et n'acceptent qu'une partie du SQL (opérations avec état limitées).
 - **Sans transformation**, pas de moteur : un abonnement BigQuery de Pub/Sub, [Datastream](#datastream) pour la réplication d'une base, ou BigQuery Data Transfer Service pour un chargement planifié (voir [CDC](#cdc) et [Migrations et transferts](#migrations-transferts)).
 
 ## Questions qui départagent
@@ -57,4 +57,4 @@ Pour un nouveau projet, la préparation visuelle se fait dans BigQuery Studio av
 - **Trino** (Apache 2.0) : SQL distribué sur des fichiers, des tables Iceberg et des bases fédérées ; l'équivalent le plus proche de BigQuery comme moteur de transformation SQL, cluster à dimensionner en plus.
 - **DuckDB** (MIT) : moteur SQL en colonnes embarqué, sans serveur ; il suffit pour des transformations qui tiennent sur une machine, là où BigQuery ou Spark seraient surdimensionnés.
 - **dbt Core** (Apache 2.0) : la couche de modélisation SQL au-dessus de Trino, Spark, DuckDB ou PostgreSQL, là où Dataform reste lié à BigQuery.
-- **Apache Hop** (Apache 2.0) et **Apache NiFi** (Apache 2.0) : la construction sans code ; Hop pour l'ETL par lots, exécuté par Beam, NiFi pour l'acheminement continu d'enregistrements, dans le rôle de Cloud Data Fusion.
+- **Apache Hop** (Apache 2.0) et **Apache NiFi** (Apache 2.0) : la construction sans code ; Hop pour l'ETL par lots, sur son moteur natif ou par Beam, NiFi pour l'acheminement continu d'enregistrements, dans le rôle de Cloud Data Fusion.
