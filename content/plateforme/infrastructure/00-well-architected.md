@@ -9,7 +9,7 @@ Le [Well-Architected Framework](https://docs.cloud.google.com/architecture/frame
 
 - **Cinq principes fondamentaux**, communs à tous les piliers.
 - **Six piliers**, un par exigence non fonctionnelle : excellence opérationnelle ; sécurité, confidentialité et conformité ; fiabilité ; optimisation des coûts ; optimisation des performances ; durabilité. Chacun se découpe en principes, puis en recommandations.
-- **Deux perspectives** transverses, qui relisent cinq piliers (tous sauf la durabilité) pour un domaine : **IA et ML**, **services financiers** (FSI). Leurs recommandations déclinent celles des piliers : la perspective FSI demande par exemple une reprise d'activité qui respecte la résidence des données, ce qui applique le principe d'objectifs réalistes du pilier fiabilité.
+- **Trois perspectives** transverses, qui relisent des piliers pour un domaine : **IA et ML** et **services financiers** (FSI), chacune sur cinq piliers (tous sauf la durabilité) ; **IA agentique**, sur la fiabilité et l'optimisation des coûts. Leurs recommandations déclinent celles des piliers : la perspective FSI demande par exemple une reprise d'activité qui respecte la résidence des données, ce qui applique le principe d'objectifs réalistes du pilier fiabilité.
 
 La page [What's new](https://docs.cloud.google.com/architecture/framework/whats-new) liste les mises à jour ; chaque page porte sa date de dernière relecture.
 
@@ -23,7 +23,7 @@ La page [What's new](https://docs.cloud.google.com/architecture/framework/whats-
 
 ## Les six piliers
 
-**Excellence opérationnelle** — déployer, exploiter, surveiller et gérer les charges.
+**Excellence opérationnelle** : déployer, exploiter, surveiller et gérer les charges.
 - Préparer l'exploitation : SLO, surveillance, tests de performance et planification de capacité.
 - Gérer les incidents et les problèmes : observabilité, procédures de réponse, rétrospectives.
 - Automatiser le changement ; gérer et optimiser les ressources ; améliorer en continu.
@@ -62,8 +62,9 @@ La page [What's new](https://docs.cloud.google.com/architecture/framework/whats-
 | **Coûts** | [Facturation et budgets](#facturation-et-budgets), [Optimiser les coûts](#optimiser-les-couts), [Choisir le calcul](#choisir-le-calcul) | [Organiser BigQuery](#organiser-bigquery), [Classes Cloud Storage](#cloud-storage-classes), [Choisir un moteur](#choisir-un-moteur) | [Cost Management](#cost-management), [Active Assist](#active-assist) |
 | **Performances** | [Choisir le calcul](#choisir-le-calcul), [Concevoir le réseau](#concevoir-le-reseau), [Choisir un load balancer](#choisir-un-load-balancer), [Diagnostiquer Dataflow](#diagnostiquer-dataflow) | [Choisir une base](#choisir-une-base), [Organiser BigQuery](#organiser-bigquery) | [Cloud Profiler](#cloud-profiler), [Cloud Trace](#cloud-trace) |
 | **Durabilité** | [Régions, zones et reprise](#regions-zones-resilience) (choix de la région), [Optimiser les coûts](#optimiser-les-couts) | [Classes Cloud Storage](#cloud-storage-classes) | [Carbon Footprint](#carbon-footprint) |
-| **Perspective IA et ML** | — | [Choisir une approche ML](#choisir-une-approche-ml), [Entraîner et servir](#entrainer-et-servir), [MLOps](#mlops), [Évaluer et sécuriser](#evaluer-et-securiser), [Déployer un agent](#deployer-un-agent) | [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) |
-| **Perspective services financiers** | [Régions, zones et reprise](#regions-zones-resilience), [Chiffrement](#chiffrement) | — | [Assured Workloads](#assured-workloads) |
+| **Perspective IA et ML** | - | [Choisir une approche ML](#choisir-une-approche-ml), [Entraîner et servir](#entrainer-et-servir), [MLOps](#mlops), [Évaluer et sécuriser](#evaluer-et-securiser), [Déployer un agent](#deployer-un-agent) | [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) |
+| **Perspective IA agentique** | - | [Construire un agent](#construire-un-agent), [Déployer un agent](#deployer-un-agent) | [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) |
+| **Perspective services financiers** | [Régions, zones et reprise](#regions-zones-resilience), [Chiffrement](#chiffrement) | - | [Assured Workloads](#assured-workloads) |
 
 ## S'en servir
 
@@ -84,7 +85,7 @@ Le modèle de **responsabilité partagée** répartit la sécurité entre Google
 
 La résidence des données et les référentiels sectoriels (PCI DSS, HIPAA, RGPD) ajoutent leurs propres partages : il faut savoir quels contrôles sont hérités de Google, et donc présentables à un auditeur, et lesquels restent à configurer.
 
-Google y ajoute le **destin partagé** (*shared fate*) : la plupart des incidents viennent d'erreurs de configuration, donc le fournisseur s'engage à fournir une configuration sûre par défaut. Concrètement : le blueprint des fondations d'entreprise et d'autres *blueprints* en IaC, les guides de zone d'atterrissage, le Well-Architected Framework lui-même, des produits de gouvernance ([Assured Workloads](#assured-workloads), [Security Command Center](#security-command-center), règles d'administration, Confidential Computing), et le [Risk Protection Program](https://cloud.google.com/security/products/risk-protection-program), qui partage une évaluation de posture avec des assureurs cyber. Source : [*Shared responsibilities and shared fate on Google Cloud*](https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate).
+Google y ajoute le **destin partagé** (*shared fate*) : la plupart des incidents viennent d'erreurs de configuration, donc le fournisseur s'engage à fournir une configuration sûre par défaut. Concrètement : le blueprint des fondations d'entreprise et d'autres *blueprints* en IaC, les guides de zone d'atterrissage, le Well-Architected Framework lui-même, des produits de gouvernance ([Assured Workloads](#assured-workloads), [Security Command Center](#security-command-center), règles d'administration, Confidential Computing), et le [Risk Protection Program](https://cloud.google.com/security/products/risk-protection-program), qui permet de transmettre à des assureurs cyber une évaluation de sa posture. Source : [*Shared responsibilities and shared fate on Google Cloud*](https://docs.cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate).
 
 ## Alternatives en logiciel libre
 

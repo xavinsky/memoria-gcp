@@ -1612,7 +1612,7 @@ Tableau de bord d'optimisation du compte de facturation : économies réalisées
 
 ## Well-Architected Framework
 
-Référentiel de conception de Google Cloud : cinq principes fondamentaux, six piliers (excellence opérationnelle, sécurité, fiabilité, coûts, performances, durabilité) et des perspectives transverses (IA et ML, services financiers). Voir [Le Well-Architected Framework de Google](#well-architected).
+Référentiel de conception de Google Cloud : cinq principes fondamentaux, six piliers (excellence opérationnelle, sécurité, fiabilité, coûts, performances, durabilité) et des perspectives transverses (IA et ML, IA agentique, services financiers). Voir [Le Well-Architected Framework de Google](#well-architected).
 
 ## Responsabilité partagée et destin partagé (shared fate)
 
