@@ -40,7 +40,7 @@ Un sous-agent du même programme n'a besoin d'aucun des deux : A2A ajoute un all
 | **Serveur MCP maison** | FastMCP ou SDK MCP, hébergé sur [Cloud Run](#cloud-run) ; ou une API existante publiée en MCP par [Apigee](#apigee) | Service à exploiter comme une API |
 | **Agent Registry** | Catalogue des serveurs MCP, outils, agents et points de terminaison autorisés, dans [Agent Platform](#gemini-enterprise-agent-platform) | Sert de liste blanche à Agent Gateway, qui applique les règles d'accès (voir [Déployer un agent](#deployer-un-agent)) |
 
-Un serveur distant Google expose des outils généraux (`execute_sql` exécute tout le SQL de BigQuery) ; MCP Toolbox expose des requêtes écrites à l'avance, que le modèle ne fait que paramétrer. Pour un agent en production face à des utilisateurs, la seconde forme laisse moins de latitude au modèle.
+Un serveur distant Google expose des outils généraux (`execute_sql` exécute tout le SQL de BigQuery) ; MCP Toolbox permet de n'exposer que des requêtes écrites à l'avance, que le modèle ne fait que paramétrer. Pour un agent en production face à des utilisateurs, la seconde forme laisse moins de latitude au modèle.
 
 ```python
 import google.auth
@@ -76,7 +76,7 @@ Les identifiants par défaut (ADC) sont ceux de l'identité qui exécute l'agent
 
 ## A2A
 
-A2A est un standard ouvert hébergé par la Linux Foundation, en version 1.0 ; la définition Protobuf fait foi. Un serveur A2A publie sa **carte d'agent** : nom, description, version, interfaces (URL et liaison de protocole), capacités (`streaming`, `push_notifications`, carte étendue après authentification), **compétences** (*skills*) avec des exemples, schémas de sécurité et types MIME acceptés. Le client envoie un message (`SendMessage`, ou `SendStreamingMessage` pour un flux SSE), qui crée ou poursuit une **tâche** ; il la suit par `GetTask` ou `SubscribeToTask` et l'annule par `CancelTask`. Une tâche termine en `COMPLETED`, `FAILED`, `CANCELED` ou `REJECTED`, ou s'interrompt en `INPUT_REQUIRED` et `AUTH_REQUIRED` pour attendre l'appelant.
+A2A est un standard ouvert hébergé par la Linux Foundation, en version 1.0 ; la définition Protobuf fait foi. Un serveur A2A publie sa **carte d'agent** : nom, description, version, interfaces (URL et liaison de protocole), capacités (`streaming`, `pushNotifications`, carte étendue après authentification), **compétences** (*skills*) avec des exemples, schémas de sécurité et types MIME acceptés. Le client envoie un message (`SendMessage`, ou `SendStreamingMessage` pour un flux SSE), auquel l'agent répond par un message direct, ou en créant ou poursuivant une **tâche** ; le client la suit par `GetTask` ou `SubscribeToTask` et l'annule par `CancelTask`. Une tâche termine en `COMPLETED`, `FAILED`, `CANCELED` ou `REJECTED`, ou s'interrompt en `INPUT_REQUIRED` et `AUTH_REQUIRED` pour attendre l'appelant.
 
 ```python
 # assistant_stock/serveur.py : l'agent « stock » exposé en A2A, carte générée depuis l'agent
@@ -105,15 +105,15 @@ root_agent = Agent(
 )
 ```
 
-`to_a2a()` n'ouvre pas de port : `port` (et `host`, `protocol`) doivent correspondre à l'adresse réellement servie, sinon la carte publiée pointe ailleurs. `adk api_server --a2a DOSSIER` sert à la place tous les agents du dossier qui ont un fichier `agent.json` ; Un agent exposé par `to_a2a()` se déploie sur Cloud Run comme n'importe quel serveur HTTP. L'extra `google-adk[a2a]` installe le SDK `a2a-sdk`. Côté plateforme, Agent Runtime héberge des agents A2A [!PREVERSION], et un agent A2A s'enregistre dans [Gemini Enterprise app](#gemini-enterprise-app) ou s'importe depuis Agent Registry.
+`to_a2a()` n'ouvre pas de port : `port` (et `host`, `protocol`) doivent correspondre à l'adresse réellement servie, sinon la carte publiée pointe ailleurs. `adk api_server --a2a DOSSIER` sert à la place tous les agents du dossier qui ont un fichier `agent.json`. Un agent exposé par `to_a2a()` se déploie sur Cloud Run comme n'importe quel serveur HTTP. L'extra `google-adk[a2a]` installe le SDK `a2a-sdk`. Côté plateforme, Agent Runtime héberge des agents A2A [!PREVERSION], et un agent A2A s'enregistre dans [Gemini Enterprise app](#gemini-enterprise-app) ou s'importe depuis Agent Registry [!PREVERSION].
 
 ## Sécurité
 
 - **Une identité par agent, des droits minimaux.** L'agent appelle un serveur MCP avec sa propre identité, jamais celle d'un développeur ; ses actions sont alors attribuées et bornées. Sur les serveurs Google, une stratégie de refus IAM sur la permission `mcp.tools.call` avec l'attribut `tool.isReadOnly` interdit tout outil d'écriture sur un projet sensible ; `tool.name` et `resource.service` ciblent un outil ou un produit.
 - **Empoisonnement d'outils** (*tool poisoning*). La description d'un outil entre dans le contexte du modèle : un serveur tiers peut y cacher des consignes. La spécification demande de considérer les annotations d'outils comme non fiables si le serveur ne l'est pas. Ne brancher que des serveurs connus, les inscrire dans Agent Registry, figer la liste d'outils avec `tool_filter`.
-- **Injection indirecte.** Un résultat d'outil (page web, ticket, document) peut contenir des instructions. Model Armor filtre les requêtes et réponses MCP des serveurs Google qui le prennent en charge, les échanges qui traversent Agent Gateway, et, dans ADK, les entrées et sorties du modèle par `ModelArmorPlugin` (voir [Évaluer et sécuriser](#evaluer-et-securiser)).
+- **Injection indirecte.** Un résultat d'outil (page web, ticket, document) peut contenir des instructions. Model Armor filtre les requêtes et réponses MCP des serveurs Google qui le prennent en charge, les échanges qui traversent Agent Gateway, et, dans ADK, les entrées et sorties du modèle ainsi que les résultats d'outils par `ModelArmorPlugin` (voir [Évaluer et sécuriser](#evaluer-et-securiser)).
 - **Confirmation humaine.** Un outil qui modifie ou supprime passe par `require_confirmation=True` (sur `FunctionTool` comme sur `McpToolset`) ; la spécification MCP recommande au client de montrer les arguments avant l'appel.
-- **Jetons.** Un serveur MCP ne doit accepter que des jetons émis pour lui (vérification de l'audience) et ne jamais les transmettre tels quels à une API en aval (*token passthrough*, interdit par la spécification). En A2A, l'identité voyage dans les en-têtes HTTP, jamais dans le message ; un besoin d'identifiants en cours de tâche passe par l'état `AUTH_REQUIRED`.
+- **Jetons.** Un serveur MCP ne doit accepter que des jetons émis pour lui (vérification de l'audience) et ne jamais les transmettre tels quels à une API en aval (*token passthrough*, interdit par la spécification). En A2A, l'identité relève du transport (en-têtes HTTP), pas du contenu des messages ; un besoin d'autorisation en cours de tâche passe par l'état `AUTH_REQUIRED`.
 - **Serveurs stdio.** Un serveur local s'exécute avec les droits de l'utilisateur qui lance l'hôte : c'est du code tiers installé sur la machine, à traiter comme tel.
 
 ## Alternatives en logiciel libre
@@ -125,4 +125,4 @@ MCP et A2A sont eux-mêmes des standards ouverts : la spécification MCP est sou
 - **MCP Toolbox for Databases** (Apache 2.0) : déjà décrit plus haut ; il s'exécute hors de Google Cloud, devant n'importe quelle base PostgreSQL ou MySQL.
 - **agentgateway** (Apache 2.0, projet de la Linux Foundation) : proxy MCP et A2A avec fédération de serveurs d'outils, authentification JWT ou OAuth, règles d'accès par outil (moteur CEL), limites de débit et traces OpenTelemetry ; l'équivalent le plus direct d'Agent Gateway.
 - **ContextForge** (Apache 2.0) : passerelle et registre qui fédère serveurs MCP, agents A2A et API REST ou gRPC derrière un point de terminaison unique, avec greffons de filtrage ; couvre à la fois Agent Registry et Agent Gateway.
-- **MCP Registry** (Apache 2.0 et MIT) : le registre communautaire des serveurs MCP, avec une API standard, déployable en interne pour tenir sa propre liste de serveurs autorisés.
+- **MCP Registry** (Apache 2.0 et MIT) : le registre communautaire des serveurs MCP publics, avec une API standard. Son code n'est pas conçu pour être auto-hébergé : un registre privé peut implémenter la même API.
