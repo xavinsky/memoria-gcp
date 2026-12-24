@@ -2,7 +2,7 @@
 title: "Cloud Storage : classes et cycle de vie"
 ---
 
-Trois décisions fixent le coût et la résilience d'un bucket [Cloud Storage](#cloud-storage) : l'**emplacement** (fixé à la création), la **classe de stockage** de chaque objet (modifiable ensuite), et la **protection** contre l'effacement. Les classes ne changent ni la durabilité ni la latence de lecture : elles échangent un stockage moins cher contre une durée minimale de facturation et des frais de lecture.
+Trois décisions fixent le coût et la résilience d'un bucket [Cloud Storage](#cloud-storage) : l'**emplacement** (choisi à la création), la **classe de stockage** de chaque objet (modifiable ensuite), et la **protection** contre l'effacement. De Standard à Archive, la classe ne change ni la durabilité ni la latence de lecture : elles échangent un stockage moins cher contre une durée minimale de facturation et des frais de lecture.
 
 ## Classes de stockage
 
