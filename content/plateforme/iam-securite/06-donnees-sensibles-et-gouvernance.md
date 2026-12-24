@@ -113,6 +113,6 @@ ALTER COLUMN email SET OPTIONS (
 - **Microsoft Presidio** (MIT) : détection et anonymisation de données personnelles dans le texte, les images et les données structurées, par règles et par modèles ; le pendant de l'inspection et de la dé-identification, sans découverte continue à l'échelle d'une organisation.
 - **ARX** (Apache 2.0) : anonymisation de tables avec k-anonymat, l-diversité et t-proximité, et arbitrage entre risque de ré-identification et utilité des données.
 - **Apache Ranger** (Apache 2.0) : politiques centralisées d'accès, de filtrage des lignes et de masquage des colonnes, appliquées par des greffons dans Hive ou Trino, et dans Spark par le greffon AuthZ d'Apache Kyuubi ; l'équivalent des *policy tags* et des politiques de lignes, moteur par moteur.
-- **OpenMetadata** (Apache 2.0, sauf les connecteurs d'ingestion, sous Collate Community License, non libre) : catalogue, glossaire, classification des colonnes, lignage et tests de qualité, dans le rôle de Knowledge Catalog.
+- **OpenMetadata** (Apache 2.0, sauf les connecteurs d'ingestion, l'interface et le serveur MCP, sous Collate Community License, non libre) : catalogue, glossaire, classification des colonnes, lignage et tests de qualité, dans le rôle de Knowledge Catalog.
 - **DataHub** (Apache 2.0) : catalogue, classification et lignage au niveau colonne, avec un modèle de métadonnées extensible.
 - **Great Expectations** (Apache 2.0) : règles de qualité des données exécutées dans les pipelines, l'équivalent des scans de qualité.
