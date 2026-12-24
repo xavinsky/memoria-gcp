@@ -260,7 +260,7 @@ Variante de l'ETL où les données brutes sont chargées d'abord, puis transform
 
 ## SQLX
 
-Format de fichier de Dataform : un bloc `config` suivi d'une requête `SELECT`, dont Dataform déduit la table ou la vue à créer. `ref()` y déclare les dépendances entre tables. Voir [Dataform](#dataform).
+Format de fichier de Dataform : un bloc `config` facultatif suivi de SQL ; pour une table ou une vue, une requête `SELECT` dont Dataform déduit l'objet à créer. `ref()` y déclare les dépendances entre tables. Voir [Dataform](#dataform).
 
 ## Lignage (data lineage)
 
@@ -1504,7 +1504,7 @@ Modèle de compilation d'un dépôt Dataform : branche, tag ou commit à compile
 
 ## Configuration de workflow (Dataform)
 
-Planification Dataform qui exécute, à l'horaire choisi et avec un compte de service donné, les actions sélectionnées du dernier résultat de compilation d'une configuration de release. Voir [CI/CD pour la data et l'IA](#cicd-data-ia).
+Planification Dataform qui exécute, à l'horaire choisi, avec un compte de service ou les identifiants d'un utilisateur, les actions sélectionnées du dernier résultat de compilation d'une configuration de release. Voir [CI/CD pour la data et l'IA](#cicd-data-ia).
 
 ## Compilation override (Dataform)
 
