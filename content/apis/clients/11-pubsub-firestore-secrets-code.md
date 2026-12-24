@@ -41,7 +41,7 @@ for f in envois:
         publisher.resume_publish(topic, "client-17")   # débloque la clé après un échec définitif
 ```
 
-- **Ordre** : l'ordre n'est garanti que pour une même *ordering key*, publiée dans une même région, et reçue par un abonnement créé avec l'ordre activé. Un point de terminaison régional fixe la région. Le débit est limité à 1 Mo/s par clé.
+- **Ordre** : l'ordre n'est garanti que pour une même *ordering key*, publiée dans une même région, et reçue par un abonnement créé avec l'ordre activé. Un point de terminaison de localisation (`REGION-pubsub.googleapis.com`) fixe la région. Le débit est limité à 1 Mo/s par clé.
 - **Clé bloquée** : après un échec non relançable, le client refuse les publications suivantes de la clé jusqu'à `resume_publish()`. Avec une clé, les relances n'ont plus de délai total.
 - **Contrôle de flux** : `PublisherOptions(flow_control=PublishFlowControl(message_limit=, byte_limit=, limit_exceeded_behavior=LimitExceededBehavior.BLOCK))` freine un producteur plus rapide que le réseau ; par défaut les dépassements sont ignorés et la mémoire grossit.
 
@@ -49,7 +49,7 @@ for f in envois:
 
 | Mode | Appel | Pour quoi |
 |---|---|---|
-| *Streaming pull* | `subscriber.subscribe(sub, callback, flow_control=FlowControl(max_messages=...))` | Service qui tourne en continu (GKE, VM, Cloud Run avec instances minimales) |
+| *Streaming pull* | `subscriber.subscribe(sub, callback, flow_control=FlowControl(max_messages=...))` | Service qui tourne en continu (GKE, VM, *worker pool* Cloud Run) |
 | Pull synchrone | `subscriber.pull(subscription=sub, max_messages=100)`, puis `acknowledge(subscription=sub, ack_ids=[...])` | Job par lots qui vide un abonnement puis s'arrête |
 | *Push* | Pub/Sub appelle une URL HTTPS | Cloud Run ou Cloud Run functions, sans processus à maintenir |
 
@@ -104,7 +104,7 @@ app = flask.Flask(__name__)
 def recevoir():
     jeton = flask.request.headers.get("Authorization", "").removeprefix("Bearer ")
     claims = id_token.verify_oauth2_token(jeton, g_requests.Request(), audience="https://SERVICE_URL/pubsub")
-    if claims.get("email") != "push-sa@PROJECT_ID.iam.gserviceaccount.com":
+    if claims.get("email") != "push-sa@PROJECT_ID.iam.gserviceaccount.com" or not claims.get("email_verified"):
         flask.abort(403)
     message = flask.request.get_json()["message"]
     enregistrer(base64.b64decode(message.get("data", "")), message.get("attributes", {}), None)
@@ -150,10 +150,10 @@ lot.commit()
 ```
 
 - **`set` / `update`** : `set()` remplace le document, `set(merge=True)` fusionne les champs, `update()` échoue si le document n'existe pas et accepte les chemins pointés (`"adresse.ville"`).
-- **Requêtes** : `FieldFilter` s'emploie en argument nommé `filter=` ; `firestore.Or(...)` combine des filtres. Une égalité combinée à une inégalité ou un tri sur un autre champ demande un index composite : l'erreur renvoie le lien qui le crée.
-- **Transactions** : la fonction peut être rejouée (5 tentatives par défaut, `db.transaction(max_attempts=...)`) : pas d'effet de bord dedans. Limites : 270 s, 60 s d'inactivité, 10 Mio par requête. En édition Standard, les bibliothèques serveur verrouillent les documents lus (concurrence pessimiste) ; l'édition Enterprise est optimiste par défaut.
+- **Requêtes** : `FieldFilter` s'emploie en argument nommé `filter=` ; `firestore.Or(...)` combine des filtres. En édition Standard, une égalité combinée à une inégalité ou un tri sur un autre champ demande un index composite : l'erreur renvoie le lien qui le crée. L'édition Enterprise exécute aussi les requêtes sans index.
+- **Transactions** : la fonction peut être rejouée (5 tentatives par défaut, `db.transaction(max_attempts=...)`) : pas d'effet de bord dedans. Limites : 270 s, 60 s d'inactivité, 10 Mio par requête. En édition Standard, par défaut, les bibliothèques serveur verrouillent les documents lus (concurrence pessimiste) ; l'édition Enterprise est optimiste par défaut.
 - **Gros volumes** : `db.bulk_writer()` parallélise des écritures individuelles, plus rapide que des lots.
-- **Asynchrone** : `firestore.AsyncClient` offre les mêmes méthodes en `await`, avec `@firestore.async_transactional`.
+- **Asynchrone** : `firestore.AsyncClient` offre les lectures, écritures et requêtes en `await`, avec `@firestore.async_transactional`. L'écoute `on_snapshot` n'existe que sur le client synchrone.
 - **Écoute** : `ref.on_snapshot(callback)` appelle `callback(snapshots, changements, heure_lecture)` à chaque modification ; `watch.unsubscribe()` y met fin. Pour réagir dans un service sans connexion ouverte, un déclencheur Eventarc sur Firestore convient mieux.
 
 ## Secret Manager
@@ -216,14 +216,14 @@ except AlreadyExists:
 
 - **Authentification** : le compte du jeton OIDC a `roles/run.invoker` sur le service ; celui qui crée la tâche a `roles/cloudtasks.enqueuer` et le droit `iam.serviceAccounts.actAs` sur ce compte.
 - **Délais** : `schedule_time` jusqu'à 30 jours dans le futur ; `dispatch_deadline` de 15 s à 30 min, 10 min par défaut. Au-delà, la tentative compte comme un échec et la tâche est relancée, même si le gestionnaire continue.
-- **Dédoublonnage** : une tâche nommée ne peut être recréée tant que son nom n'est pas libéré, jusqu'à 24 h après exécution ou suppression ; la création rend `ALREADY_EXISTS`. Sans nom, aucun dédoublonnage.
+- **Dédoublonnage** : une tâche nommée ne peut être recréée tant que son nom n'est pas libéré, jusqu'à 24 h après exécution ou suppression (9 jours pour une file créée par `queue.yaml`) ; la création rend `ALREADY_EXISTS`. Sans nom, aucun dédoublonnage.
 - **Réponse du gestionnaire** : un code 2xx termine la tâche, tout autre code la relance. Les en-têtes `X-CloudTasks-TaskName` et `X-CloudTasks-TaskRetryCount` permettent de rendre le traitement idempotent.
 
 ## Pièges
 
 - **Processus qui se termine avant l'envoi.** Un script qui publie puis sort sans attendre les *futures* perd les messages encore dans le lot. Toujours `futures.wait(...)` ou `result()` avant la sortie.
 - **Rappel Pub/Sub lent ou bloquant.** Le rappel tourne dans un pool de threads limité ; un appel réseau sans délai y bloque la réception. `FlowControl` doit refléter ce que le processus traite vraiment.
-- **Abonnement *pull* sur Cloud Run sans instance minimale.** Le *streaming pull* a besoin d'un processus qui tourne en continu : sans instance minimale ni facturation par instance, Cloud Run réduit le CPU hors requête. Un abonnement *push* convient mieux.
+- **Abonnement *pull* dans un service Cloud Run.** Le *streaming pull* a besoin d'un processus qui tourne en continu, or un service en facturation à la requête n'a de CPU que pendant le traitement des requêtes. Il faut la facturation à l'instance avec au moins une instance minimale, ou un *worker pool* ; sinon, un abonnement *push* convient mieux.
 - **Ack avant traitement.** Acquitter puis traiter perd le message si le processus tombe entre les deux. Acquitter après l'écriture durable.
 - **Ordre attendu sans clé.** Sans *ordering key* et abonnement ordonné, Pub/Sub ne garantit aucun ordre ; un `nack` sur un message ordonné fait aussi redistribuer les suivants de la même clé.
 - **Effets de bord dans une transaction Firestore.** Envoyer un e-mail ou publier un message dans la fonction transactionnelle le fait autant de fois que la transaction est rejouée.
