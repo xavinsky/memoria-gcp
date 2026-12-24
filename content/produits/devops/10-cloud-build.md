@@ -19,7 +19,7 @@ schema:
     - {from: trig, to: cb, text: "L'événement lance un build, avec les substitutions du déclencheur comme paramètres"}
     - {from: cb, to: ar, to_offset: -45, text: "Les étapes de cloudbuild.yaml construisent l'image et la poussent dans Artifact Registry"}
     - {from: cb, to: run, to_offset: -45, text: "Une dernière étape déploie la nouvelle révision du service"}
-    - {from: ar, to: run, from_offset: 45, to_offset: 45, text: "Cloud Run tire l'image par son digest au démarrage de la révision"}
+    - {from: ar, to: run, from_offset: 45, to_offset: 45, text: "Au déploiement, Cloud Run résout le tag en digest et importe l'image de la révision"}
 captures:
   - image: https://docs.cloud.google.com/build/images/docker-build-history.png
     page: https://docs.cloud.google.com/build/docs/build-push-docker-image
