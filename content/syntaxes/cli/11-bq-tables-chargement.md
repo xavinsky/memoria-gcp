@@ -58,7 +58,7 @@ Les tables se désignent `DATASET.TABLE`, ou `PROJECT_ID:DATASET.TABLE` hors du 
 | Fichiers rangés en partitions Hive | `bq load --source_format=PARQUET --hive_partitioning_mode=AUTO --hive_partitioning_source_uri_prefix=gs://BUCKET/ventes DATASET.TABLE 'gs://BUCKET/ventes/*'` | Clés `jour=...`, `pays=...` du chemin ajoutées en colonnes ; `STRINGS` pour les garder en texte |
 
 > [!WARNING]
-> Un seul `*` par URI, jamais dans le nom du bucket. Mettre l'URI entre apostrophes pour que le shell ne développe pas le joker. Le bucket doit se trouver au même emplacement que le dataset.
+> Un seul `*` par URI, jamais dans le nom du bucket. Mettre l'URI entre apostrophes pour que le shell ne développe pas le joker. Un bucket situé dans un autre emplacement que le dataset entraîne des frais de transfert.
 
 ### Tables externes
 
