@@ -16,7 +16,7 @@ schema:
     - {from: four, to: gcs, text: "Dépôt des factures PDF dans un bucket"}
     - {from: gcs, to: bq, text: "Une table d'objets BigQuery référence les fichiers du bucket et leurs métadonnées"}
     - {from: bq, to: doc, offset: -14, text: "ML.PROCESS_DOCUMENT appelle le processeur par un modèle distant déclaré en SQL"}
-    - {from: doc, to: bq, offset: 14, text: "Les entités extraites reviennent en colonnes typées, jointes aux tables existantes"}
+    - {from: doc, to: bq, offset: 14, text: "Les entités extraites reviennent en colonnes, jointes aux tables existantes"}
     - {from: bq, to: compta, text: "Requêtes SQL sur les montants, les dates et les fournisseurs"}
 captures:
   - image: https://docs.cloud.google.com/static/document-ai/docs/images/create/form-parser-kvp.png
@@ -46,14 +46,14 @@ docs:
 Plateforme d'**extraction de données documentaires**. On crée un **processeur** dans un projet et une région, puis on lui envoie des documents ; il renvoie un objet `Document` normalisé : texte, mise en page (pages, blocs, paragraphes, lignes, jetons, tableaux), entités typées et coordonnées de chaque élément.
 
 - **Familles de processeurs.** *Numériser* : Enterprise Document OCR, plus de 200 langues, manuscrit compris, avec évaluation de la qualité du scan. *Structurer* : Form Parser (paires clé/valeur et tableaux), Layout Parser (découpage en fragments pour du RAG). *Extraire* : Custom Extractor, bâti sur Gemini, avec un **schéma de document** défini par l'utilisateur et affinable sur des exemples annotés. *Classer* : Custom Classifier et Custom Splitter, pour trier et découper un lot hétérogène. *Prêts à l'emploi* : facture, note de frais, bulletin de paie, relevé bancaire, formulaire W2, pièces d'identité.
-- **Deux modes d'appel.** `process` en **synchrone** : un fichier de 40 Mo au plus (20 Mo pour le Layout Parser), 15 pages pour la plupart des processeurs, 30 en mode sans image. `batchProcess` en **opération longue** : jusqu'à 5 000 fichiers et 1 Go par requête, lus dans Cloud Storage et écrits dans un bucket de sortie ; le plafond de pages dépend du processeur (500 pour l'OCR et le Layout Parser, 200 pour l'Invoice Parser et le Custom Extractor). Les lots aboutissent en général en 12 à 24 heures et sont annulés au-delà de 24 heures.
+- **Deux modes d'appel.** `process` en **synchrone** : un fichier de 40 Mo au plus (20 Mo pour le Layout Parser), 15 pages pour la plupart des processeurs, 30 en mode sans image. `batchProcess` en **opération longue** : jusqu'à 5 000 fichiers et 1 Go par requête, lus dans Cloud Storage et écrits dans un bucket de sortie ; le plafond de pages dépend du processeur (500 pour l'OCR et le Layout Parser, 200 pour l'Invoice Parser et le Custom Extractor). La plupart des lots aboutissent en 12 à 24 heures après leur démarrage, hors file d'attente ; ceux qui ne sont pas terminés au bout de 24 heures sont annulés.
 - **Entrées** : PDF, TIFF, GIF, JPEG, PNG, BMP, WebP, et HTML, DOCX, PPTX, XLSX pour le Layout Parser. Les scans doivent être à 200 dpi au minimum, 300 dpi de préférence.
 - **Intégration SQL** : un **modèle distant** BigQuery déclaré avec `remote_service_type = 'CLOUD_AI_DOCUMENT_V1'` rend le processeur appelable depuis `ML.PROCESS_DOCUMENT` sur une table d'objets.
 - **Capacité** : les processeurs génératifs sont servis sur un palier *provisioned* garanti et un palier *best effort* sans engagement de service ; la capacité réservée s'achète à l'heure.
-- **Facturation à la page** traitée, selon le processeur : l'OCR est la famille la moins chère, le Custom Extractor et le Form Parser les plus chers, le Layout Parser et les classifieurs se situent entre les deux. Les processeurs spécialisés se facturent au document, par tranches de 10 pages. Un processeur personnalisé déployé coûte en plus une heure d'hébergement par version déployée. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet d'estimer le coût d'un volume donné.
+- **Facturation** selon le processeur, à la page ou au document. À la page : l'OCR est le moins cher, le Custom Extractor et le Form Parser les plus chers, le Layout Parser et les classifieurs se situent entre les deux. Les processeurs prêts à l'emploi se facturent au document : par tranche de 10 pages pour les factures, les notes de frais et les pièces d'identité, par document classé pour les relevés bancaires, les bulletins de paie et les formulaires W2. Un processeur personnalisé déployé coûte en plus une heure d'hébergement par version déployée. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet d'estimer le coût d'un volume donné.
 
 > [!WARNING]
-> Un processeur personnalisé déployé est facturé même sans trafic — de l'ordre de 400 $ par an et par version (ordre de grandeur, variable selon la région ; voir le calculateur de prix cité dans la facturation). Annuler le déploiement des versions qui ne servent plus.
+> Un processeur personnalisé déployé est facturé même sans trafic : 0,05 $ l'heure, soit environ 438 $ par an et par version. Annuler le déploiement des versions qui ne servent plus.
 
 ## À quoi ça sert
 
@@ -63,13 +63,13 @@ Plateforme d'**extraction de données documentaires**. On crée un **processeur*
 - Préparer un corpus pour du RAG : le Layout Parser découpe en fragments qui respectent la structure du document.
 - Extraire des champs en SQL depuis [BigQuery](#bigquery), sans pipeline dédié.
 
-**À éviter** pour du texte dans une photo de scène, une enseigne ou une capture d'écran : [Vision AI](#vision-ai) est prévu pour cela et coûte moins cher. À éviter aussi pour quelques dizaines de documents aux champs simples, ou pour une extraction dont le schéma change souvent : un appel direct à un modèle Gemini avec un PDF et un schéma JSON donne le même résultat sans processeur à créer ni à déployer. Document AI reste préférable quand il faut les **coordonnées** de chaque champ dans la page (surlignage, contrôle humain, piste d'audit), une mise en page fidèle avec tableaux et cases à cocher, un lot de plusieurs milliers de fichiers en une requête, un tarif à la page, la résidence des données en Union européenne, ou un processeur prêt à l'emploi sur un document normalisé.
+**À éviter** pour du texte dans une photo de scène, une enseigne ou une capture d'écran : [Vision AI](#vision-ai) est prévu pour cela. À éviter aussi pour quelques dizaines de documents aux champs simples, ou pour une extraction dont le schéma change souvent : un appel direct à un modèle Gemini avec un PDF et un schéma JSON suffit, sans processeur à créer ni à déployer. Document AI reste préférable quand il faut les **coordonnées** de chaque champ dans la page (surlignage, contrôle humain, piste d'audit), une mise en page fidèle avec tableaux et cases à cocher, un lot de plusieurs milliers de fichiers en une requête, un tarif à la page, ou un processeur prêt à l'emploi sur un document normalisé.
 
 ## Alternatives en logiciel libre
 
 - **OCRmyPDF** (MPL 2.0) sur **Tesseract** (Apache 2.0) : couche de texte ajoutée à un PDF scanné, la brique de numérisation.
-- **PaddleOCR** avec **PP-Structure** (Apache 2.0) : OCR, analyse de mise en page et reconnaissance de tableaux ; le plus proche du Form Parser.
+- **PaddleOCR** avec **PP-StructureV3** (Apache 2.0) : OCR, analyse de mise en page et reconnaissance de tableaux ; le plus proche du Form Parser.
 - **Docling** (MIT) et **unstructured** (Apache 2.0) : conversion de PDF, DOCX et HTML en documents structurés et en fragments pour du RAG, à la place du Layout Parser.
-- **LayoutParser** (Apache 2.0) : détection des régions d'une page par modèles de vision, avec des modèles préentraînés sur des corpus documentaires.
-- **Donut** (MIT) : extraction de champs de bout en bout, sans OCR préalable, à affiner sur ses propres documents.
+- [!SOMMEIL] **LayoutParser** (Apache 2.0) : détection des régions d'une page par modèles de vision, avec des modèles préentraînés sur des corpus documentaires.
+- [!SOMMEIL] **Donut** (MIT) : extraction de champs de bout en bout, sans OCR préalable, à affiner sur ses propres documents.
 - **Label Studio** (Apache 2.0) : annotation des documents d'entraînement, à la place de l'atelier d'annotation intégré.
