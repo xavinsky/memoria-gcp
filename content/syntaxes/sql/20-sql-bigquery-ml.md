@@ -33,14 +33,14 @@ Instructions et fonctions de BigQuery ML, du `CREATE MODEL` aux fonctions `AI.*`
 |---|---|---|
 | Métriques sur les données d'évaluation | ``SELECT * FROM ML.EVALUATE(MODEL `PROJECT_ID.DATASET.MODELE`)`` | Précision, rappel, F1, `roc_auc`, `log_loss` en classification ; erreurs et R² en régression |
 | Métriques sur un autre jeu | ``ML.EVALUATE(MODEL `...`, (SELECT * FROM DATASET.TEST), STRUCT(0.6 AS threshold))`` | Seuil de décision personnalisé en classification binaire |
-| Matrice de confusion, courbe ROC | ``ML.CONFUSION_MATRIX(MODEL `...`)``, ``ML.ROC_CURVE(MODEL `...`)`` | Pour les classifieurs |
+| Matrice de confusion, courbe ROC | ``ML.CONFUSION_MATRIX(MODEL `...`)``, ``ML.ROC_CURVE(MODEL `...`)`` | Matrice pour les classifieurs ; courbe ROC pour la classification binaire seulement |
 | Suivre l'entraînement | ``SELECT * FROM ML.TRAINING_INFO(MODEL `...`)`` | Perte par itération, durée |
 | Prédire | ``SELECT * FROM ML.PREDICT(MODEL `PROJECT_ID.DATASET.MODELE`, (SELECT * FROM DATASET.NOUVEAUX))`` | Colonnes d'entrée, plus `predicted_<étiquette>` et, en classification, `predicted_<étiquette>_probs` |
 | Prédire avec un seuil | ``ML.PREDICT(MODEL `...`, TABLE DATASET.NOUVEAUX, STRUCT(0.7 AS threshold))`` | Défaut 0,5 en classification binaire |
 | Expliquer chaque prédiction | ``ML.EXPLAIN_PREDICT(MODEL `...`, (SELECT ...), STRUCT(3 AS top_k_features))`` | Contribution des variables les plus influentes par ligne (5 par défaut) |
 | Importance globale (explicabilité) | ``SELECT * FROM ML.GLOBAL_EXPLAIN(MODEL `...`)`` | Exige `ENABLE_GLOBAL_EXPLAIN = TRUE` à l'entraînement |
 | Importance des variables d'un arbre | ``SELECT * FROM ML.FEATURE_IMPORTANCE(MODEL `...`)`` | Arbres boostés et forêts aléatoires : `importance_weight`, `importance_gain`, `importance_cover` par variable |
-| Recommander | ``SELECT * FROM ML.RECOMMEND(MODEL `...`, (SELECT client FROM DATASET.CIBLES))`` | Note prédite pour chaque couple utilisateur-article |
+| Recommander | ``SELECT * FROM ML.RECOMMEND(MODEL `...`, (SELECT client FROM DATASET.CIBLES))`` | Note prédite (confiance relative en `IMPLICIT`) pour chaque couple utilisateur-article |
 | Prévoir | ``SELECT * FROM ML.FORECAST(MODEL `...`, STRUCT(30 AS horizon, 0.9 AS confidence_level))`` | Valeur prévue et intervalle de confiance ; horizon 3 par défaut |
 | Détecter des anomalies dans une série | ``ML.DETECT_ANOMALIES(MODEL `...`, STRUCT(0.95 AS anomaly_prob_threshold))`` | Colonne `is_anomaly` ; sans table, porte sur l'historique d'entraînement (`DECOMPOSE_TIME_SERIES` laissé à `TRUE`) |
 | Détecter des anomalies (k-means, PCA, autoencodeur) | ``ML.DETECT_ANOMALIES(MODEL `...`, STRUCT(0.02 AS contamination), TABLE DATASET.NOUVEAUX)`` | `contamination` : part d'anomalies attendue dans les données d'entraînement |
@@ -64,7 +64,7 @@ Instructions et fonctions de BigQuery ML, du `CREATE MODEL` aux fonctions `AI.*`
 | Classer dans des catégories | `AI.CLASSIFY(texte, categories => ['livraison', 'facturation', 'qualité', 'autre'])` | `STRING` ; `output_mode => 'multi'` rend un `ARRAY<STRING>` |
 | Noter | `AI.SCORE(('Note de 1 à 10 la satisfaction du client : ', texte))` | `FLOAT64`, à trier ou filtrer |
 | Résumer un groupe de lignes | `SELECT produit, AI.AGG(texte, 'Résume les plaintes récurrentes') FROM DATASET.AVIS GROUP BY produit` | Agrégat : un texte par groupe |
-| Faire échouer au-delà d'un taux d'erreurs | `AI.IF(..., max_error_ratio => 0.05)` | Par défaut 1,0 : les lignes en erreur rendent `NULL` sans faire échouer la requête |
+| Faire échouer au-delà d'un taux d'erreurs | `AI.IF(..., max_error_ratio => 0.05)` | Par défaut 1,0 : les lignes en erreur rendent `NULL` sans faire échouer la requête, sauf si l'inférence échoue pour toutes les lignes |
 | Embedding d'une valeur | `SELECT AI.EMBED(texte, endpoint => 'gemini-embedding-001').result FROM DATASET.DOCS` | `ARRAY<FLOAT64>` ; `task_type => 'RETRIEVAL_DOCUMENT'` ou `'RETRIEVAL_QUERY'` |
 | Embeddings d'une table | ``SELECT * FROM AI.GENERATE_EMBEDDING(MODEL `PROJECT_ID.DATASET.emb`, (SELECT id, texte AS content FROM DATASET.DOCS), STRUCT(256 AS output_dimensionality))`` | La colonne d'entrée doit s'appeler `content` ; sortie `embedding`, `statistics`, `status` |
 

@@ -59,7 +59,7 @@ SELECT * FROM ML.EXPLAIN_PREDICT(MODEL `PROJECT_ID.DATASET.churn`,
 ```
 
 - **Prétraitement.** Sans `TRANSFORM`, BigQuery ML standardise les nombres et encode les catégories en *one-hot* pour la plupart des modèles (pas pour les arbres). Avec `TRANSFORM`, les fonctions `ML.*` (mise à l'échelle, découpage en quantiles, *one-hot*, croisement de variables, *TF-IDF*) sont calculées à l'entraînement et **réappliquées à l'identique** lors de `ML.EVALUATE` et `ML.PREDICT` : aucun écart de prétraitement entre entraînement et service. Un modèle `TRANSFORM_ONLY` isole ces règles pour les réutiliser entre plusieurs modèles.
-- **Autres fonctions du cycle** : `ML.CONFUSION_MATRIX` et `ML.ROC_CURVE` pour la classification, `ML.GLOBAL_EXPLAIN` et `ML.FEATURE_IMPORTANCE` pour l'importance globale des variables, `ML.RECOMMEND` pour la factorisation de matrices, `ML.VALIDATE_DATA_DRIFT` et `ML.VALIDATE_DATA_SKEW` pour surveiller les données, `ML.TRIAL_INFO` après un réglage d'hyperparamètres (`NUM_TRIALS`).
+- **Autres fonctions du cycle** : `ML.CONFUSION_MATRIX` pour la classification, `ML.ROC_CURVE` pour la classification binaire, `ML.GLOBAL_EXPLAIN` et `ML.FEATURE_IMPORTANCE` pour l'importance globale des variables, `ML.RECOMMEND` pour la factorisation de matrices, `ML.VALIDATE_DATA_DRIFT` et `ML.VALIDATE_DATA_SKEW` pour surveiller les données, `ML.TRIAL_INFO` après un réglage d'hyperparamètres (`NUM_TRIALS`).
 - **Séries temporelles** :
 
 ```sql
