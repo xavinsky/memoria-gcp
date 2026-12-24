@@ -384,7 +384,7 @@ Nomenclature logicielle : la liste des composants et dépendances d'un artefact,
 
 ## VEX (Vulnerability Exploitability eXchange)
 
-Déclaration qu'une vulnérabilité détectée n'est pas exploitable dans un contexte donné, pour ne pas traiter le même faux positif à chaque analyse. Voir [Artifact Analysis](#artifact-analysis).
+Déclaration qui dit si un artefact est affecté par une vulnérabilité connue, pour écarter les faux positifs. Voir [Artifact Analysis](#artifact-analysis).
 
 ## Attestation
 
