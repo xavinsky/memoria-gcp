@@ -84,7 +84,6 @@ Plateforme de développement agentique de Google : plusieurs surfaces — applic
 - **Aider** (Apache 2.0) : assistant en ligne de commande qui édite le dépôt et valide dans Git, proche de l'esprit de la CLI.
 - **OpenCode** (MIT) : agent de codage en interface texte dans le terminal, l'équivalent direct d'`agy` pour les postes sans interface graphique et les sessions SSH.
 - **Cline** (Apache 2.0) : agent en extension VS Code, avec séparation du plan et de l'exécution, autorisation par outil et serveurs MCP.
-- **Continue** (Apache 2.0) : extension VS Code et JetBrains qui branche complétion, chat et agent sur le modèle de son choix, local ou distant.
 - **Goose** (Apache 2.0) : agent de bureau et en ligne de commande, extensible par MCP, pour les tâches qui dépassent l'édition de code.
 - **Chrome DevTools MCP** (Apache 2.0, publié par l'équipe Chrome) et **Playwright MCP** (Apache 2.0) : la brique « navigateur piloté » seule, branchable sur n'importe quel agent qui parle MCP.
 - **Ollama**, **llama.cpp** et **vLLM** : service local ou interne des modèles ouverts que ces clients appellent, pour une chaîne complète sans envoi de code à l'extérieur.
