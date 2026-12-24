@@ -1156,7 +1156,7 @@ Fonction SQL de BigQuery (`AI.IF`, `AI.CLASSIFY`, `AI.SCORE`, `AI.AGG`) qui appl
 
 ## Index vectoriel
 
-Index BigQuery (IVF ou ScaNN) créé par `CREATE VECTOR INDEX`, qui fait passer `VECTOR_SEARCH` d'une comparaison exhaustive à une recherche approchée, plus rapide au prix d'un rappel un peu moindre. Voir [BigQuery ML](#bigquery-ml).
+Index BigQuery (IVF, ou TreeAH fondé sur ScaNN) créé par `CREATE VECTOR INDEX`, qui fait passer `VECTOR_SEARCH` d'une comparaison exhaustive à une recherche approchée, plus rapide au prix d'un rappel un peu moindre. Voir [BigQuery ML](#bigquery-ml).
 
 ## Job d'entraînement serverless (CustomJob)
 
@@ -1724,7 +1724,7 @@ Analyse, par le load balancer, des réponses de chaque backend : ceux qui renvoi
 
 ## Clé d'autorisation (authorization key)
 
-Clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Réservée à l'exploration (mode express de Vertex AI, API Gemini) et limitée par une contrainte d'organisation active par défaut. Voir [Authentifier un appel à une API](#authentifier-un-appel).
+Clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Destinée à l'exploration (mode express d'Agent Platform), type de clé par défaut de l'API Gemini, et limitée par une contrainte d'organisation active par défaut. Voir [Authentifier un appel à une API](#authentifier-un-appel).
 
 ## Serveur de métadonnées
 

@@ -18,7 +18,7 @@ Un appel aux API Google Cloud porte soit un **jeton OAuth 2.0 court** (une heure
 | API qui accepte les clés, sans identité à prouver | **Clé API** restreinte | La chaîne de la clé |
 | Aucun des cas précédents | **Clé de compte de service**, en dernier recours | Une clé privée valable jusqu'à sa suppression |
 
-C'est l'arbre de décision de la documentation ([Authentication methods](https://docs.cloud.google.com/docs/authentication)) : la clé de compte de service n'y apparaît qu'en toute dernière branche, pour une charge de travail hors de Google Cloud dont le fournisseur d'identité ne se fédère pas. Pour une CI GitHub Actions ou GitLab, voir [Déployer sans clé](#deployer-sans-cle).
+Pour les méthodes à base d'identité, le tableau suit l'arbre de décision de la documentation ([Authentication methods](https://docs.cloud.google.com/docs/authentication)) : la clé de compte de service n'y apparaît qu'en toute dernière branche, pour une charge de travail hors de Google Cloud dont le fournisseur d'identité ne se fédère pas. Pour une CI GitHub Actions ou GitLab, voir [Déployer sans clé](#deployer-sans-cle).
 
 ## ADC
 
@@ -64,7 +64,7 @@ Certaines API refusent un jeton d'utilisateur sans **projet de quota** : l'en-t�
 
 ## Clé API restreinte
 
-Une clé API **standard** n'identifie aucun principal : elle rattache l'appel à un projet pour la facturation et les quotas, et IAM ne vérifie rien. Elle ne sert qu'aux API qui l'acceptent (Maps, Natural Language, API Gemini...).
+Une clé API **standard** n'identifie aucun principal : elle rattache l'appel à un projet pour la facturation et les quotas, et IAM ne vérifie rien. Elle ne sert qu'aux API qui l'acceptent (Maps, Natural Language...). L'API Gemini passe des clés standard aux clés d'autorisation et rejette les clés standard sans restriction.
 
 Console : **API et services → Identifiants → Créer des identifiants → Clé API**. La console et `gcloud` imposent au moins une **restriction d'API** (l'API REST, elle, crée une clé sans restriction si on n'en précise pas) ; ajouter aussi une **restriction d'application** (adresses IP, référents HTTP, application Android ou iOS). Une clé sans restriction est utilisable par quiconque la trouve, contre toutes les API qui acceptent les clés.
 
@@ -77,7 +77,7 @@ curl -s -X POST -H "Content-Type: application/json" -H "x-goog-api-key: ${API_KE
 
 L'en-tête `x-goog-api-key` est préférable au paramètre `?key=API_KEY`, qui finit dans les journaux des proxys et l'historique des navigateurs.
 
-[!DECONSEILLE] Une **clé d'autorisation** [!PREVERSION] est une clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Elle sert à l'exploration rapide, par exemple Vertex AI en mode express ou l'API Gemini ; la contrainte `iam.managed.disableServiceAccountApiKeyCreation`, active par défaut, en limite la création, et la documentation déconseille de s'en servir en production pour les API qui créent ou gèrent des ressources : un compte de service dédié, par ADC, reste la voie normale.
+[!DECONSEILLE] Une **clé d'autorisation** [!PREVERSION] est une clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Elle sert à l'exploration rapide, par exemple Agent Platform en mode express, et l'API Gemini en fait son type de clé par défaut ; la contrainte `iam.managed.disableServiceAccountApiKeyCreation`, active par défaut, en limite la création, et la documentation déconseille de s'en servir en production pour les API qui créent ou gèrent des ressources : un compte de service dédié, par ADC, reste la voie normale.
 
 ## Compte de service dédié
 
@@ -97,7 +97,7 @@ gcloud config set auth/impersonate_service_account app-sa@PROJECT_ID.iam.gservic
 ```
 
 - **Attacher** un compte à une ressource demande `roles/iam.serviceAccountUser` sur ce compte (permission `iam.serviceAccounts.actAs`) : qui peut attacher un compte peut agir avec ses droits.
-- **Emprunter** demande `roles/iam.serviceAccountTokenCreator` sur le compte et l'API *IAM Service Account Credentials* activée. Chaque jeton émis est tracé dans Cloud Audit Logs avec l'identité de l'appelant, ce qu'une clé partagée ne permet pas.
+- **Emprunter** demande `roles/iam.serviceAccountTokenCreator` sur le compte et l'API *IAM Service Account Credentials* activée. Avec les journaux d'audit d'accès aux données activés, chaque jeton émis est tracé dans Cloud Audit Logs avec l'identité de l'appelant, ce qu'une clé partagée ne permet pas.
 - `--impersonate-service-account` vaut pour une seule commande ; la propriété `auth/impersonate_service_account` pour toutes les commandes de la configuration active.
 
 ### Clé de compte de service, en dernier recours
