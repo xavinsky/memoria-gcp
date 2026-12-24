@@ -47,7 +47,7 @@ Un cas courant, de bout en bout : un assistant interne qui répond à partir des
 
 > Ordres de grandeur pour un trafic donné, variables selon la région, le modèle et la date ; calculer avec le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
-Hypothèses : 100 000 questions par mois ; 6 000 jetons en entrée (consignes, cinq passages, historique) et 500 en sortie par question, sur l'endpoint `eu`.
+Hypothèses : 100 000 questions par mois ; 6 000 jetons en entrée (consignes, cinq passages, historique) et 500 en sortie par question, sur l'endpoint `eu`. Les montants de 3.8 Flash sont au tarif standard, applicable à partir du 1er janvier 2027 (1,65 $ et 8,25 $ par million de jetons) ; jusqu'au 31 décembre 2026, un tarif de lancement les divise par deux.
 
 | Poste | Calcul | Par mois |
 |---|---|---|
