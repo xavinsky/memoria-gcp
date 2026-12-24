@@ -29,6 +29,7 @@ steps:
     python -m pytest
 - id: image
   name: gcr.io/cloud-builders/docker
+  env: ['DOCKER_BUILDKIT=1']
   script: |
     docker pull "$_IMAGE:latest" || true
     docker build --cache-from "$_IMAGE:latest" --build-arg BUILDKIT_INLINE_CACHE=1 \
@@ -41,7 +42,7 @@ steps:
     gcloud deploy releases create "rel-$SHORT_SHA" \
       --delivery-pipeline=web --region="$_REGION" \
       --images="web=$(cat /workspace/image.txt)"
-images: ['${_IMAGE}:${SHORT_SHA}']   # résultats du build et provenance
+images: ['${_IMAGE}:${SHORT_SHA}']   # résultats du build
 substitutions:
   _REGION: europe-west1
   _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/app/web
@@ -53,7 +54,7 @@ options:
   machineType: E2_HIGHCPU_8
 ```
 
-Les étapes partagent `/workspace` : c'est par un fichier que le *digest* passe d'une étape à l'autre. L'image est poussée par `docker push` dans une étape, parce que le champ `images` ne pousse qu'une fois toutes les étapes terminées ; elle reste listée dans `images` pour figurer dans les résultats du build et dans sa provenance. Pour un secret, la syntaxe est plus contrainte : il n'est lisible que dans `args`, par un `bash -c` et une variable doublée `$$` que Cloud Build ne remplace pas.
+Les étapes partagent `/workspace` : c'est par un fichier que le *digest* passe d'une étape à l'autre. L'image est poussée par `docker push` dans une étape, parce que le champ `images` ne pousse qu'une fois toutes les étapes terminées ; elle reste listée dans `images` pour figurer dans les résultats du build. La provenance demande une image poussée par le champ `images`, sans étape `docker push` : un pipeline qui l'exige (voir [Sécuriser la chaîne logicielle](#securiser-la-chaine)) crée la release hors du build qui produit l'image. Un secret arrive dans l'étape comme variable d'environnement, qu'un programme lit directement. Pour le citer dans `args`, il faut un `bash -c` et une variable doublée `$$`, que Cloud Build ne remplace pas.
 
 ```yaml
 - name: gcr.io/cloud-builders/docker
@@ -72,7 +73,7 @@ Le compte de service du build doit avoir `roles/secretmanager.secretAccessor` su
 
 ## Déclencheurs
 
-| Événement | Usage type | Dépôt requis |
+| Événement | Usage type | Connexion au dépôt (hors 1ʳᵉ génération, héritée) |
 |---|---|---|
 | *Push* sur une branche (`--branch-pattern`, expression RE2) | Build et déploiement en dev à chaque fusion | Developer Connect ou 2ᵉ génération |
 | *Push* d'un tag (`--tag-pattern`) | Version publiée, image étiquetée | Developer Connect ou 2ᵉ génération |
@@ -96,11 +97,11 @@ gcloud builds triggers create github --name=web-main --region=europe-west1 \
 
 ## Compte de service
 
-Sans compte explicite, Cloud Build choisit selon le projet et les règles d'administration : le **compte de service Compute Engine par défaut** (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`) ou le **compte de service Cloud Build hérité** (`PROJECT_NUMBER@cloudbuild.gserviceaccount.com`). Les deux ont des droits larges sur le projet. Les contraintes `constraints/cloudbuild.useComputeServiceAccount` et `constraints/cloudbuild.useBuildServiceAccount` fixent ce choix pour une organisation.
+Sans compte explicite, Cloud Build choisit selon le projet et les règles d'administration : le **compte de service Compute Engine par défaut** (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`) ou le **compte de service Cloud Build hérité** (`PROJECT_NUMBER@cloudbuild.gserviceaccount.com`). Les deux peuvent avoir des droits larges sur le projet. Les contraintes `constraints/cloudbuild.useComputeServiceAccount` et `constraints/cloudbuild.useBuildServiceAccount` fixent ce choix pour une organisation.
 
-Google recommande un **compte de service choisi par l'utilisateur** ; en pratique, un par déclencheur, avec les seuls rôles de son pipeline : écriture sur un dépôt Artifact Registry, `roles/clouddeploy.releaser` et `iam.serviceAccounts.actAs` sur le compte d'exécution Cloud Deploy, accès à ses secrets. Deux conséquences pratiques :
+Google recommande un **compte de service choisi par l'utilisateur** ; en pratique, un par déclencheur, avec les seuls rôles de son pipeline : `roles/logging.logWriter` pour les journaux, écriture sur un dépôt Artifact Registry, `roles/clouddeploy.releaser` et `iam.serviceAccounts.actAs` sur le compte d'exécution Cloud Deploy, accès à ses secrets. Deux conséquences pratiques :
 
-- un compte choisi par l'utilisateur impose de fixer où vont les journaux : `logging: CLOUD_LOGGING_ONLY`, ou `GCS_ONLY` avec un `logsBucket` du projet ;
+- un compte choisi par l'utilisateur impose de fixer où vont les journaux : `logging: CLOUD_LOGGING_ONLY`, `GCS_ONLY` avec un `logsBucket` du projet, ou `defaultLogsBucketBehavior: REGIONAL_USER_OWNED_BUCKET` ;
 - le compte d'un déclencheur l'emporte sur `serviceAccount` du fichier de build, qui ne sert qu'aux builds lancés à la main.
 
 ## Pool par défaut ou pool privé
@@ -110,7 +111,7 @@ Google recommande un **compte de service choisi par l'utilisateur** ; en pratiqu
 | Réseau | Internet public, aucune adresse privée | Appairage avec un VPC ou un Shared VPC, plage d'adresses internes fixe, adresse publique supprimable (`NO_PUBLIC_EGRESS`) |
 | VPC Service Controls | Non | Oui |
 | Types de machines | `e2-standard-2` par défaut, `E2_MEDIUM`, `E2_HIGHCPU_8`, `E2_HIGHCPU_32` ; `N1_HIGHCPU_8` et `N1_HIGHCPU_32` au prix des E2 | 64, en familles E2, N2D et C3 |
-| Builds simultanés | 30 | Plus de 100, selon les quotas de CPU par région |
+| Builds simultanés | 10 à 30, selon le projet | Plus de 100, selon les quotas de CPU par région |
 | Région | `global` ou une région | Celle du pool |
 | Facturation | À la minute de build, selon le type de machine, à la seconde près, sans compter l'attente en file ; un palier gratuit mensuel existe sur `e2-standard-2` ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | À la minute de build, sans palier gratuit ; le pool redescend à zéro |
 
@@ -125,7 +126,7 @@ gcloud builds worker-pools create pool-ci --region=europe-west1 \
 Le build choisit ensuite le pool par `options.pool.name: projects/PROJECT_ID/locations/europe-west1/workerPools/pool-ci`, et le déclencheur doit être créé dans la région du pool.
 
 > [!WARNING]
-> Un pool privé contrôle ses adresses **internes**, pas son adresse publique de sortie. Pour qu'un service externe voie une IP fixe dans sa liste d'autorisation, le trafic doit passer par une VM proxy du VPC ; `--no-public-egress` coupe, lui, tout accès à internet, y compris Docker Hub et PyPI.
+> Un pool privé contrôle ses adresses **internes**, pas son adresse publique de sortie. Pour qu'un service externe voie une IP fixe dans sa liste d'autorisation, le trafic doit passer par une VM proxy du VPC ; `--no-public-egress` coupe, lui, tout accès à internet, y compris Docker Hub et PyPI, sauf route exportée vers une telle VM.
 
 ## Builds sans fichier, cache et vitesse
 
@@ -137,7 +138,7 @@ Le build choisit ensuite le pool par `options.pool.name: projects/PROJECT_ID/loc
 ## Pièges
 
 - **Désactiver le contrôle par commentaire** (`COMMENTS_DISABLED`) sur un dépôt ouvert aux contributions. Un build de PR tourne avec le compte de service du déclencheur : une PR venue d'un *fork* lirait les secrets qu'il atteint.
-- **Oublier la région.** Sans `--region`, un build tourne en `global`, donc sur le pool par défaut ; un dépôt de 2ᵉ génération exige une région.
+- **Oublier la région.** Sans `--region` ni propriété `builds/region`, un build tourne en `global`, donc sur le pool par défaut ; un dépôt de 2ᵉ génération exige une région.
 - **Écrire un secret dans une variable de substitution** : elle apparaît dans l'historique du build. Utiliser `availableSecrets`.
 - **Compter sur `images` pour une étape de déploiement.** `images` pousse après la dernière étape : l'étape qui déploie ne trouve pas encore l'image.
 - **Poser une politique de conservation sur le bucket de journaux** d'un compte de service choisi par l'utilisateur : elle peut empêcher Cloud Build d'y écrire.
