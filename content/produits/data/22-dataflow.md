@@ -64,7 +64,7 @@ Service d'exécution de pipelines **Apache Beam**, entièrement géré, qui trai
 **À éviter** pour un simple transfert d'un sujet vers une table sans transformation : l'abonnement BigQuery ou l'abonnement Cloud Storage de Pub/Sub fait la même chose sans job à exploiter. À éviter aussi quand les traitements sont déjà écrits en Spark (préférer [Managed Service for Apache Spark](#managed-service-for-apache-spark)), ou quand la transformation porte sur des données déjà dans BigQuery et s'écrit en SQL.
 
 > [!TIP]
-> Un pipeline en continu se surveille d'abord par deux métriques : la **fraîcheur des données** (âge du plus vieil élément non encore traité) et le **retard du système**. Une fraîcheur qui croît linéairement signale que le débit du pipeline est inférieur au débit entrant.
+> Un pipeline en continu se surveille d'abord par deux métriques : la **fraîcheur des données** (âge du plus vieil élément non encore traité) et le **retard du système**. Une fraîcheur qui croît en continu signale un pipeline trop lent ou bloqué.
 
 ## Alternatives en logiciel libre
 

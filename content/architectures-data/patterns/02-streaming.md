@@ -26,7 +26,7 @@ gcloud pubsub subscriptions create SUBSCRIPTION --topic=TOPIC \
   --bigquery-table=PROJECT_ID.DATASET.evenements --write-metadata
 ```
 
-Avec `--write-metadata`, la table reçoit aussi `message_id`, `publish_time` et les attributs : c'est la colonne `message_id` qui permet de dédoublonner ensuite.
+Avec `--write-metadata`, la table, qui doit avoir ces colonnes, reçoit aussi `subscription_name`, `message_id`, `publish_time` et `attributes` : c'est la colonne `message_id` qui permet de dédoublonner ensuite.
 
 ## Fenêtres
 
@@ -46,7 +46,7 @@ Les noms diffèrent selon l'interface : la documentation Dataflow parle de *tumb
 ## Filigrane, déclencheurs et données en retard
 
 - **Filigrane** (*watermark*) : l'estimation, par le pipeline, de l'instant jusqu'auquel toutes les données sont arrivées. Il est fourni par la source ; le connecteur Pub/Sub de Dataflow s'appuie sur l'âge du plus vieux message non acquitté. Une source inactive parmi plusieurs retient le filigrane de tout le pipeline.
-- **Déclencheur** (*trigger*) : décide quand une fenêtre émet un résultat (un *pane*). Le déclencheur par défaut émet une fois, quand le filigrane dépasse la fin de la fenêtre. `AfterWatermark(early=..., late=...)` ajoute des résultats provisoires et des corrections ; `AfterProcessingTime` et `AfterCount` réagissent au temps écoulé ou au nombre d'éléments.
+- **Déclencheur** (*trigger*) : décide quand une fenêtre émet un résultat (un *pane*). Le déclencheur par défaut émet quand le filigrane dépasse la fin de la fenêtre, puis à chaque donnée en retard acceptée : une seule fois avec un retard autorisé nul. `AfterWatermark(early=..., late=...)` ajoute des résultats provisoires et des corrections ; `AfterProcessingTime` et `AfterCount` réagissent au temps écoulé ou au nombre d'éléments.
 - **Retard autorisé** (*allowed lateness*) : durée pendant laquelle une fenêtre reste ouverte après le filigrane. Il vaut **zéro** par défaut : un événement en retard est alors jeté sans erreur.
 - **Mode d'accumulation** : `ACCUMULATING` réémet le total depuis le début de la fenêtre, `DISCARDING` n'émet que ce qui est arrivé depuis le résultat précédent.
 
@@ -59,7 +59,7 @@ Les noms diffèrent selon l'interface : la documentation Dataflow parle de *tumb
 
 **Au moins une fois, moins cher.** L'option `streaming_mode_at_least_once` réduit coût et latence, au prix de doublons rares (en général moins de 1 %). Elle convient aux pipelines sans agrégat (conversion de format, journaux, CDC) et à ceux qui dédoublonnent en aval. Aligner alors le connecteur BigQuery : `STORAGE_API_AT_LEAST_ONCE` (en Python, `use_at_least_once=True` avec la méthode `STORAGE_WRITE_API`). L'abonnement BigQuery, lui, ne garantit qu'une livraison au moins une fois : dédoublonner dans BigQuery sur `message_id`.
 
-**Ordre.** Pub/Sub garantit l'ordre entre messages qui portent la même **clé d'ordonnancement**, publiés dans une même région, sur un abonnement où l'ordre est activé ; le débit de publication est limité à 1 Mo/s par clé. Avec Dataflow, l'ordre n'est pas conservé et l'option dégrade les performances : raisonner en heure d'événement et en fenêtres plutôt qu'en ordre d'arrivée.
+**Ordre.** Pub/Sub garantit l'ordre entre messages qui portent la même **clé d'ordonnancement**, publiés dans une même région, sur un abonnement où l'ordre est activé ; le débit de publication est limité à 1 Mo/s par clé. Avec Dataflow, l'ordre n'est pas garanti et l'option peut dégrader les performances : raisonner en heure d'événement et en fenêtres plutôt qu'en ordre d'arrivée.
 
 **Erreurs.** Pour un abonnement lu par un client ou écrit vers BigQuery, un **sujet de lettres mortes** reçoit le message après 5 à 100 tentatives ; l'agent de service Pub/Sub doit pouvoir publier dans ce sujet et s'abonner à l'abonnement d'origine. Avec Dataflow, ne pas utiliser de sujet de lettres mortes : Dataflow acquitte après la première étape et envoie des refus pour des raisons internes. Le pattern se code dans le pipeline, par une sortie secondaire vers une table ou un bucket d'erreurs.
 
@@ -120,9 +120,9 @@ En `DISCARDING`, une vente en retard produit une ligne de correction pour la mê
 
 ## Diagnostic
 
-Un pipeline de flux se surveille sur quatre signaux, détaillés dans la fiche [Dataflow](#dataflow) :
+Un pipeline de flux se surveille sur quatre signaux (voir aussi la fiche [Dataflow](#dataflow)) :
 
-- **Fraîcheur des données** : écart entre l'heure de traitement et l'heure de l'événement. Une courbe qui monte en continu signale un débit inférieur au débit entrant.
+- **Fraîcheur des données** : écart entre l'heure de traitement et l'heure de l'événement. Une courbe qui monte en continu signale un pipeline trop lent ou bloqué ; si le backlog reste normal, ce sont certains éléments qui sont bloqués.
 - **Retard du système** (`system_lag`, et `per_stage_system_lag` par étape) : temps maximal pendant lequel un élément attend ou est en cours de traitement. Il localise l'étape lente.
 - **Backlog** : volume et durée estimée du retard à résorber côté source.
 - **Clés chaudes** : une clé surreprésentée est traitée en série par un seul worker. Le diagnostic de goulot d'étranglement l'indique (*Hot keys or insufficient key parallelism*) ; l'option `--dataflow_service_options=enable_hot_key_logging` fait écrire la clé dans les journaux. Remèdes : redistribuer la clé (suffixe aléatoire, puis second regroupement), ou `with_hot_key_fanout` sur `CombinePerKey`.
@@ -137,12 +137,12 @@ Un job en continu ne se termine jamais de lui-même : chaque arrêt, correction 
 | Opération | Commande | Effet sur les données | Usage |
 |---|---|---|---|
 | **Drainer** | `gcloud dataflow jobs drain JOB_ID` | Cesse de lire la source, termine les éléments en mémoire, ferme aussitôt les fenêtres ouvertes avec des résultats partiels | Arrêt sans perte ; en continu seulement |
-| **Annuler** | `gcloud dataflow jobs cancel JOB_ID` | Arrêt immédiat ; les éléments lus mais pas encore écrits sont perdus ; le job ne redémarre pas | Données rejouées de toute façon, ou job bloqué |
+| **Annuler** | `gcloud dataflow jobs cancel JOB_ID` | Arrêt immédiat ; les éléments lus mais pas encore écrits peuvent être perdus ; le job ne redémarre pas | Données rejouées de toute façon, ou job bloqué |
 | **Mettre à jour** | Relancer le pipeline avec `--update` et le même `--job_name` | Le nouveau code reprend l'état et les éléments en mémoire de l'ancien job | Correction de code sans perte d'état |
 | **Instantané, puis nouveau job** | `gcloud dataflow snapshots create --snapshot-sources=true`, puis `--create_from_snapshot` | État du pipeline restauré, source Pub/Sub relue depuis son instantané | Panne de zone, retour arrière après une mise à jour |
 | ***Seek* Pub/Sub** | `gcloud pubsub subscriptions seek` vers un instantané ou une date | Rejoue des messages acquittés, ou purge un arriéré | Retraitement après un bogue, sur un nouvel abonnement |
 
-- **Contrôle de compatibilité.** Une mise à jour ne remplace l'ancien job que si l'état et les données en mémoire peuvent passer de l'un à l'autre ; sinon l'ancien job continue et le nouveau renvoie une erreur. Le contrôle échoue quand une étape est renommée ou supprimée sans `--transform_name_mapping`, qu'une entrée secondaire est ajoutée ou retirée, qu'un *coder* change, qu'une opération avec état disparaît, ou que le job change de zone. L'option `--dataflow_service_options=graph_validate_only` fait le contrôle sans toucher au job en cours. Avec Streaming Engine, le nombre minimal et maximal de workers se modifie sans nouveau job (`gcloud dataflow jobs update-options`).
+- **Contrôle de compatibilité.** Une mise à jour ne remplace l'ancien job que si l'état et les données en mémoire peuvent passer de l'un à l'autre ; sinon l'ancien job continue et le nouveau renvoie une erreur. Le contrôle peut échouer quand une étape est renommée ou supprimée sans `--transform_name_mapping`, qu'une entrée secondaire est ajoutée ou retirée, qu'un *coder* change, qu'une opération avec état disparaît, ou que le job change de zone. L'option `--dataflow_service_options=graph_validate_only` fait le contrôle sans toucher au job en cours. Avec Streaming Engine, le nombre minimal et maximal de workers se modifie sans nouveau job (`gcloud dataflow jobs update-options`).
 - **Drainer, puis relancer.** Une fenêtre fermée en partie par le drainage se déclenche une seconde fois au redémarrage, avec les éléments arrivés ensuite : l'écriture doit tolérer deux résultats pour une même fenêtre. Le drainage ne débloque pas un job bloqué : c'est une mise à jour avec le code corrigé qui le débloque.
 - **Panne de zone.** Si la logique ne dépend pas des données déjà traitées, relancer le job sur le même abonnement suffit ; avec des fenêtres, un *seek* à la date de la panne recalcule les mêmes résultats. Si elle en dépend (longues fenêtres, compteurs cumulés), il faut un instantané Dataflow pris avant la panne : des instantanés réguliers réduisent le RTO. Le détail est dans la fiche [Dataflow](#dataflow), la stratégie d'ensemble dans [Régions, zones et reprise d'activité](#regions-zones-resilience).
 
@@ -151,7 +151,7 @@ Un job en continu ne se termine jamais de lui-même : chaque arrêt, correction 
 - **Apache Kafka** (Apache 2.0) : le journal d'événements à la place de Pub/Sub, avec partitions, rétention longue et relecture par *offset* ; brokers, partitions et rééquilibrage restent à dimensionner.
 - **Apache Pulsar** (Apache 2.0) : sujets et abonnements multiples, acquittement message par message et stockage à plusieurs niveaux ; le modèle le plus proche de Pub/Sub.
 - **Apache Flink** (Apache 2.0) : le moteur de flux avec état de référence ; heure d'événement, filigranes, retard autorisé et exactement une fois par points de reprise y sont natifs, mais le dimensionnement et les points de sauvegarde sont à gérer.
-- **Apache Beam** (Apache 2.0) sur le *runner* Flink ou Spark : le pipeline de cette page tourne tel quel ; les connecteurs d'E/S, l'exactement une fois et le dédoublonnage `id_label` dépendent alors du *runner* et de la source.
+- **Apache Beam** (Apache 2.0) sur le *runner* Flink ou Spark : le même modèle de programmation hors de Dataflow ; les connecteurs d'E/S disponibles, l'exactement une fois et le dédoublonnage `id_label` dépendent alors du *runner* et de la source.
 - **Spark Structured Streaming** (Apache 2.0) : flux traités en micro-lots, avec fenêtres et filigranes ; pertinent quand l'équipe écrit déjà du Spark.
 - **RisingWave** (Apache 2.0) : base de flux compatible PostgreSQL, où des vues matérialisées en SQL se tiennent à jour au fil des événements ; l'équivalent des requêtes continues, sans code Beam.
 - **Apache Druid** et **Apache Pinot** (Apache 2.0) : ingestion directe depuis Kafka et requêtes analytiques en quelques secondes ; ils tiennent la place de BigQuery en bout de chaîne quand la latence de lecture prime.
