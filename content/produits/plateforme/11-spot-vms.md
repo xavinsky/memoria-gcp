@@ -40,16 +40,16 @@ docs:
 
 Un **modèle de provisionnement** de [Compute Engine](#compute-engine), pas un produit séparé : une instance créée avec le modèle `SPOT` occupe de la capacité excédentaire de Compute Engine, à prix fortement réduit, et peut être reprise à tout moment.
 
-- **Remise.** Jusqu'à 91 % du tarif à la demande selon le type de machine, appliquée aussi aux GPU, aux TPU et aux Local SSD attachés. Le prix Spot d'un type de machine ne change pas plus d'une fois par jour et se consulte avant la création, en même temps que le taux de préemption observé dans la zone.
+- **Remise.** Jusqu'à 91 % du tarif à la demande selon le type de machine, appliquée aussi aux GPU, aux TPU et aux Local SSD attachés. Le prix Spot d'un type de machine ne change pas plus d'une fois par jour. L'historique des prix par région et du taux de préemption par zone se consulte avant la création (fonction [!PREVERSION]).
 - **Préemption.** Compute Engine reprend la capacité quand il en a besoin. Il écrit d'abord `preempted=TRUE` dans les métadonnées de l'instance, puis envoie un signal *ACPI G2 Soft Off* qui déclenche le script d'arrêt. Le délai entre les deux, le *préavis de préemption*, vaut 0 seconde par défaut ; on peut le porter à 120 secondes à la création. La période d'extinction qui suit est au mieux de 30 secondes, plus courte que pour une instance standard. Passé ce délai, le signal *ACPI G3 Mechanical Off* coupe la machine.
-- **Action de fin.** `STOP` (défaut) laisse l'instance en état `TERMINATED`, disques conservés et facturés, redémarrable telle quelle ; `DELETE` la supprime.
+- **Action de fin.** `STOP` (défaut) laisse l'instance en état `TERMINATED`, disques persistants conservés et facturés, redémarrable tant qu'il y a de la capacité ; `DELETE` la supprime.
 - **Sans garantie.** Pas de SLA, pas de durée minimale ni maximale d'exécution, pas de migration à chaud, pas de redémarrage automatique sur incident hôte. La disponibilité dépend de la zone et du moment. Une instance préemptée dans la minute qui suit son démarrage n'est pas facturée, hors licences d'OS premium.
-- **Limites.** Incompatible avec la série A4X et avec les instances *bare metal*. Les crédits de l'offre gratuite ne s'y appliquent pas. Des quotas d'allocation `preemptible` distincts peuvent être demandés, notamment pour les GPU.
+- **Limites.** Incompatible avec les séries A5X, A4X Max et A4X et avec les instances *bare metal*. Les crédits de l'offre gratuite ne s'y appliquent pas. Des quotas d'allocation `preemptible` distincts peuvent être demandés, notamment pour les GPU.
 - **Modèle `PREEMPTIBLE`.** Toujours disponible et facturé aux mêmes prix Spot, mais plafonné à 24 heures d'exécution d'affilée et privé des options récentes ; Google recommande `SPOT` pour les nouvelles charges.
-- **Flex-start.** Pour une charge qui ne tolère pas l'interruption mais accepte d'attendre la capacité, le modèle `FLEX_START` réserve un créneau de 10 minutes à 7 jours sans risque de préemption pendant l'exécution.
+- **Flex-start.** Pour une charge qui ne tolère pas l'interruption mais accepte d'attendre la capacité, le modèle `FLEX_START`, limité aux machines à GPU, aux TPU et à la série H4D, fait tourner une instance de 10 minutes à 7 jours sans préemption, dès que la capacité est obtenue.
 
 > [!WARNING]
-> Le préavis par défaut étant nul, un script d'arrêt qui met plus de 30 secondes à écrire son état ne finira pas. Sauvegarder en continu — points de reprise réguliers, accusés de réception côté file d'attente — plutôt que tout à l'extinction.
+> Le préavis par défaut étant nul, un script d'arrêt qui met plus de 30 secondes à écrire son état ne finira pas. Sauvegarder en continu (points de reprise réguliers, accusés de réception côté file d'attente) plutôt que tout à l'extinction.
 
 ## À quoi ça sert
 
@@ -59,14 +59,14 @@ Un **modèle de provisionnement** de [Compute Engine](#compute-engine), pas un p
 - Environnements de développement et de recette que l'on peut perdre sans conséquence.
 - Absorber un pic de capacité en complément d'un socle d'instances standard ; réunir les deux dans un même groupe d'instances géré est une fonction [!PREVERSION].
 
-**À éviter** pour tout ce qui doit rester joignable : serveurs d'état, bases de données, frontaux de production, nœuds de quorum. À éviter aussi pour une charge qui ne tolère pas l'interruption mais que l'on peut décaler dans le temps : le modèle *Flex-start* donne la capacité sans le risque de préemption. Enfin, à éviter pour un besoin de capacité garantie à date : c'est le rôle des réservations et des réservations futures de [Compute Engine](#compute-engine).
+**À éviter** pour tout ce qui doit rester joignable : serveurs d'état, bases de données, frontaux de production, nœuds de quorum. À éviter aussi pour une charge qui ne tolère pas l'interruption mais que l'on peut décaler dans le temps : pour des GPU, des TPU ou des machines H4D, le modèle *Flex-start* donne la capacité sans le risque de préemption. Enfin, à éviter pour un besoin de capacité garantie à date : c'est le rôle des réservations et des réservations futures de [Compute Engine](#compute-engine).
 
 ## Alternatives en logiciel libre
 
 Le modèle commercial lui-même n'a pas d'équivalent : sur une infrastructure que l'on possède, il n'y a pas de capacité excédentaire à revendre. Ce qui se transpose, c'est la tolérance à l'interruption.
 
-- **Slurm** : préemption de jobs par priorité (`PreemptMode=REQUEUE`), remise en file automatique et *checkpoint/restart* ; c'est la façon classique d'exploiter une capacité reprise à tout moment.
-- **Kubernetes** : *PriorityClass* et préemption des pods, `PodDisruptionBudget` et arrêts progressifs, avec un autoscaler de cluster qui recrée les nœuds perdus, exactement comme un groupe d'instances géré.
-- **HTCondor** : ordonnanceur conçu dès l'origine pour des machines qui peuvent disparaître (*opportunistic computing*), avec reprise des tâches.
+- **Slurm** : préemption de jobs par priorité (`PreemptMode=REQUEUE`) et remise en file des jobs qui l'autorisent ; la reprise du calcul repose sur les points de contrôle de l'application.
+- **Kubernetes** : *PriorityClass* et préemption des pods, `PodDisruptionBudget` et arrêts progressifs, avec un autoscaler de nœuds qui en ajoute quand des pods ne trouvent plus de place.
+- **HTCondor** : ordonnanceur pour des machines partagées qui peuvent cesser d'être disponibles ; le job est alors relancé automatiquement sur une autre.
 - **Volcano** et **Kueue** : files de travail par lots sur Kubernetes, avec quotas et réadmission des jobs évincés.
 - **CRIU** et **DMTCP** : gel et reprise de processus en cours d'exécution, pour sauvegarder un calcul avant l'extinction.
