@@ -11,7 +11,7 @@ BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir l
 | Prédire une valeur numérique | `LINEAR_REG` | BigQuery | Référence rapide et explicable (`ML.WEIGHTS`) |
 | Classer en 2 à 50 classes | `LOGISTIC_REG` | BigQuery | `AUTO_CLASS_WEIGHTS` pour des classes déséquilibrées |
 | Classification ou régression plus précise sur tableau | `BOOSTED_TREE_CLASSIFIER` / `_REGRESSOR` (XGBoost), `RANDOM_FOREST_*` | Agent Platform | Souvent le meilleur rapport qualité-effort sur des données tabulaires |
-| Variables creuses, nombreuses catégories | `DNN_*`, `DNN_LINEAR_COMBINED_*` (*Wide & Deep*) | Agent Platform | Réseaux TensorFlow ; poids consultables seulement après `EXPORT MODEL` |
+| Variables creuses, nombreuses catégories | `DNN_*`, `DNN_LINEAR_COMBINED_*` (*Wide & Deep*) | Agent Platform | Réseaux TensorFlow ; `ML.WEIGHTS` ne s'y applique pas, le réseau s'inspecte après `EXPORT MODEL` |
 | Meilleur modèle tabulaire sans réglage | `AUTOML_CLASSIFIER` / `_REGRESSOR` | Agent Platform (AutoML) | Ingénierie des variables et hyperparamètres automatiques ; jusqu'à 1 000 classes en classification |
 | Segmenter des clients, des appareils | `KMEANS` | BigQuery | Sans étiquette ; `ML.DETECT_ANOMALIES` repère les points éloignés des centroïdes |
 | Recommander des produits | `MATRIX_FACTORIZATION` | BigQuery | Retours explicites (notes) ou implicites (clics) ; **éditions uniquement**, pas à la demande |
@@ -58,7 +58,7 @@ SELECT * FROM ML.EXPLAIN_PREDICT(MODEL `PROJECT_ID.DATASET.churn`,
   STRUCT(3 AS top_k_features));
 ```
 
-- **Prétraitement.** Sans `TRANSFORM`, BigQuery ML standardise les nombres et encode les catégories en *one-hot* pour la plupart des modèles (pas pour les arbres). Avec `TRANSFORM`, les fonctions `ML.*` (mise à l'échelle, découpage en quantiles, *one-hot*, croisement de variables, *TF-IDF*) sont calculées à l'entraînement et **réappliquées à l'identique** lors de `ML.EVALUATE` et `ML.PREDICT` : aucune dérive entre entraînement et service. Un modèle `TRANSFORM_ONLY` isole ces règles pour les réutiliser entre plusieurs modèles.
+- **Prétraitement.** Sans `TRANSFORM`, BigQuery ML standardise les nombres et encode les catégories en *one-hot* pour la plupart des modèles (pas pour les arbres). Avec `TRANSFORM`, les fonctions `ML.*` (mise à l'échelle, découpage en quantiles, *one-hot*, croisement de variables, *TF-IDF*) sont calculées à l'entraînement et **réappliquées à l'identique** lors de `ML.EVALUATE` et `ML.PREDICT` : aucun écart de prétraitement entre entraînement et service. Un modèle `TRANSFORM_ONLY` isole ces règles pour les réutiliser entre plusieurs modèles.
 - **Autres fonctions du cycle** : `ML.CONFUSION_MATRIX` et `ML.ROC_CURVE` pour la classification, `ML.GLOBAL_EXPLAIN` et `ML.FEATURE_IMPORTANCE` pour l'importance globale des variables, `ML.RECOMMEND` pour la factorisation de matrices, `ML.VALIDATE_DATA_DRIFT` et `ML.VALIDATE_DATA_SKEW` pour surveiller les données, `ML.TRIAL_INFO` après un réglage d'hyperparamètres (`NUM_TRIALS`).
 - **Séries temporelles** :
 
@@ -75,12 +75,12 @@ SELECT * FROM ML.FORECAST(MODEL `PROJECT_ID.DATASET.ventes_prev`,
 
 ## IA générative en SQL
 
-Les fonctions `AI.*` envoient chaque ligne à un modèle Gemini d'Agent Platform et rendent la réponse comme une colonne. Sans connexion précisée, elles utilisent les identifiants de l'utilisateur, qui doit avoir le rôle Agent Platform User (`roles/aiplatform.user`).
+Les fonctions `AI.*` appellent des modèles depuis une requête ; `AI.GENERATE`, par exemple, envoie chaque ligne à un modèle Gemini d'Agent Platform et rend la réponse comme une colonne. Sans connexion précisée, `AI.GENERATE` et les fonctions gérées utilisent les identifiants de l'utilisateur, qui doit avoir le rôle Agent Platform User (`roles/aiplatform.user`).
 
 | Fonction | Usage |
 |---|---|
 | `AI.GENERATE` | Scalaire, la plus souple : texte, image, audio, vidéo ou PDF en entrée, texte ou `STRUCT` typé en sortie (`output_schema`) |
-| `AI.GENERATE_TEXT`, `AI.GENERATE_TABLE` | Table en entrée, sur un modèle distant ; modèles partenaires et ouverts, modèle Gemini réglé |
+| `AI.GENERATE_TEXT`, `AI.GENERATE_TABLE` | Table en entrée, sur un modèle distant : `AI.GENERATE_TEXT` sert Gemini (réglé ou non), les modèles partenaires et ouverts ; `AI.GENERATE_TABLE` sert Gemini seul, avec une sortie selon un schéma |
 | `AI.GENERATE_BOOL`, `_INT`, `_DOUBLE` | Une seule valeur typée à extraire |
 | `AI.IF`, `AI.CLASSIFY`, `AI.SCORE`, `AI.AGG` | Fonctions gérées : filtrer, classer, noter, résumer ; BigQuery choisit le modèle et construit le *prompt* |
 | `AI.EMBED`, `AI.GENERATE_EMBEDDING` | *Embeddings* de texte, d'images ou de vidéos |
@@ -103,7 +103,7 @@ SELECT avis_id, AI.CLASSIFY(texte, ['livraison', 'facturation', 'qualité', 'aut
 FROM `PROJECT_ID.DATASET.avis`;
 ```
 
-`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-3.5-flash-lite` à la date de consultation, novembre 2026 ; passer explicitement `endpoint => 'gemini-3.8-flash'` ou un autre modèle choisi plutôt que de dépendre du défaut) ; les modèles plus récents, dont `gemini-3.8-flash`, ne sont servis que sur les *endpoints* multirégionaux `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
+`AI.GENERATE` utilise par défaut un modèle Gemini stable choisi par BigQuery (`gemini-3.5-flash-lite` à la date de consultation, décembre 2026 ; passer explicitement `endpoint => 'gemini-3.8-flash'` ou un autre modèle choisi plutôt que de dépendre du défaut). La plupart des modèles Gemini ne s'appellent depuis BigQuery que par les *endpoints* `us`, `eu` ou `global`. Avec les modèles qui raisonnent, les jetons de réflexion sont facturés : `model_params` règle `thinkingConfig`.
 
 ## Embeddings et recherche vectorielle
 
@@ -125,11 +125,11 @@ FROM VECTOR_SEARCH(TABLE `PROJECT_ID.DATASET.docs_emb`, 'embedding',
   top_k => 5, distance_type => 'COSINE');
 ```
 
-Sans index, `VECTOR_SEARCH` compare la requête à toutes les lignes : résultat exact, coût proportionnel à la table. `CREATE VECTOR INDEX` (IVF ou ScaNN) passe en recherche approchée, plus rapide mais au rappel un peu moindre ; l'index n'est pas disponible en édition Standard. La **génération autonome d'*embeddings*** maintient une colonne vectorielle à jour quand la source change, et `AI.SEARCH` l'interroge sans appel explicite au modèle. C'est la brique d'un RAG entièrement dans l'entrepôt (voir [RAG](#rag)).
+Sans index, `VECTOR_SEARCH` compare la requête à toutes les lignes : résultat exact, coût proportionnel à la table. `CREATE VECTOR INDEX` (IVF, ou TreeAH fondé sur ScaNN) passe en recherche approchée, plus rapide mais au rappel un peu moindre ; l'index n'est pas disponible en édition Standard. La **génération autonome d'*embeddings*** maintient une colonne vectorielle à jour quand la source change, et `AI.SEARCH` l'interroge sans appel explicite au modèle. C'est la brique d'un RAG entièrement dans l'entrepôt (voir [RAG](#rag)).
 
 ## Registre et service en ligne
 
-`MODEL_REGISTRY = 'VERTEX_AI'` enregistre le modèle dans Model Registry dès la fin de l'entraînement ; `ALTER MODEL` fait de même pour un modèle existant. Le modèle y est versionné, comparé et déployable sur un endpoint pour des prédictions en ligne, sans conteneur à écrire. Tous les types s'enregistrent, mais les modèles XGBoost importés, `ARIMA_PLUS` et `ARIMA_PLUS_XREG` ne se déploient pas. `EXPORT MODEL` écrit le modèle dans Cloud Storage pour le servir ailleurs. Le cycle MLOps complet est dans [MLOps](#mlops).
+`MODEL_REGISTRY = 'VERTEX_AI'` enregistre le modèle dans Model Registry dès la fin de l'entraînement ; `ALTER MODEL` fait de même pour un modèle existant. Le modèle y est versionné, comparé et déployable sur un endpoint pour des prédictions en ligne, sans conteneur à écrire. Tous les types s'enregistrent sauf les modèles distants ; les modèles XGBoost importés, `ARIMA_PLUS` et `ARIMA_PLUS_XREG` s'enregistrent mais ne se déploient pas. `EXPORT MODEL` écrit le modèle dans Cloud Storage pour le servir ailleurs, sauf notamment pour les modèles `ARIMA_PLUS`. Le cycle MLOps complet est dans [MLOps](#mlops).
 
 ## Tarification
 
@@ -151,7 +151,7 @@ BigQuery ML n'est pas disponible dans une réservation Standard : Enterprise, En
 - **Laisser une fonction `AI.*` échouer en silence.** Une ligne qui dépasse le quota renvoie `NULL`, et la requête réussit quand même. Vérifier la colonne `status`, ou fixer `max_error_ratio` sur `AI.IF`, `AI.CLASSIFY` et `AI.SCORE`.
 - **Lancer un `AI.GENERATE` sur une table entière sans compter.** Chaque ligne est un appel au modèle, facturé aux jetons : tester sur un `LIMIT`, estimer avec `AI.COUNT_TOKENS`, et préférer une fonction gérée ou un modèle léger pour les gros volumes.
 - **Utiliser l'endpoint `global` avec une contrainte de résidence.** Le traitement peut alors avoir lieu dans n'importe quelle région : fixer un endpoint `us` ou `eu` explicite.
-- **Oublier les droits de la connexion.** Le compte de service d'une connexion de ressource cloud doit avoir Agent Platform User sur le projet du modèle distant, et l'agent de service Vertex AI (`roles/aiplatform.serviceAgent`) pour un modèle réglé ou une table d'objets.
+- **Oublier les droits de la connexion.** Le compte de service d'une connexion de ressource cloud doit avoir, sur le projet du modèle distant, le rôle Agent Platform User ; pour un modèle réglé, il lui faut à la place le rôle Vertex AI Service Agent (`roles/aiplatform.serviceAgent`), qui s'ajoute aussi pour lire une table d'objets.
 
 ## Alternatives en logiciel libre
 
