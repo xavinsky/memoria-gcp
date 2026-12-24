@@ -15,7 +15,7 @@ Le réglage (*tuning*) modifie le comportement d'un modèle Gemini à partir de 
 
 ## Méthodes et modèles
 
-Modèles réglables en novembre 2026 (pages *Introduction to tuning* et *Model versions and lifecycle*) :
+Modèles réglables en décembre 2026 (pages *Introduction to tuning* et *Model versions and lifecycle*) :
 
 | Méthode | Modèles Gemini réglables | Statut | Données |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Ne se règlent pas : Gemini 4, 3.7 et 3.6 Flash, 3.1 Pro. Le réglage par renfor
 |---|---|---|---|
 | **Supervisé** | Comportement fixe : format, classification, extraction, style, appel d'outils | 100 exemples pour commencer, 100 à 500 recommandés, des milliers si besoin | Jetons du jeu × *epochs* ; le million de jetons d'entraînement coûte plus cher sur les modèles Flash que sur les Flash-Lite |
 | **Préférence** | Qualité jugée par comparaison (ton, utilité), sans sortie exacte | Paires notées 1 (préférée) et 0 (rejetée), après un réglage supervisé sur les réponses préférées | Jetons du prompt × 2, plus ceux des deux réponses |
-| **Renforcement** | Objectif vérifiable par programme : raisonnement, respect de consignes complexes, calcul | Jusqu'à 5 000 prompts, avec les valeurs attendues dans `references` | Jetons de la phase d'entraînement sur 3.5 Flash, plus les appels du juge ou de Cloud Run |
+| **Renforcement** | Objectif vérifiable par programme : raisonnement, respect de consignes complexes, calcul | Jusqu'à 5 000 prompts, avec les valeurs attendues dans `references` | Jetons de la phase d'entraînement (3.5 Flash ou 3.1 Flash-Lite), plus les appels du juge ou de Cloud Run |
 | **Modèle ouvert géré** | Posséder les poids, servir hors de Google | Paires prompt → réponse ou conversations, séquences de 8 192 jetons pour la plupart des modèles | Par million de jetons d'entraînement, puis un endpoint dédié facturé à l'heure |
 
 ![Cycle de réglage d'un modèle Gemini](../../svg/cycle-reglage-gemini.svg)
@@ -46,13 +46,13 @@ Un fichier JSONL par jeu, déposé dans [Cloud Storage](#cloud-storage) (la rég
 ```
 
 - `role` vaut `user` ou `model` ; une conversation multi-tours alterne les deux. `tools`, `functionCall` et `functionResponse` servent à régler l'appel de fonctions. Les images, l'audio et les PDF passent par `fileData` avec une URI `gs://`.
-- **Limites** (3.8 Flash, 3.5 Flash et 3.1 Flash-Lite) : 131 072 jetons d'entrée et de sortie par exemple ; fichier de 1 Go ; 10 millions d'exemples texte ou 300 000 multimodaux ; jeu de validation de 5 000 exemples, ou 30 % du jeu d'entraînement quand il dépasse 1 000 exemples. Le renforcement se limite à 5 000 exemples de 32 768 jetons d'entrée.
+- **Limites** (3.8 Flash, 3.5 Flash, 3.5 Flash-Lite et 3.1 Flash-Lite) : 131 072 jetons d'entrée et de sortie par exemple ; fichier de 1 Go ; 10 millions d'exemples texte ou 300 000 multimodaux ; jeu de validation de 5 000 exemples, ou 30 % du nombre d'exemples d'entraînement quand la validation dépasse 1 000 exemples. Le renforcement se limite à 5 000 exemples de 32 768 jetons d'entrée.
 - **Validation** : un jeu séparé, fortement recommandé ; sans lui, rien ne signale le surapprentissage. Un troisième jeu, de test, jamais vu par le réglage, sert à l'évaluation finale.
 - **Format de production** : les exemples reprennent exactement les consignes, les champs et leur ordre du trafic réel. Un modèle réglé sur `question:` puis `contexte:` ne reconnaît pas la tâche si la production inverse les deux.
 
 ## Lancer le réglage
 
-Depuis la console, **Agent Platform Studio** → **Create tuned model** ; depuis Python, `client.tunings.tune` du SDK `google-genai` (2.25, qui marque ce module comme expérimental). Le réglage supervisé de Gemini 3 se lance et se sert sur une multirégion, `us` ou `eu` :
+Depuis Python, `client.tunings.tune` du SDK `google-genai` (qui marque ce module comme expérimental), ou l'API REST `tuningJobs.create`. La console ne crée un réglage supervisé que pour Gemini 2.5 et antérieurs ; le renforcement, lui, se lance aussi depuis la console (**Models** → **Tuning**). Le réglage supervisé de Gemini 3 se lance et se sert sur une multirégion, `us` ou `eu` :
 
 ```python
 import time
@@ -92,15 +92,15 @@ reponse = client.models.generate_content(
 | Multiplicateur du taux d'apprentissage | `learning_rate_multiplier` | 1 par défaut ; plus haut pour converger plus vite, plus bas contre le surapprentissage (de 0,25 à 4 en renforcement) |
 | Points de contrôle | `export_last_checkpoint_only` | Faux par défaut : un point de contrôle par *epoch* jusqu'à 10 *epochs*, une dizaine répartis au-delà, chacun déployé sur son propre endpoint pendant le réglage |
 
-Le premier job se lance avec les valeurs par défaut, calibrées par Google pour chaque modèle. Les métriques s'affichent en direct dans l'onglet **Monitor** : `/train_total_loss` et `/train_fraction_of_correct_next_step_preds` (précision par jeton) sur le jeu d'entraînement, leurs équivalents `/eval_…` sur la validation. Une perte de validation qui remonte pendant que celle d'entraînement baisse signale le surapprentissage : on désigne alors comme défaut le point de contrôle d'avant la remontée. Deux pertes qui restent hautes signalent un sous-apprentissage : plus d'*epochs* ou plus d'exemples, par réglage continu. Le quota porte sur le nombre de jobs simultanés, un par défaut, partagé entre toutes les régions et tous les modèles.
+Le premier job se lance avec les valeurs par défaut, calibrées par Google pour chaque modèle. Le job collecte des métriques, mises à jour en direct dans son expérience (`job.experiment`) ; leur consultation dans la console est réservée à Gemini 2.5 et antérieurs. Ce sont `/train_total_loss` et `/train_fraction_of_correct_next_step_preds` (précision par jeton) sur le jeu d'entraînement, leurs équivalents `/eval_…` sur la validation. Une perte de validation qui remonte pendant que celle d'entraînement baisse signale le surapprentissage : on désigne alors comme défaut le point de contrôle d'avant la remontée. Deux pertes qui restent hautes signalent un sous-apprentissage : plus d'*epochs* ou plus d'exemples, par réglage continu. Le quota porte sur le nombre de jobs simultanés, au moins un par défaut, partagé entre toutes les régions et tous les modèles.
 
 ## Évaluer contre le modèle de base
 
-La précision par jeton ne mesure pas la qualité de la tâche. On compare le modèle réglé au modèle de base **avec son meilleur prompt** (consignes et *few-shot* compris), sur le jeu de test, par le service d'évaluation décrit dans [Évaluer et sécuriser](#evaluer-et-securiser) : `run_inference` accepte le nom complet de l'endpoint réglé comme `model`, puis `evaluate()` note les deux jeux de réponses sur les mêmes métriques. Correspondance exacte pour une classification ou une extraction, rubriques pour un style. La comparaison inclut le coût et la latence par requête. Pour Gemini 2.5, `evaluation_config` lance l'évaluation pendant le réglage (*preview*, `us-central1`, facturée comme une inférence par lots).
+La précision par jeton ne mesure pas la qualité de la tâche. On compare le modèle réglé au modèle de base **avec son meilleur prompt** (consignes et *few-shot* compris), sur le jeu de test, par le service d'évaluation décrit dans [Évaluer et sécuriser](#evaluer-et-securiser) : `run_inference` accepte le nom complet de l'endpoint réglé comme `model`, puis `evaluate()` note les deux jeux de réponses sur les mêmes métriques. Correspondance exacte pour une classification ou une extraction, rubriques pour un style. La comparaison inclut le coût et la latence par requête.
 
 ## Déployer et appeler
 
-Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un **endpoint public partagé**, seul type accepté pour un Gemini réglé : pas d'endpoint dédié, privé ou [Private Service Connect](#private-service-connect). En supervisé, le modèle réglé est servi par la multirégion du job (`aiplatform.us.rep.googleapis.com` ou `aiplatform.eu.rep.googleapis.com`) ; pour le servir sur `global`, on copie le modèle vers `global` puis on le déploie, sans CMEK ni zones de résidence des données. En renforcement, un job en `us-central1` est servi en `us`, un job en `europe-west4` en `eu`. L'appel est celui du modèle de base, avec le nom de l'endpoint à la place de l'ID du modèle. Le cache implicite s'applique aux modèles réglés (la documentation liste 3.1 Flash-Lite, pas 3.5 Flash) ; le cache explicite ne leur est pas proposé.
+Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un **endpoint public partagé**, seul type accepté pour un Gemini réglé : pas d'endpoint dédié, privé ou [Private Service Connect](#private-service-connect). En supervisé, le modèle réglé est servi par la multirégion du job (`aiplatform.us.rep.googleapis.com` ou `aiplatform.eu.rep.googleapis.com`) ; pour le servir sur `global`, on copie le modèle vers `global` puis on le déploie, sans CMEK ni zones de résidence des données. En renforcement, un job en `us-central1` est servi en `us`, un job en `europe-west4` en `eu`. L'appel est celui du modèle de base, avec le nom de l'endpoint à la place de l'ID du modèle. Le cache implicite ne s'applique qu'à certaines versions de modèles réglés ; le cache explicite ne leur est pas proposé.
 
 ## Coût
 
@@ -114,18 +114,18 @@ Le job enregistre le modèle dans Model Registry et le déploie lui-même sur un
 - **Identité** : le job s'exécute sous l'agent de service de réglage du projet, ou sous un compte de service désigné, qui reçoit alors `roles/aiplatform.tuningServiceAgent`, l'agent de service ayant `roles/iam.serviceAccountTokenCreator` sur lui.
 
 > [!WARNING]
-> Le tableau des contrôles de sécurité annonce résidence des données, CMEK et VPC Service Controls pour le réglage de 3.5 Flash (sans Access Transparency), mais n'a pas de ligne de réglage pour 3.5 Flash-Lite ni 3.1 Flash-Lite : vérifier avec Google avant de dépendre de CMEK sur ces deux modèles. Sur `global`, ni CMEK ni zones de résidence des données. Un réglage continu doit reprendre la clé CMEK du modèle de départ.
+> Le tableau des contrôles de sécurité annonce résidence des données, CMEK et VPC Service Controls pour le réglage de 3.8 Flash et 3.5 Flash (sans Access Transparency), mais n'a pas de ligne de réglage pour 3.5 Flash-Lite ni 3.1 Flash-Lite : vérifier avec Google avant de dépendre de CMEK sur ces deux modèles. Sur `global`, ni CMEK ni zones de résidence des données. Un réglage continu doit reprendre la clé CMEK du modèle de départ.
 
 ## Quand le modèle de base est retiré
 
-Un modèle réglé ne se transporte pas vers une nouvelle version de Gemini : il meurt avec son modèle de base. La procédure de migration de Google est la suivante : évaluer d'abord le nouveau modèle **sans réglage**, qui suffit parfois ; sinon relancer un job sur le nouveau modèle avec les hyperparamètres par défaut, sans reprendre ceux de l'ancienne version ; comparer au modèle réglé en place sur le jeu de test ; basculer. Le réglage devient ainsi une étape de pipeline (voir [MLOps](#mlops)) : jeux versionnés, job, évaluation, seuil de décision. Au 24 septembre 2026, tout modèle réglé sur Gemini 2.5 est à refaire avant le 20 octobre ; un réglage par préférence n'a pas d'équivalent sur Gemini 3 et se remplace par un réglage supervisé sur les réponses préférées, ou par renforcement avec un juge.
+Un modèle réglé ne se transporte pas vers une nouvelle version de Gemini : il meurt avec son modèle de base. La procédure de migration de Google est la suivante : évaluer d'abord le nouveau modèle **sans réglage**, qui suffit parfois ; sinon relancer un job sur le nouveau modèle avec les hyperparamètres par défaut, sans reprendre ceux de l'ancienne version ; comparer au modèle réglé en place sur le jeu de test ; basculer. Le réglage devient ainsi une étape de pipeline (voir [MLOps](#mlops)) : jeux versionnés, job, évaluation, seuil de décision. Les modèles Gemini 2.5 sont retirés depuis le 20 octobre 2026 : un modèle réglé sur eux est à refaire sur Gemini 3. Un réglage par préférence n'a pas d'équivalent sur Gemini 3 et se remplace par un réglage supervisé sur les réponses préférées, ou par renforcement avec un juge.
 
 ## Régler un modèle ouvert
 
 Quand il faut posséder les poids, le choix passe par [Model Garden](#model-garden) :
 
 - **Réglage géré** (SDK Agent Platform, `vertexai.tuning.sft`) : Gemma 4 (E2B à 31B) en LoRA, Gemma 3, Qwen 3 à 3.8, Llama 3.1 à 3.3 et 4 Scout, GLM 4.7 Flash, en réglage complet ou LoRA selon le modèle. Formats `prompt`/`completion`, `messages` ou `contents`. Le job se lance de préférence sur `global`, qui choisit une région disposant d'accélérateurs. La **distillation** (par `google-genai`) fait produire les réponses par GLM 5.2 en MaaS pour entraîner un Qwen 3 ou un Gemma 3.
-- **Entraînement personnalisé** : les notebooks des fiches de modèle règlent Gemma par PEFT (LoRA, QLoRA) ou Axolotl dans un job [Managed Training](#entrainer-et-servir), puis déploient les poids sur un endpoint dédié. C'est la voie pour une méthode, un modèle ou un matériel que le réglage géré ne couvre pas.
+- **Entraînement personnalisé** : dans un job [Managed Training](#entrainer-et-servir), avec PEFT (LoRA, QLoRA) ou Axolotl (exemples et conteneurs du dépôt `vertex-ai-samples`), puis déploiement des poids sur un endpoint. C'est la voie pour une méthode, un modèle ou un matériel que le réglage géré ne couvre pas.
 
 Le modèle ouvert réglé se sert sur un endpoint facturé à l'heure tant qu'il existe, là où Gemini réglé se paie au jeton.
 
@@ -147,6 +147,6 @@ Tous ces outils règlent des modèles aux poids libres (Gemma 4, Qwen3, Mistral)
 - **TRL** (Apache 2.0, Hugging Face) : les trois méthodes de la plateforme, `SFTTrainer` pour le supervisé, `DPOTrainer` et `KTOTrainer` pour la préférence, `GRPOTrainer` et `RLOOTrainer` pour le renforcement avec des fonctions de récompense écrites en Python, plus un `DistillationTrainer`.
 - **PEFT** (Apache 2.0, Hugging Face) : LoRA, QLoRA et autres adaptateurs ; le rang de LoRA joue le rôle de la taille d'adaptateur. L'adaptateur se garde et se charge à part du modèle de base, ce qui permet de servir plusieurs réglages sur les mêmes poids.
 - **Unsloth** (Apache 2.0 pour la bibliothèque, AGPL-3.0 pour l'interface Studio, dépendance `unsloth-zoo` en LGPL-3.0) : LoRA, QLoRA et GRPO accélérés et économes en mémoire, pour régler un modèle de taille moyenne sur un seul GPU.
-- **Axolotl** (Apache 2.0) : un fichier YAML décrit le modèle, le jeu et la méthode (supervisé, DPO, GRPO, LoRA, QLoRA), exécutés sur un ou plusieurs GPU ; Model Garden l'emploie dans un notebook de réglage de Gemma 3.
+- **Axolotl** (Apache 2.0) : un fichier YAML décrit le modèle, le jeu et la méthode (supervisé, DPO, GRPO, LoRA, QLoRA), exécutés sur un ou plusieurs GPU ; Model Garden publie un conteneur d'entraînement qui l'emploie.
 - **LLaMA-Factory** (Apache 2.0) : interface web et ligne de commande pour le supervisé, la préférence et LoRA sur plus d'une centaine de modèles, au plus près de la console de réglage.
 - **verl** (Apache 2.0) et **OpenRLHF** (Apache 2.0) : réglage par renforcement distribué sur plusieurs nœuds, pour les gros modèles et les longues boucles d'échantillonnage.
