@@ -14,12 +14,12 @@ Un *push* ou une *pull request* sur le dépôt déclenche un build. Cloud Build 
 |---|---|---|---|
 | Connexion au dépôt | [Developer Connect](#developer-connect) ou dépôts Cloud Build de 2ᵉ génération | Relie GitHub, GitLab ou Bitbucket au projet, pose le webhook | Héberger le code (c'est [Secure Source Manager](#secure-source-manager)) |
 | Intégration continue | **Cloud Build** | Étapes en conteneurs : tests, analyse, build, push ; déclencheurs sur *push*, *tag*, PR | Enchaîner des environnements, promouvoir, revenir en arrière |
-| Stockage | **Artifact Registry** | Images et paquets par dépôt régional, droits IAM par dépôt, règles de nettoyage | Décider ce qui peut être déployé |
-| Analyse | **Artifact Analysis** | Vulnérabilités à la poussée puis en continu, SBOM, provenance, attestations | Auditer le code maison ou la configuration |
+| Stockage | **Artifact Registry** | Images et paquets par dépôt (régional ou multirégional), droits IAM par dépôt, règles de nettoyage | Décider ce qui peut être déployé |
+| Analyse | **Artifact Analysis** | Vulnérabilités à la poussée puis en continu (tant que l'image a été tirée dans les 30 derniers jours), SBOM, provenance, attestations | Auditer le code maison ou la configuration |
 | Livraison continue | **Cloud Deploy** | Pipeline de cibles, promotion, approbation, canary, vérification, retour arrière | Construire l'image, réconcilier en continu un dépôt Git (*GitOps*) |
 | Contrôle d'admission | **Binary Authorization** | Refuse sur GKE ou Cloud Run une image sans les attestations exigées | Juger le contenu du manifeste (privilèges, ressources) |
 | Secrets | **Secret Manager** | Jetons de forge, mots de passe de registre, secrets d'application par environnement | Chiffrer des données (c'est [Cloud KMS](#cloud-kms)) |
-| Exécution | [Cloud Run](#cloud-run), [GKE](#gke) | Font tourner l'image ; Cloud Run résout un tag en *digest* à la création de chaque révision | — |
+| Exécution | [Cloud Run](#cloud-run), [GKE](#gke) | Font tourner l'image ; Cloud Run résout un tag en *digest* à la création de chaque révision | Sans objet |
 
 Le détail de chaque maillon est dans [Cloud Build : builds, déclencheurs, pools privés](#cloud-build-builds), [Cloud Deploy : livrer et promouvoir](#cloud-deploy-livrer) et [Sécuriser la chaîne logicielle](#securiser-la-chaine).
 
@@ -31,14 +31,14 @@ La forge (GitHub, GitLab) sait aussi faire l'intégration continue et déployer 
 |---|---|---|
 | Identité vers Google Cloud | Compte de service du build, sans clé ni fédération | [Workload Identity Federation](#workload-identity-federation) : jeton OIDC du job échangé contre un jeton Google (voir [Déployer sans clé](#deployer-sans-cle)) |
 | Accès à un réseau privé | Pool privé appairé au VPC, VPC Service Controls | *Runner* auto-hébergé dans le VPC, à exploiter |
-| Environnements successifs | Cibles, promotion, approbation, canary, retour arrière en une commande | Environnements et règles de protection de la forge ; canary et retour arrière à écrire |
-| Chaîne logicielle | Provenance SLSA niveau 3 signée, lue par Binary Authorization | Attestations de la forge, à relier soi-même à Binary Authorization |
+| Environnements successifs | Cibles, promotion, approbation, canary, retour arrière en une commande | Environnements et règles de protection de la forge ; canary à écrire, retour arrière en rejouant un déploiement antérieur |
+| Chaîne logicielle | Provenance SLSA niveau 3 et attestation `built-by-cloud-build` signées pour les images déclarées dans `images`, exigibles par Binary Authorization | Attestations de la forge, à relier soi-même à Binary Authorization |
 | Revue et visibilité | Statut du build renvoyé sur la PR, journaux dans la console Google Cloud | Tout dans l'interface de la forge, à côté du code et de la revue |
 | Écosystème | Builders officiels et images publiques | Catalogue d'actions et de composants, matrices de jobs |
 | Coût | Minutes de build, selon le type de machine ; forfait par pipeline Cloud Deploy multicible actif au-delà du premier ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | Minutes de *runner* de la forge, ou machines auto-hébergées |
 
-- **Tout Google Cloud** quand les builds doivent atteindre des ressources privées, rester dans un périmètre VPC Service Controls, ou produire une provenance exigée par Binary Authorization.
-- **La forge pour l'intégration continue, Cloud Deploy pour la livraison** quand l'équipe vit dans GitHub ou GitLab mais doit enchaîner plusieurs environnements avec approbation et canary. GitHub Actions dispose des actions `google-github-actions/auth` et `create-cloud-deploy-release`, GitLab.com de composants CI/CD Google (Artifact Registry, Cloud Run, Cloud Deploy).
+- **Tout Google Cloud** quand les builds doivent atteindre des ressources privées, rester dans un périmètre VPC Service Controls, ou produire les attestations Cloud Build exigées par Binary Authorization.
+- **La forge pour l'intégration continue, Cloud Deploy pour la livraison** quand l'équipe vit dans GitHub ou GitLab mais doit enchaîner plusieurs environnements avec approbation et canary. GitHub Actions dispose des actions `google-github-actions/auth` et `create-cloud-deploy-release`. Côté GitLab, un job appelle `gcloud` directement : les composants CI/CD de Google (`google-gitlab-components`) sont archivés.
 - **La forge seule** pour un service unique déployé sur un seul environnement : une étape `gcloud run deploy` après l'authentification fédérée suffit.
 
 ## Environnements et projets
@@ -50,7 +50,7 @@ Le découpage le plus sûr isole chaque environnement dans son **propre projet**
 - **Une image, promue.** La même image, désignée par son *digest*, passe de dev à prod ; seule la configuration change, par profils Skaffold ou paramètres de déploiement. Reconstruire pour la prod ferait déployer un artefact qui n'a pas été testé.
 - **Un compte de service d'exécution par cible**, déclaré dans `executionConfigs` : celui de dev n'a aucun rôle dans le projet de prod.
 
-Chaque projet d'exécution doit pouvoir tirer l'image du dépôt central : l'agent de service Cloud Run du projet reçoit le rôle de lecteur sur le dépôt.
+Chaque projet d'exécution doit pouvoir tirer l'image du dépôt central. Le rôle de lecteur sur le dépôt revient, pour Cloud Run, à l'agent de service Cloud Run du projet (commande ci-dessous) et, pour GKE, au compte de service des nœuds.
 
 ```bash
 gcloud artifacts repositories add-iam-policy-binding REPOSITORY \
