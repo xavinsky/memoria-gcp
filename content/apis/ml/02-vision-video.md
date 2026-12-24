@@ -25,9 +25,9 @@ Les vraisemblances sont un `vision.Likelihood` de `UNKNOWN` à `VERY_LIKELY` : o
 |---|---|---|---|
 | Une image, une fonction | `client.label_detection(image=...)`, `text_detection`, `safe_search_detection`… | Image de 20 Mo, requête JSON de 10 Mo | Réponse directe |
 | Quelques images, plusieurs fonctions | `client.batch_annotate_images(requests=[AnnotateImageRequest(...)])` | 16 images par requête | `response.responses`, dans l'ordre des requêtes |
-| Quelques pages d'un PDF ou TIFF | `client.batch_annotate_files(requests=[AnnotateFileRequest(...)])` | 1 fichier, 5 pages (`pages=[1, 2, 3]`) | Réponse directe |
+| Quelques pages d'un PDF, TIFF ou GIF | `client.batch_annotate_files(requests=[AnnotateFileRequest(...)])` | 1 fichier, 5 pages (`pages=[1, 2, 3]`) | Réponse directe |
 | Gros lot d'images | `client.async_batch_annotate_images(requests=, output_config=)` | 2 000 images, opération longue | JSON dans Cloud Storage, `batch_size` réponses par fichier |
-| PDF ou TIFF complet | `client.async_batch_annotate_files(requests=[AsyncAnnotateFileRequest(...)])` | 2 000 pages, fichier sur Cloud Storage uniquement | JSON dans Cloud Storage |
+| PDF ou TIFF complet | `client.async_batch_annotate_files(requests=[AsyncAnnotateFileRequest(...)])` | OCR seul (`TEXT_DETECTION`, `DOCUMENT_TEXT_DETECTION`), 2 000 pages, fichier sur Cloud Storage uniquement | JSON dans Cloud Storage |
 
 L'image s'envoie en octets (`vision.Image(content=octets)`, encodée en base64 dans la requête, donc +37 %) ou par référence (`vision.Image(source=vision.ImageSource(image_uri="gs://BUCKET/x.jpg"))`). La référence Cloud Storage évite la limite de 10 Mo et le transfert ; une URL HTTP publique est acceptée mais sans garantie que Google parvienne à la lire.
 
@@ -112,19 +112,19 @@ for label in resultat.segment_label_annotations:
 
 ## Gemini ou API dédiée ?
 
-Gemini prend images, PDF et vidéos en entrée et répond à une question ouverte, dans le format demandé (voir [Appeler Gemini](#appeler-gemini)). Il remplace ces API dès qu'il faut **interpréter** : décrire une scène, vérifier une règle métier sur une photo, classer selon une taxonomie maison, résumer une vidéo ou retrouver un moment décrit en langage courant. La documentation de Gemini fixe elle-même la limite : localisation imprécise du texte et des objets, comptages approximatifs, hallucinations possibles sur le manuscrit ou les images de mauvaise qualité, vidéo échantillonnée à une image par seconde, 45 minutes environ avec le son. Vision reste préférable pour des sorties **géométriques et stables** (boîtes, sommets), un OCR avec coordonnées, une modération à catégories fixes, un tarif à l'unité et des volumes de millions d'images ; pour un document structuré, [Document AI](#document-ai) passe avant les deux. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
+Gemini prend images, PDF et vidéos en entrée et répond à une question ouverte, dans le format demandé (voir [Appeler Gemini](#appeler-gemini)). Il remplace ces API dès qu'il faut **interpréter** : décrire une scène, vérifier une règle métier sur une photo, classer selon une taxonomie maison, résumer une vidéo ou retrouver un moment décrit en langage courant. La documentation de Gemini fixe elle-même la limite : localisation imprécise du texte et des objets, comptages approximatifs, hallucinations possibles sur le manuscrit ou les images de mauvaise qualité, vidéo échantillonnée par défaut à une image par seconde, 45 minutes environ avec le son. Vision reste préférable pour des sorties **géométriques et stables** (boîtes, sommets), un OCR avec coordonnées, une modération à catégories fixes, un tarif à l'unité et des volumes de millions d'images ; pour un document structuré, [Document AI](#document-ai) passe avant les deux. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Pièges
 
 - **Erreurs silencieuses dans un lot.** `batch_annotate_images` réussit même si une image échoue : l'erreur est dans `responses[i].error`. Même logique pour les lots asynchrones, où les fichiers en échec sont à renvoyer seuls pour ne pas repayer les autres.
 - **Image trop lourde en ligne.** Une image de 8 Mo encodée en base64 dépasse la limite de 10 Mo de la requête. Passer par `image_uri` sur Cloud Storage, ou réduire l'image : 640×480 suffit pour les libellés, 1024×768 pour l'OCR, 1600×1200 pour les visages.
 - **URL externe en production.** `image_uri` en HTTP dépend de l'hôte distant, qui peut limiter ou bloquer les requêtes de Google. Copier l'image dans un bucket avant l'appel.
-- **PDF envoyé en synchrone.** `batch_annotate_files` ne traite que 5 pages ; un PDF plus long passe par `async_batch_annotate_files`, qui n'accepte que Cloud Storage en entrée comme en sortie, et pas de clé API.
+- **PDF envoyé en synchrone.** `batch_annotate_files` ne traite que 5 pages ; un PDF plus long passe par `async_batch_annotate_files`, qui ne fait que de l'OCR, n'accepte que Cloud Storage en entrée comme en sortie, et pas de clé API.
 - **Quotas à deux étages.** Vision compte les requêtes par minute (1 800) et, séparément, les images ou pages traitées : un lot de 16 images consomme 16 unités de quota de fonction. Côté vidéo, 180 secondes de traitement par minute et par projet, soit environ trois vidéos en parallèle : une file trop longue renvoie `RESOURCE_EXHAUSTED` (voir [Erreurs, quotas et relances](#erreurs-quotas-relances)).
-- **`operation.result()` qui expire.** Une vidéo d'une heure demande bien plus que les délais des exemples ; le `TimeoutError` n'annule pas l'opération. Conserver `operation.operation.name` et relire l'opération plus tard, ou lire directement le JSON d'`output_uri`.
+- **`operation.result()` qui expire.** Une vidéo longue ou une file d'attente chargée peut dépasser le délai passé à `result()` ; le `TimeoutError` n'annule pas l'opération. Conserver `operation.operation.name` et relire l'opération plus tard, ou lire directement le JSON d'`output_uri`.
 - **Transcription vidéo en français.** `SPEECH_TRANSCRIPTION` ne prend que l'anglais (`en-US`). Pour une autre langue, extraire la bande son et la passer à [Speech-to-Text](#speech-to-text-tts).
 - **Sortie hors périmètre.** VPC Service Controls n'applique pas ses restrictions de sortie à l'`output_uri` de Video Intelligence : le service peut écrire dans un bucket hors du périmètre. Contrôler la destination dans le code.
-- **Fonctions payées en double.** Chaque fonction est facturée sur toute la durée de la vidéo, ou sur chaque page d'un PDF. Restreindre la liste, et découper avec `VideoContext(segments=[...])` quand seule une partie compte.
+- **Fonctions payées en double.** Chaque fonction est facturée sur toute la durée de la vidéo, ou sur chaque page d'un PDF (seule exception côté vidéo : les plans sont offerts avec les libellés). Restreindre la liste ; `VideoContext(segments=[...])` limite l'analyse aux parties utiles.
 
 ## Alternatives en logiciel libre
 
