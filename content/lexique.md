@@ -544,7 +544,7 @@ Condition de contexte définie dans Access Context Manager — plage d'adresses 
 
 ## Trousseau de clés (key ring)
 
-Regroupement de clés Cloud KMS dans un emplacement donné. Chaque clé a des versions, dont une primaire ; seules les versions se détruisent ; une clé sans version restante et un trousseau vide peuvent être supprimés des listes. Voir [Cloud KMS](#cloud-kms).
+Regroupement de clés Cloud KMS dans un emplacement donné. Chaque clé a des versions, dont une primaire. Seules les versions se détruisent ; une clé sans version restante et un trousseau vide peuvent être supprimés des listes. Voir [Cloud KMS](#cloud-kms).
 
 ## CMEK (Customer-Managed Encryption Keys)
 

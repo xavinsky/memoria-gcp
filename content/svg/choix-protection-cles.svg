@@ -10,7 +10,7 @@
   <rect class="edge-chip" x="140" y="124" width="120" height="18"/>
   <text class="edge-text" x="200" y="137">révoquer, détruire</text>
   <rect class="edge-chip" x="272" y="124" width="116" height="18"/>
-  <text class="edge-text" x="330" y="137">FIPS 140-2 niv. 3</text>
+  <text class="edge-text" x="330" y="137">FIPS 140 niv. 3</text>
   <rect class="edge-chip" x="400" y="124" width="120" height="18"/>
   <text class="edge-text" x="460" y="137">HSM à soi, quorum</text>
   <rect class="edge-chip" x="536" y="124" width="108" height="18"/>
