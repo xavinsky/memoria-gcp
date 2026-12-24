@@ -12,7 +12,7 @@
   <rect class="edge-chip" x="173" y="154" width="34" height="18"/>
   <text class="edge-text" x="190" y="167">ETD</text>
   <rect class="edge-chip" x="145" y="235" width="70" height="18"/>
-  <text class="edge-text" x="180" y="248">SHA, CTD</text>
+  <text class="edge-text" x="180" y="248">CM, CTD</text>
   <rect class="edge-chip" x="400" y="70" width="60" height="18"/>
   <text class="edge-text" x="430" y="83">routage</text>
   <rect class="edge-chip" x="492" y="143" width="84" height="18"/>
