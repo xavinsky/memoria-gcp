@@ -30,7 +30,7 @@ CREATE TABLE DATASET.orders (
   items      ARRAY<STRUCT<sku STRING, qty INT64, price NUMERIC>>
 )
 PARTITION BY DATE(order_ts)
-CLUSTER BY customer.country;
+CLUSTER BY order_id;  -- colonnes de premier niveau seulement
 
 -- Montant par commande, sans jointure ni GROUP BY sur la table
 SELECT order_id,
@@ -39,7 +39,10 @@ FROM DATASET.orders
 WHERE DATE(order_ts) = '2026-09-01';
 
 -- Construire la table depuis un schéma normalisé
-CREATE OR REPLACE TABLE DATASET.orders AS
+CREATE OR REPLACE TABLE DATASET.orders
+PARTITION BY DATE(order_ts)
+CLUSTER BY order_id
+AS
 SELECT o.order_id, o.order_ts,
        STRUCT(c.id, c.name, c.country) AS customer,
        ARRAY_AGG(STRUCT(l.sku, l.qty, l.price)) AS items
@@ -124,7 +127,7 @@ BI Engine est un cache en mémoire avec un moteur vectorisé, placé devant BigQ
 - **Réservation** : une capacité en Gio de mémoire, par projet et par région (la région des données), de 1 à 250 Gio (maximum actuel, relevable sur demande), facturée à la Gio-heure. Disponible avec les éditions Enterprise et Enterprise Plus et en tarification à la demande, pas avec l'édition Standard.
 - **Tables préférées** : limitent l'accélération à une liste de tables ; les autres requêtes utilisent les slots habituels. Une requête multi-tables n'est accélérée que si toutes ses tables sont dans la liste ; une vue matérialisée, seulement avec ses tables de base.
 - **Ce qu'il accélère** : les étapes feuilles (lecture, filtre, calcul, agrégation, tri) et les jointures `INNER` ou `LEFT OUTER` d'une grosse table de faits avec **quatre dimensions au plus**, chacune sous 5 millions de lignes et 5 Gio (1 Gio de partitions lues si elle est partitionnée). Le reste retombe sur les slots, sans échec.
-- **Ce qu'il n'accélère pas** : tables génériques, tables externes, sécurité au niveau des lignes, UDF non SQL, colonnes `JSON` ; fenêtres seulement sur une table unique, non partitionnée, de moins de 5 millions de lignes.
+- **Ce qu'il n'accélère pas** : tables génériques, tables externes, sécurité au niveau des lignes, UDF non SQL, colonnes `JSON` ; fenêtres seulement sur une table unique, non partitionnée, de moins de 5 millions de lignes, avec un volume lu multiplié par le nombre de fenêtres d'au plus 300 Mio.
 - **Quand c'est utile** : tableaux de bord interactifs qui répètent des requêtes courtes sur un jeu de tables connu. Pour garantir l'accélération d'un ensemble de requêtes, un projet dédié avec sa propre réservation.
 - **Combinaison** : une vue matérialisée qui pré-joint et aplatit, marquée table préférée avec sa table de base, donne à BI Engine une seule table large à servir.
 - **Mesure** : `INFORMATION_SCHEMA.JOBS` (`bi_engine_statistics.acceleration_mode`), `INFORMATION_SCHEMA.BI_CAPACITIES`, Cloud Monitoring ; désactiver le cache de résultats pour comparer.
@@ -165,7 +168,7 @@ SET OPTIONS (size_gb = 20,
 - Aplatir une relation un-à-plusieurs en recopiant le parent : les agrégats au niveau du parent comptent chaque ligne plusieurs fois, ou exigent un `DISTINCT` coûteux.
 - Déclarer des clés primaires ou étrangères `NOT ENFORCED` sur des données qui ne les respectent pas : l'optimiseur s'y fie.
 - Mettre une petite dimension en premier dans une vue matérialisée jointe : chaque ajout dans le fait n'est plus incrémental.
-- Utiliser `CURRENT_DATE()` dans une vue matérialisée : refusé ; filtrer à la lecture, ou passer par une table calculée.
+- Utiliser `CURRENT_DATE()` dans une vue matérialisée incrémentale : refusé ; filtrer à la lecture, ou passer par une table calculée.
 - Réserver BI Engine sans tables préférées sur un projet partagé : des requêtes ad hoc occupent la mémoire au détriment des tableaux de bord.
 - Oublier que les colonnes supprimées peuvent compter dans la limite de 10 000 : une table large qu'on fait souvent évoluer finit par atteindre la limite.
 
