@@ -144,7 +144,7 @@ SET OPTIONS (size_gb = 20,
 |---|---|---|
 | Auto-jointure pour comparer une ligne à la précédente | Fonction de fenêtre (`LAG`, `ROW_NUMBER`), ou `PIVOT` ([Fonctions de fenêtre](#googlesql-fenetres)) | L'auto-jointure peut élever au carré le nombre de lignes |
 | Filtrer ou agréger après la jointure | `WHERE` et `GROUP BY` dans une sous-requête avant `JOIN` | Moins de données redistribuées |
-| `SELECT *` suivi de `LIMIT` | Les colonnes utiles, ou `SELECT * EXCEPT (…)` ; l'aperçu de table pour explorer | `LIMIT` ne réduit pas les octets lus : toutes les colonnes sont facturées |
+| `SELECT *` suivi de `LIMIT` | Les colonnes utiles, ou `SELECT * EXCEPT (…)` ; l'aperçu de table pour explorer | Sur une table non clusterisée, `LIMIT` ne réduit pas les octets lus : toutes les colonnes sont facturées |
 | UDF JavaScript pour un calcul simple | UDF SQL, persistante dans un dataset partagé | Une UDF JavaScript lance un sous-processus ; l'optimiseur ne voit pas son contenu |
 | `ORDER BY` sans `LIMIT` sur un gros résultat, ou au milieu d'une requête | `ORDER BY` en fin de requête avec `LIMIT`, ou dans une fenêtre ; limiter avant la fenêtre | Tri final sur un seul nœud : *Resources exceeded* |
 | Jointure sur une clé déséquilibrée | Pré-filtrer la valeur dominante, découper la requête | Un slot porte l'essentiel du travail |

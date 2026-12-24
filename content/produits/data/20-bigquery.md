@@ -61,12 +61,12 @@ Entrepôt de données analytique **serverless** : aucune instance à dimensionne
 **À éviter** pour un usage transactionnel : mises à jour unitaires fréquentes, lectures ponctuelles par clé à la milliseconde. Préférer Cloud SQL, AlloyDB ou Spanner pour les transactions, Bigtable pour les accès par clé à très faible latence (voir [Choisir une base de données](#choisir-une-base)).
 
 > [!TIP]
-> Le coût d'une requête à la demande dépend des **colonnes lues**, pas des lignes renvoyées : `SELECT *` suivi de `LIMIT 10` lit toute la table. Partitionner et clusteriser les tables réduit le volume lu.
+> Le coût d'une requête à la demande dépend des **colonnes lues**, pas des lignes renvoyées : sur une table non clusterisée, `SELECT *` suivi de `LIMIT 10` lit toute la table. Partitionner et clusteriser les tables réduit le volume lu.
 
 ## Alternatives en logiciel libre
 
 - **ClickHouse** : base analytique en colonnes, très rapide sur les agrégations ; la plus proche en usage.
-- **Trino** + **Apache Iceberg** : moteur SQL distribué sur des tables ouvertes stockées dans un object storage ; l'équivalent d'un lakehouse BigQuery + BigLake.
+- **Trino** + **Apache Iceberg** : moteur SQL distribué sur des tables ouvertes stockées dans un object storage ; l'équivalent d'un lakehouse BigQuery + [Lakehouse](#lakehouse).
 - **Apache Druid**, **Apache Pinot** : analytique temps réel à faible latence sur des flux.
 - **Apache Doris**, **StarRocks** : entrepôts MPP compatibles MySQL.
 - **DuckDB** : moteur analytique embarqué, pour des volumes qui tiennent sur une machine.
