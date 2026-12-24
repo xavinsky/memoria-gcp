@@ -41,22 +41,22 @@ docs:
 
 ## Ce que c'est
 
-Service de migration de VM par réplication de disques, vers Compute Engine : il reprend une machine telle quelle (*lift and shift*), avec des retouches automatiques du système pour qu'elle démarre sur Google Cloud. Tout se pilote depuis la console, l'API VM Migration (`vmmigration.googleapis.com`) ou `gcloud migration vms`.
+Service de migration de VM par réplication de disques, vers Compute Engine : il reprend une machine telle quelle (*lift and shift*), avec des retouches automatiques du système pour qu'elle démarre sur Google Cloud. Tout se pilote depuis la console ou l'API VM Migration (`vmmigration.googleapis.com`) ; `gcloud migration vms` ne couvre que les imports d'images et les projets cibles.
 
 - **Sources** : centre de données vSphere, cloud privé Google Cloud VMware Engine, instances AWS EC2, VM Azure. Une **source** se déclare dans un **projet hôte**, qui pilote la migration ; les VM arrivent dans un ou plusieurs **projets cibles**. Au plus 15 sources cloud (AWS et Azure confondus) par projet hôte.
 - **Migrate Connector** : pour vSphere et VMware Engine, une appliance OVA à installer sur chaque vCenter (4 vCPU, 16 Go de RAM, 30 Go de datastore). Elle inventorie les VM, lit leurs disques, arrête la source à la bascule, et sort en HTTPS (port 443) par internet, VPN, accès privé à Google ou Interconnect. Pour AWS et Azure, le service passe par les API du fournisseur, avec des identifiants délégués.
 - **Réplication** : une première copie complète des disques, puis des réplications incrémentales à intervalle fixe (deux heures par défaut) qui ne transfèrent que les blocs modifiés (*Change Block Tracking* sur vSphere). La réplication se met en pause et reprend à la demande.
-- **Cycle d'une VM** : embarquement, réplication, choix des **détails cibles** (projet, type de machine, disques, réseau, conversion BIOS vers UEFI), **clones de test** facultatifs, **bascule** (*cut-over*), finalisation. Une VM en cours de migration expire après 100 jours, prolongeables.
-- **Adaptation de l'OS** : à chaque réplication, le service ajuste la configuration réseau, installe l'agent invité Compute Engine et active la console série. Linux (RHEL, CentOS, Rocky, Alma, Debian, Ubuntu, SUSE…) et Windows Server, en x86 et en Arm pour les sources cloud.
+- **Cycle d'une VM** : embarquement, réplication, choix des **détails cibles** (projet, type de machine, disques, réseau, conversion BIOS vers UEFI), **clones de test** facultatifs, **bascule** (*cut-over*), finalisation. Une VM en cours de migration expire après 100 jours, prolongeables une seule fois de 100 jours.
+- **Adaptation de l'OS** : à chaque réplication, le service ajuste la configuration réseau, installe l'agent invité Compute Engine et active la console série. Linux (RHEL, CentOS, Rocky, Alma, Debian, Ubuntu, SUSE…) et Windows Server en x86 ; des Linux en Arm aussi, depuis AWS et Azure.
 - **Groupes** : les mêmes étapes appliquées à un lot de VM, pour migrer par vagues.
 - **Autres usages** : migrer seulement les disques d'une VM vers des volumes Persistent Disk, importer une image disque (VMDK, VHD, VHDX, QCOW2, VDI, RAW) comme image Compute Engine.
-- **Facturation** : le service est gratuit pour une migration vers Google Cloud. On paie les VM de test et de production, les disques et le réseau, et côté AWS ou Azure les snapshots, volumes, instances temporaires et le trafic sortant.
+- **Facturation** : le service est gratuit pour une migration vers Google Cloud. On paie les VM de test et de production, les disques, le réseau et le stockage des données répliquées jusqu'à la finalisation, et côté AWS ou Azure les snapshots, volumes, instances temporaires et le trafic sortant.
 
 ## À quoi ça sert
 
 - Sortir d'un centre de données VMware vers Compute Engine sans réinstaller les serveurs.
 - Rapatrier des instances EC2 ou des VM Azure sur Google Cloud.
-- Tester une VM migrée plusieurs fois avant la bascule, sur des données à jour, avec une coupure réduite à l'arrêt de la source et à la dernière synchronisation.
+- Tester une VM migrée plusieurs fois avant la bascule, sur des données à jour, avec une coupure réduite à l'arrêt de la source, à la dernière synchronisation et à la création de la nouvelle VM.
 - Transformer une image disque existante (*golden image*) en image Compute Engine.
 
 **À éviter** quand on veut garder vSphere, ses outils et ses licences : [VMware Engine](#vmware-engine) héberge les VM telles quelles, sans conversion. Pour une base de données, [Database Migration Service](#database-migration-service) réplique au niveau du moteur et bascule vers un service géré. Pour une application à conteneuriser, reconstruire l'image et la déployer sur [Cloud Run](#cloud-run) ou [GKE](#gke).
