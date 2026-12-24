@@ -57,7 +57,7 @@ Un **modèle de provisionnement** de [Compute Engine](#compute-engine), pas un p
 - Nœuds de travail d'un cluster qui redistribue lui-même les tâches perdues : files Pub/Sub, ordonnanceurs de jobs, pools de *runners* de CI.
 - Entraînement de modèles avec points de reprise fréquents, où la perte de quelques minutes de calcul coûte moins que le plein tarif GPU (voir [Cloud GPUs](#cloud-gpus)).
 - Environnements de développement et de recette que l'on peut perdre sans conséquence.
-- Absorber un pic de capacité en complément d'un socle d'instances standard, dans un groupe d'instances géré qui mélange les deux.
+- Absorber un pic de capacité en complément d'un socle d'instances standard ; réunir les deux dans un même groupe d'instances géré est une fonction [!PREVERSION].
 
 **À éviter** pour tout ce qui doit rester joignable : serveurs d'état, bases de données, frontaux de production, nœuds de quorum. À éviter aussi pour une charge qui ne tolère pas l'interruption mais que l'on peut décaler dans le temps : le modèle *Flex-start* donne la capacité sans le risque de préemption. Enfin, à éviter pour un besoin de capacité garantie à date : c'est le rôle des réservations et des réservations futures de [Compute Engine](#compute-engine).
 
