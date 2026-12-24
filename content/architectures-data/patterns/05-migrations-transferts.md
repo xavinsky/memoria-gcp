@@ -16,7 +16,7 @@ Le service se choisit d'abord sur la **nature des données** : fichiers et objet
 | **BigQuery Data Transfer Service** | SaaS (Salesforce, ServiceNow), régies publicitaires Google, S3, Azure, Cloud Storage, bases et entrepôts | BigQuery | En ligne, géré | Planifiée, événementielle pour Cloud Storage | En *slots*-heures ; gratuit pour les sources Google, le stockage objet et les connecteurs de migration |
 | **[BigQuery Migration Service](#bigquery-migration-service)** | Teradata, Redshift, Snowflake, Netezza, Oracle, Hive | BigQuery | Évaluation, traduction SQL, puis transfert par le Data Transfer Service | Ponctuelle, incréments jusqu'à la bascule | Évaluation et traduction gratuites |
 | **[Database Migration Service](#database-migration-service)** | MySQL, PostgreSQL, SQL Server, Oracle | Cloud SQL, AlloyDB | Vidage initial puis CDC, jusqu'à la promotion | Ponctuelle | Homogène gratuit ; hétérogène au volume traité |
-| **[Datastream](#datastream)** | MySQL, PostgreSQL, Oracle, SQL Server, MongoDB, Spanner, Salesforce | BigQuery, Cloud Storage, tables Iceberg | *Backfill* puis CDC continu | Permanente | Au volume traité, rien à l'arrêt |
+| **[Datastream](#datastream)** | MySQL, PostgreSQL, Oracle, SQL Server, MongoDB, Spanner, Salesforce | BigQuery, Cloud Storage, tables Iceberg | *Backfill* et CDC continu en parallèle | Permanente | Au volume traité, rien à l'arrêt |
 
 ## Estimer la durée d'un transfert en ligne
 

@@ -248,7 +248,7 @@ Graphe orienté sans cycle de tâches et de dépendances, qui fixe l'ordre d'ex�
 
 ## Backfill
 
-Traitement de l'historique avant ou en dehors du flux courant. Dans Airflow, rattrapage des exécutions manquées d'un DAG ; dans Datastream, lecture initiale des tables entières avant la capture des changements. Voir [Datastream](#datastream).
+Traitement de l'historique avant ou en dehors du flux courant. Dans Airflow, rattrapage des exécutions manquées d'un DAG ; dans Datastream, lecture des tables entières, menée en parallèle de la capture des changements. Voir [Datastream](#datastream).
 
 ## ETL (Extract, Transform, Load)
 
@@ -544,7 +544,7 @@ Condition de contexte définie dans Access Context Manager — plage d'adresses 
 
 ## Trousseau de clés (key ring)
 
-Regroupement de clés Cloud KMS dans un emplacement donné. Chaque clé a des versions, dont une primaire ; trousseaux et clés ne se suppriment pas, seules les versions se détruisent. Voir [Cloud KMS](#cloud-kms).
+Regroupement de clés Cloud KMS dans un emplacement donné. Chaque clé a des versions, dont une primaire ; seules les versions se détruisent ; une clé sans version restante et un trousseau vide peuvent être supprimés des listes. Voir [Cloud KMS](#cloud-kms).
 
 ## CMEK (Customer-Managed Encryption Keys)
 
@@ -552,7 +552,7 @@ Clés Cloud KMS contrôlées par le client, qui protègent les données d'un ser
 
 ## HSM (Hardware Security Module)
 
-Module matériel qui génère et utilise des clés cryptographiques sans jamais les laisser sortir. Cloud HSM en fournit un cluster certifié FIPS 140-2 niveau 3. Voir [Cloud KMS](#cloud-kms).
+Module matériel qui génère et utilise des clés cryptographiques sans jamais les laisser sortir. Cloud HSM en fournit un cluster certifié FIPS 140-2 ou 140-3 niveau 3. Voir [Cloud KMS](#cloud-kms).
 
 ## EKM (External Key Manager)
 
