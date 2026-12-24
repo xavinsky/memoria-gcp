@@ -1120,7 +1120,7 @@ Opérateur Airflow qui, pendant une attente, rend son *worker* et confie la surv
 
 ## Instantané d'environnement (Airflow)
 
-Sauvegarde d'un environnement Managed Airflow — dossiers du bucket, configuration, paquets PyPI, base Airflow — qui permet de le restaurer ou d'en recréer un identique. Voir [Orchestrer les pipelines](#orchestration).
+Sauvegarde d'un environnement Managed Airflow (dossiers du bucket, surcharges de configuration, variables d'environnement, paquets PyPI, base Airflow) qui permet de le restaurer ou d'en recopier le contenu dans un nouvel environnement. Voir [Orchestrer les pipelines](#orchestration).
 
 ## AutoML
 

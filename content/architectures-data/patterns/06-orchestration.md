@@ -12,9 +12,9 @@ Un orchestrateur décide **quand** un traitement démarre et **dans quel ordre**
 |---|---|---|---|---|---|---|
 | **[Cloud Scheduler](#cloud-scheduler)** | Horaire `unix-cron` | Une tâche, une cible (HTTP, Pub/Sub) | Aucune | Réessais ; pas de rattrapage | Par tâche et par mois, quelques tâches gratuites par compte de facturation ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) | Démarrer un job, un workflow, un DAG à heure fixe |
 | **Requête planifiée BigQuery** | Horaire, 5 minutes au plus court | Une requête GoogleSQL | Aucune entre requêtes | Relance manuelle sur une plage de dates passée | Rien, la requête est facturée | Agrégat quotidien, table de rapport |
-| **[Dataform](#dataform)** | Horaire (configuration de workflow) ou appel d'API | Fichiers SQLX, `ref()` | Graphe déduit du SQL, dans BigQuery seulement | Assertions qui arrêtent le graphe ; tables incrémentales | Rien, les requêtes sont facturées | Couches brut, nettoyé, métier dans BigQuery |
+| **[Dataform](#dataform)** | Horaire (configuration de workflow) ou appel d'API | Fichiers SQLX, `ref()` | Graphe déduit du SQL, dans BigQuery seulement | Assertions placées en dépendances, qui bloquent la suite ; tables incrémentales | Rien, les requêtes sont facturées | Couches brut, nettoyé, métier dans BigQuery |
 | **[Workflows](#workflows)** | Appel HTTP, Cloud Scheduler, Eventarc | YAML ou JSON, étapes et connecteurs | Séquence, conditions, branches parallèles | `try`/`retry` par étape ; pas de rattrapage | Rien, facturé à l'étape exécutée | Enchaîner quelques API, attendre un rappel |
-| **[Eventarc](#eventarc)** | Événement Google Cloud (objet déposé, journal d'audit, message) | Déclencheur filtré vers une cible | Aucune : il route, la cible enchaîne | Messages conservés 24 heures, avec délai exponentiel entre les réessais | Rien au-delà du transport Pub/Sub | Réagir à l'arrivée d'un fichier |
+| **[Eventarc](#eventarc)** | Événement Google Cloud (objet déposé, journal d'audit, message) | Déclencheur filtré vers une cible | Aucune : il route, la cible enchaîne | Messages conservés 24 heures, avec délai exponentiel entre les réessais | Événements Google : rien au-delà du transport Pub/Sub (édition Standard) | Réagir à l'arrivée d'un fichier |
 | **[Managed Airflow](#managed-service-for-apache-airflow)** | Horaire, manuel, API, événement (*assets* en Airflow 3) | DAG Python, opérateurs | Graphe riche, capteurs, dépendances entre DAG, systèmes tiers | Réessais par tâche, *catchup* et *backfill* | Environnement facturé en continu (DCU-heures) | Pipeline multisystème avec historique à rejouer |
 | **[Agent Platform Pipelines](#gemini-enterprise-agent-platform)** | Manuel, API, planification | Kubeflow Pipelines ou TFX | Étapes ML, artefacts et lignage | Cache des étapes déjà calculées | Rien, facturé à l'exécution | Entraîner, évaluer, déployer un modèle |
 
@@ -24,14 +24,14 @@ La CLI (`gcloud composer`) et les URL de documentation de Managed Service for Ap
 
 - **Complexité du graphe.** Trois étapes en séquence tiennent dans un workflow. Des dizaines de tâches avec branches, capteurs qui attendent un fichier ou une partition, dépendances entre pipelines d'équipes différentes : c'est le terrain d'Airflow. Un graphe entièrement fait de SQL BigQuery relève de Dataform, qui déduit l'ordre des `ref()` au lieu de le faire écrire.
 - **Systèmes traversés.** Workflows appelle toute API HTTP et dispose de connecteurs pour les services Google Cloud. Airflow ajoute des *providers* pour les autres clouds, les bases, les outils SaaS et les systèmes sur site, et peut piloter des ressources éphémères (créer un cluster, lancer le job, le supprimer).
-- **Coût au repos.** Un environnement Airflow repose sur un cluster GKE et une base de métadonnées qui tournent en permanence : son coût de base court 24 heures sur 24, même pour un DAG quotidien de dix minutes. Workflows, Scheduler, Dataform et les requêtes planifiées ne coûtent rien entre deux exécutions. En dessous de quelques pipelines, l'écart est net.
+- **Coût au repos.** Un environnement Airflow repose sur un cluster GKE et une base de métadonnées qui tournent en permanence : son coût de base court 24 heures sur 24, même pour un DAG quotidien de dix minutes. Workflows, Dataform et les requêtes planifiées ne coûtent rien entre deux exécutions, et Cloud Scheduler se limite à un petit forfait par tâche. En dessous de quelques pipelines, l'écart est net.
 - **Horaire ou événement.** Un traitement qui suit l'arrivée des données (fichier déposé, message publié) part d'[Eventarc](#eventarc) vers Cloud Run ou Workflows, sans attendre la prochaine échéance. Un DAG Airflow peut aussi être déclenché par l'API Airflow depuis une fonction, mais Airflow n'est pas fait pour réagir à un flux continu : c'est le rôle du [streaming](#streaming).
 - **Rattrapage et historique.** Rejouer un mois de traitements sur les bonnes dates est natif dans Airflow : chaque exécution porte sa **date logique**, que les tâches reçoivent par les gabarits `{{ ds }}`. Workflows et Cloud Scheduler n'ont pas cette notion ; il faut boucler soi-même sur les dates.
 - **Attente longue.** Une validation humaine ou une réponse d'un système tiers qui arrive dans trois jours : un workflow attend un rappel jusqu'à un an, pour quelques étapes facturées.
 
 ## Un DAG Airflow minimal
 
-Charger les fichiers Parquet du jour dans une partition, puis lancer une procédure d'agrégation. Le fichier se dépose dans le dossier `dags/` du bucket de l'environnement.
+Charger les fichiers Parquet de la date logique dans une partition, puis lancer une procédure d'agrégation. Le fichier se dépose dans le dossier `dags/` du bucket de l'environnement.
 
 ```python
 from datetime import datetime, timedelta
@@ -53,6 +53,7 @@ with DAG(
         bucket="BUCKET",
         source_objects=["ventes/{{ ds_nodash }}/*.parquet"],
         source_format="PARQUET",
+        location="REGION",
         # Décorateur de partition + WRITE_TRUNCATE : une relance remplace le jour, sans doublon
         destination_project_dataset_table="PROJECT_ID.DATASET.ventes_brutes${{ ds_nodash }}",
         write_disposition="WRITE_TRUNCATE",
@@ -70,7 +71,7 @@ with DAG(
     charger >> agreger
 ```
 
-Chaque tâche fait une seule chose et ne dépend que de sa date logique, jamais de l'heure courante : c'est ce qui rend les relances et les rattrapages sûrs.
+Chaque tâche fait une seule chose et ne dépend que de sa date logique, jamais de l'heure courante : c'est ce qui rend les relances et les rattrapages sûrs. Avec une expression cron et les réglages par défaut, la date logique est le jour du lancement en Airflow 3, la veille en Airflow 2 (début de l'intervalle).
 
 ## Un workflow minimal
 
@@ -120,6 +121,8 @@ main:
             type: OAuth2
           body:
             compilationResult: ${compilation.body.name}
+            invocationConfig:
+              serviceAccount: DATAFORM_SA_EMAIL
         result: invocation
     - fin:
         return: ${invocation.body.name}
@@ -140,7 +143,7 @@ L'appel à `workflowInvocations` rend la main dès que l'exécution Dataform est
 ## Combinaisons courantes
 
 - **Cloud Scheduler → Workflows → BigQuery et Dataform** : la chaîne quotidienne la plus économique, sans rien qui tourne entre deux passages.
-- **Eventarc (objet déposé dans Cloud Storage) → Workflows** : charger un fichier dès son arrivée, puis déclencher la suite. Un seul traitement suffit ? Eventarc vers un service ou un job Cloud Run.
+- **Eventarc (objet déposé dans Cloud Storage) → Workflows** : charger un fichier dès son arrivée, puis déclencher la suite. Un seul traitement suffit ? Eventarc vers un service Cloud Run ; un job Cloud Run comme cible directe demande Eventarc Advanced.
 - **Airflow → Dataflow, Spark, Dataform, BigQuery** : Airflow ordonne, chaque moteur calcule. Le graphe SQL reste dans Dataform, qu'une tâche Airflow déclenche, plutôt que d'éclater des dizaines de requêtes en tâches.
 - **Requête planifiée seule** : une table d'agrégat qui ne dépend de rien d'autre. Dès que deux requêtes dépendent l'une de l'autre, passer à Dataform.
 - **Agent Platform Pipelines** pour l'entraînement et le déploiement de modèles, déclenché par Airflow ou Workflows quand il s'insère dans une chaîne data plus large.
@@ -154,7 +157,7 @@ L'appel à `workflowInvocations` rend la main dès que l'exécution Dataform est
 - **Coût des sondages** : un connecteur Workflows qui attend un job long l'interroge à intervalle régulier, et chaque sondage compte comme une étape facturée. Un capteur Airflow en mode classique occupe un *worker* pendant toute l'attente ; préférer les opérateurs différables, que le *triggerer* surveille sans bloquer de *worker*.
 
 > [!TIP]
-> Un environnement Airflow est facturé tant qu'il existe : pour arrêter la facturation, on le supprime. Un **instantané** d'environnement (dossiers `dags/`, `data/` et `plugins/`, configuration, paquets PyPI, sauvegarde de la base Airflow) permet d'en recréer un identique plus tard, par exemple pour un environnement de test utilisé quelques jours par mois.
+> Un environnement Airflow est facturé tant qu'il existe : pour arrêter la facturation, on le supprime. Un **instantané** d'environnement (dossiers `dags/`, `data/` et `plugins/`, surcharges de configuration Airflow, variables d'environnement, liste des paquets PyPI, sauvegarde de la base Airflow) permet d'en restaurer le contenu plus tard dans un nouvel environnement, dont la taille et le réseau se règlent à la création, par exemple pour un environnement de test utilisé quelques jours par mois.
 
 ## Alternatives en logiciel libre
 
@@ -162,6 +165,6 @@ L'appel à `workflowInvocations` rend la main dès que l'exécution Dataform est
 - **Dagster** (Apache 2.0) : orchestration centrée sur les actifs de données produits plutôt que sur les tâches, avec partitions et *backfills* natifs ; proche de la logique de Dataform étendue à tous les systèmes.
 - **Prefect** (Apache 2.0) : workflows en Python ordinaire, sans graphe déclaré à l'avance ; convient aux chaînes dynamiques, avec moins de rattrapage sur dates logiques qu'Airflow.
 - **Kestra** (Apache 2.0) : workflows déclarés en YAML avec déclencheurs horaires et événementiels (fichier déposé, message, webhook) ; il couvre à la fois le terrain de Workflows avec Eventarc et celui d'Airflow.
-- **Argo Workflows** (Apache 2.0) : DAG de conteneurs sur Kubernetes, décrits en YAML ; chaque étape tourne dans son propre pod, sans environnement permanent autre que le cluster.
+- **Argo Workflows** (Apache 2.0) : DAG de conteneurs sur Kubernetes, décrits en YAML ; chaque étape tourne dans son propre pod ; seul le contrôleur (et le serveur d'interface) reste déployé dans le cluster.
 - **Temporal** (MIT) : workflows durables écrits dans un vrai langage, avec réessais, signaux et attentes de plusieurs jours ; l'équivalent des attentes longues de Workflows, au prix d'un serveur et d'une base à exploiter.
 - **Kubeflow Pipelines** (Apache 2.0) : pipelines de ML sur Kubernetes, avec artefacts, lignage et cache des étapes ; c'est le format qu'exécute Agent Platform Pipelines.
