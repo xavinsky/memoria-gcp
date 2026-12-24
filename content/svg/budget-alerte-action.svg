@@ -32,7 +32,7 @@
   <!-- Nœuds -->
   <rect class="flow-box" x="10" y="30" width="120" height="56"/>
   <text class="flow-label" x="70" y="54" text-anchor="middle">Projets</text>
-  <text class="edge-text" x="70" y="72">usage horaire</text>
+  <text class="edge-text" x="70" y="72">usage des services</text>
 
   <rect class="flow-box" x="170" y="30" width="150" height="56"/>
   <text class="flow-label" x="245" y="54" text-anchor="middle">Cloud Billing</text>

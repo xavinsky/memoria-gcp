@@ -788,7 +788,7 @@ Objet Cloud Billing qui porte le moyen de paiement et la devise, auquel chaque p
 
 ## Budget
 
-Montant de dépense attendu sur une portée (compte, projets, services, étiquettes), avec des seuils qui déclenchent des alertes, éventuellement publiées sur Pub/Sub. Un budget d'alerte n'arrête aucune ressource ; un budget à plafond de dépense (*spend cap*, en préversion) met en pause un service éligible d'un projet. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
+Montant de dépense attendu sur une portée (compte, projets, services, étiquettes), avec des seuils qui déclenchent des alertes, éventuellement publiées sur Pub/Sub. Un budget d'alerte n'arrête aucune ressource ; un budget à plafond de dépense (*spend cap*) met en pause un service éligible d'un projet. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
 
 ## Adaptation de l'OS
 

@@ -22,15 +22,15 @@ La dépense Google Cloud se maîtrise à trois niveaux, qui n'ont ni la même ga
 | Billing Account Viewer | `roles/billing.viewer` | Organisation, compte | Lecture des coûts et des paiements : le rôle de l'équipe finance |
 | Billing Account User | `roles/billing.user` | Organisation, compte | Rattacher des projets au compte, combiné à un rôle sur le projet |
 | Project Billing Manager | `roles/billing.projectManager` | Organisation, dossier, projet | Lier ou délier le projet, sans aucun droit sur ses ressources |
-| Project Billing Costs Manager | `roles/billing.projectCostsManager` | Organisation, compte | Rapports, budgets et FinOps hub limités aux projets dont on voit les coûts |
+| Project Billing Costs Manager | `roles/billing.projectCostsManager` | Organisation, compte | Rapports, budgets et FinOps hub limités aux projets dont on voit les coûts ; l'accès à plusieurs projets est en préversion [!PREVERSION] |
 
 Lier un projet demande **Billing Account User** sur le compte et **Project Billing Manager** (ou Propriétaire) sur le projet. Le délier ne demande que l'un des deux : Administrator sur le compte, ou Project Billing Manager sur le projet. La hiérarchie qui porte ces rôles est décrite dans [Hiérarchie des ressources](#hierarchie-des-ressources).
 
 ## Attribuer la dépense : étiquettes et balises
 
 - **Étiquettes** (*labels*) : paires clé-valeur posées sur les projets et les ressources. L'export les restitue dans `labels` (ressource) et `project.labels` (projet) ; GKE ajoute des étiquettes système (`goog-k8s-cluster-name`, `k8s-namespace`) quand la répartition des coûts GKE est activée dans l'export détaillé.
-- **Balises** (*tags*) : définies au niveau de l'organisation, avec des valeurs contrôlées et **héritées** dans la hiérarchie. L'export les restitue dans `tags`, avec un indicateur `inherited`.
-- Rapports, budgets et export regroupent ou filtrent sur ces clés. Un budget ne filtre que sur **une** paire clé-valeur d'étiquette.
+- **Balises** (*tags*) : définies au niveau de l'organisation ou d'un projet, avec des valeurs contrôlées et **héritées** dans la hiérarchie. L'export les restitue dans `tags`, avec un indicateur `inherited`.
+- Rapports et export regroupent ou filtrent sur ces clés. Un budget ne filtre que sur **une** paire clé-valeur d'étiquette de ressource, et seulement s'il est géré au niveau du compte : ni balises, ni étiquettes de projet.
 - Rien n'est rétroactif : une dépense passée sans étiquette le reste. Fixer les clés obligatoires (`equipe`, `env`, `produit`) et les poser dans le code d'infrastructure dès la création (voir [Fondations en code](#fondations-en-code)).
 
 ## Export vers BigQuery
@@ -44,7 +44,7 @@ Lier un projet demande **Billing Account User** sur le compte et **Project Billi
 | [!PREVERSION] Métadonnées CUD | table quotidienne | Engagements souscrits | Suivre la couverture des engagements |
 
 - **Activer dès la création du compte**, dans un projet FinOps dédié. Avec un dataset multirégional (`EU` ou `US`), l'export reprend le mois en cours et le précédent (jusqu'à cinq jours de rattrapage) ; avec un dataset régional, seulement à partir de l'activation. Les tarifs ne sont jamais rétroactifs, et changer de dataset ne recopie pas l'historique.
-- Le chargement est gratuit ; stockage et requêtes sont facturés comme toute table BigQuery.
+- Le chargement est gratuit ; stockage et requêtes sont facturés comme toute table BigQuery (sauf le stockage des deux dernières années de FOCUS, fourni en dataset lié).
 - Les crédits (remises, palier gratuit, promotions) sont des montants **négatifs** dans le tableau `credits` : le coût net est `cost` plus leur somme.
 
 ```sql
@@ -63,7 +63,7 @@ ORDER BY cout_net DESC;
 
 - **Portée** : tout le compte, des organisations, dossiers ou projets, des services, une étiquette. Période mensuelle, trimestrielle, annuelle ou personnalisée. Montant fixe, ou égal à la dépense de la période précédente.
 - **Seuils** en pourcentage, par défaut 50, 90 et 100 % de la dépense **réelle**. Un seuil sur la dépense **prévue** prévient dès que la projection de fin de période dépasse le montant ; il n'existe pas pour une période personnalisée.
-- **Destinataires** : par défaut les titulaires de `roles/billing.admin` et `roles/billing.user` du compte ; les propriétaires du projet pour un budget limité à un projet ; jusqu'à cinq canaux de notification [Cloud Monitoring](#cloud-monitoring) ; un sujet [Pub/Sub](#pubsub).
+- **Destinataires** : par défaut les titulaires de `roles/billing.admin` et `roles/billing.user` du compte ; les propriétaires du projet, en option, pour un budget limité à un projet [!PREVERSION] ; jusqu'à cinq canaux de notification e-mail [Cloud Monitoring](#cloud-monitoring) ; un sujet [Pub/Sub](#pubsub).
 - **Retard** : la première notification peut prendre plusieurs heures après la création, et les coûts remontent avec un décalage sur l'usage. La documentation recommande de fixer le montant **sous les fonds réellement disponibles**. Un budget mensuel continue de compter les coûts arrivés pendant les deux premiers jours du mois suivant.
 - **Messages Pub/Sub** : envoyés **plusieurs fois par jour** avec l'état courant, pas seulement au franchissement d'un seuil. Attributs `billingAccountId`, `budgetId`, `schemaVersion` ; données JSON `costAmount`, `budgetAmount`, `costIntervalStart`, `currencyCode`, et `alertThresholdExceeded` ou `forecastThresholdExceeded` quand un seuil est dépassé.
 
@@ -142,12 +142,14 @@ def couper_facturation(cloud_event):
 gcloud functions deploy couper-facturation --gen2 --runtime=python314 \
   --region=REGION --source=. --entry-point=couper_facturation \
   --trigger-topic=TOPIC --project=FINOPS_PROJECT
-# Délier le projet suffit : pas besoin d'administrer le compte de facturation
-gcloud projects add-iam-policy-binding PROJECT_ID \
-  --member=serviceAccount:SA_EMAIL --role=roles/billing.projectManager
+# Lire et délier la facturation du projet, sans administrer le compte
+for role in roles/billing.projectManager roles/browser; do
+  gcloud projects add-iam-policy-binding PROJECT_ID \
+    --member=serviceAccount:SA_EMAIL --role=$role
+done
 ```
 
-L'exemple de Google accorde `roles/billing.admin` sur le compte au compte de service ; **Project Billing Manager** sur le seul projet surveillé suffit à le délier. La réactivation est manuelle : relier le projet, puis redémarrer les services qui ne repartent pas seuls, avec jusqu'à 24 heures de délai.
+L'exemple de Google accorde `roles/billing.admin` sur le compte au compte de service ; **Project Billing Manager**, qui délie, et **Browser**, qui permet de lire l'état de facturation, suffisent sur le seul projet surveillé. La réactivation est manuelle : relier le projet, puis redémarrer les services qui ne repartent pas seuls, avec jusqu'à 24 heures de délai.
 
 ## Plafonds durs : quotas et limites de mise à l'échelle
 
@@ -155,7 +157,7 @@ Un quota refuse la consommation au lieu de la constater. C'est la seule protecti
 
 | Levier | Où | Effet |
 |---|---|---|
-| `QueryUsagePerDay`, `QueryUsagePerUserPerDay` | Quotas de l'API [BigQuery](#bigquery) | Refus `usageQuotaExceeded` au-delà d'un volume lu par jour, par projet ou par utilisateur ; tarification à la demande uniquement ; valeurs par défaut 200 Tio par projet, illimité par utilisateur ; approximatif |
+| `QueryUsagePerDay`, `QueryUsagePerUserPerDay` | Quotas de l'API [BigQuery](#bigquery) | Refus `quotaExceeded` au-delà d'un volume lu par jour, par projet ou par utilisateur ; tarification à la demande uniquement ; valeurs par défaut 200 Tio par projet, illimité par utilisateur ; approximatif |
 | `maximum_bytes_billed` | Chaque requête BigQuery | La requête échoue avant lecture, sans frais, si elle dépasse le plafond |
 | Taille maximale de réservation | Éditions BigQuery | L'autoscaling ne dépasse pas le nombre de slots fixé |
 | Nombre maximal d'instances | Service Cloud Run | 100 par révision par défaut, 3 suggéré par Google pour démarrer ; dépassement bref possible lors d'un pic |
@@ -168,7 +170,7 @@ Un quota refuse la consommation au lieu de la constater. C'est la seule protecti
 - **Mettre la fonction dans le projet qu'elle coupe.** Elle s'arrête avec lui, sujet Pub/Sub compris. Sujet et fonction vont dans un projet FinOps séparé.
 - **Oublier le verrouillage.** Un projet verrouillé sur son compte ne peut pas être délié : la fonction échoue. Les deux se combinent mal, choisir par projet.
 - **Traiter chaque message comme un franchissement.** Les messages arrivent plusieurs fois par jour, et `costAmount` repart de zéro au début de chaque période : la fonction doit être idempotente et ne rien réactiver d'elle-même.
-- **Oublier les crédits.** Les seuils sont calculés après remises et crédits : un crédit promotionnel qui s'épuise fait monter la dépense sans hausse d'usage. Le plafond de dépense, lui, compte en coût brut.
+- **Oublier les crédits.** Les seuils sont calculés par défaut après remises et crédits : un crédit promotionnel qui s'épuise fait monter la dépense sans hausse d'usage. Le plafond de dépense, lui, compte en coût brut.
 - **Politique d'organisation `iam.allowedPolicyMemberDomains`.** Elle empêche Cloud Billing de publier sur le sujet : exempter le projet FinOps.
 - **Activer l'export trop tard ou en région.** L'historique manquant ne se récupère pas.
 
