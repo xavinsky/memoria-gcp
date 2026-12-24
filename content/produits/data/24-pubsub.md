@@ -15,10 +15,10 @@ schema:
     run: {label: Cloud Run, sub: service HTTPS, icon: produits/cloud-run, x: 396, y: 196, w: 168}
   flows:
     - {from: prod, to: topic, text: "Publication des messages dans le sujet ; chaque abonnement en reçoit une copie"}
-    - {from: topic, to: df, text: "Abonnement pull : Dataflow lit les messages et les acquitte une fois traités"}
+    - {from: topic, to: df, text: "Abonnement pull : Dataflow lit les messages et les acquitte une fois traités par la première étape du pipeline"}
     - {from: df, to: bq, text: "Écriture des données transformées"}
     - {from: topic, to: run, text: "Abonnement push : Pub/Sub appelle le service HTTPS à chaque message"}
-    - {from: topic, to: dlq, text: "Message non acquitté après N tentatives : transféré vers le sujet de lettres mortes"}
+    - {from: topic, to: dlq, text: "Hors Dataflow, un message non acquitté après environ N tentatives est transféré vers le sujet de lettres mortes"}
 docs:
   Page produit: https://cloud.google.com/pubsub
   Documentation: https://docs.cloud.google.com/pubsub/docs
@@ -35,11 +35,11 @@ docs:
 
 Service de **messagerie asynchrone** géré et mondial, sur le modèle publication / abonnement : les producteurs publient des messages dans un **sujet** (topic), chaque **abonnement** rattaché au sujet en reçoit une copie.
 
-- **Modes de livraison** : *pull* (le consommateur récupère les messages), *push* (Pub/Sub appelle un point de terminaison HTTPS), ou export direct vers BigQuery ou Cloud Storage.
-- **Garanties** : livraison *au moins une fois* par défaut, *exactement une fois* en option pour les abonnements pull ; ordre garanti seulement entre messages qui partagent une **clé d'ordonnancement**.
-- **Acquittement** : un message non acquitté avant l'échéance est relivré ; après un nombre d'échecs donné, il peut partir dans un sujet de lettres mortes (*dead-letter topic*).
+- **Modes de livraison** : *pull* (le consommateur récupère les messages), *push* (Pub/Sub appelle un point de terminaison HTTPS), ou export direct vers BigQuery, Cloud Storage ou Bigtable [!PREVERSION].
+- **Garanties** : livraison *au moins une fois* par défaut, *exactement une fois* en option pour les abonnements pull, tant que les consommateurs se connectent à une même région ; ordre garanti seulement entre messages de même **clé d'ordonnancement**, publiés dans une même région, sur un abonnement où l'ordre est activé.
+- **Acquittement** : un message non acquitté avant l'échéance est relivré ; après un nombre de tentatives configuré (5 à 100, compté de façon approximative), il peut partir dans un sujet de lettres mortes (*dead-letter topic*), mécanisme à ne pas utiliser avec Dataflow.
 - **Rétention et relecture** : conservation des messages acquittés possible sur l'abonnement ou le sujet, et relecture par *seek* vers un instantané ou une date.
-- **Serverless** : aucune capacité à provisionner, facturation au volume de messages.
+- **Serverless** : aucune capacité à provisionner, facturation au volume de données, plus le stockage des messages retenus et les transferts entre régions.
 
 ## À quoi ça sert
 
