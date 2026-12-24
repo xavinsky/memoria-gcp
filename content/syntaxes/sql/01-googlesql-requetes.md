@@ -124,7 +124,7 @@ FROM `PROJECT_ID.DATASET.ventes`
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Lire moins d'octets | `SELECT col_a, col_b FROM ...` plutôt que `SELECT *` | Stockage en colonnes : seules les colonnes citées sont facturées ; `LIMIT` ne réduit pas les octets lus |
+| Lire moins d'octets | `SELECT col_a, col_b FROM ...` plutôt que `SELECT *` | Stockage en colonnes : seules les colonnes citées sont facturées ; `LIMIT` ne réduit pas les octets lus sur une table non clusterisée |
 | Élaguer les partitions | `WHERE jour BETWEEN '2025-01-01' AND '2025-01-31'` sur la colonne de partitionnement | Seules les partitions concernées sont lues ; le filtre doit porter directement sur la colonne, avec des constantes |
 | Filtrer sur l'ingestion | `WHERE _PARTITIONTIME >= TIMESTAMP('2025-01-01')` | Table partitionnée par date d'ingestion |
 | Estimer avant d'exécuter | `bq query --dry_run --use_legacy_sql=false 'SELECT ...'` | Octets qui seraient lus, sans rien facturer |

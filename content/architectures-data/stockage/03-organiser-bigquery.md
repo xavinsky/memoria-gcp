@@ -2,7 +2,7 @@
 title: "BigQuery : organiser les tables"
 ---
 
-Dans [BigQuery](#bigquery), le découpage en **projets** et **datasets** fixe qui paie, qui accède à quoi et où vivent les données. Ensuite, la façon de ranger une table décide du volume lu par chaque requête, donc de son coût et de sa durée. Deux leviers physiques — **partitionnement** et **clustering** — se choisissent à la création ; le **type de table** dit où vivent les données ; les **vues matérialisées** évitent de recalculer des agrégats demandés souvent.
+Dans [BigQuery](#bigquery), le découpage en **projets** et **datasets** fixe qui paie, qui accède à quoi et où vivent les données. Ensuite, la façon de ranger une table décide du volume lu par chaque requête, donc de son coût et de sa durée. Deux leviers physiques, **partitionnement** et **clustering**, se choisissent à la création ; le **type de table** dit où vivent les données ; les **vues matérialisées** évitent de recalculer des agrégats demandés souvent.
 
 ## Découper en projets et datasets
 
@@ -22,7 +22,7 @@ La documentation décrit deux organisations, souvent combinées :
 
 **Le dataset est une frontière** pour plusieurs réglages :
 
-- **Emplacement** : fixé à la création, il ne change plus ; on copie le dataset ailleurs ou on le recrée. Une requête s'exécute dans l'emplacement des tables qu'elle lit, et un projet peut contenir des datasets de régions différentes.
+- **Emplacement** : fixé à la création, il ne se modifie pas directement ; pour déplacer les données, on réplique le dataset dans une autre région puis on promeut la réplique, on le copie ou on le recrée. Une requête s'exécute dans l'emplacement des tables qu'elle lit, et un projet peut contenir des datasets de régions différentes.
 - **Droits** : les tables, vues et routines héritent des droits posés sur leur dataset, qui hérite lui-même du projet, des dossiers et de l'organisation. Un droit sur une seule table ou vue reste possible.
 - **Expiration par défaut** : `default_table_expiration_days` et `default_partition_expiration_days` s'appliquent aux tables créées ensuite ; une table créée avec sa propre expiration l'ignore, et changer la valeur ne touche pas les tables existantes.
 - **Clé [CMEK](#chiffrement) par défaut**, **modèle de facturation du stockage** (logique ou physique) et **fenêtre de *time travel*** se règlent aussi au niveau du dataset.
@@ -94,7 +94,7 @@ Les lignes hors plage vont dans la partition `__UNPARTITIONED__`, les valeurs nu
 
 ## Options de gestion
 
-- **`partition_expiration_days`** : chaque partition est supprimée ce nombre de jours après sa borne de fin. Une valeur par défaut peut être posée au niveau du dataset ; l'expiration de la table, si elle existe, l'emporte. Réduire la valeur supprime aussitôt les partitions trop anciennes.
+- **`partition_expiration_days`** : chaque partition est supprimée ce nombre de jours après sa borne de fin. Une valeur par défaut peut être posée au niveau du dataset ; l'expiration de la table, si elle existe, l'emporte. Réduire la valeur fait expirer aussitôt les partitions trop anciennes.
 - **`require_partition_filter = TRUE`** : toute requête sans filtre sur la colonne de partition échoue. C'est la protection simple contre le `SELECT` qui lit des années d'historique.
 - **Changer après coup** : le clustering se modifie sur une table existante (`bq update --clustering_fields=customer_id DATASET.TABLE`), mais seules les nouvelles données sont triées selon la nouvelle clé ; réécrire les lignes existantes par un `UPDATE` pour tout reclusteriser. Le partitionnement, lui, ne se change pas : il faut recréer la table par `CREATE TABLE ... AS SELECT`.
 
@@ -135,8 +135,8 @@ ALTER TABLE DATASET.accounts SET OPTIONS (require_partition_filter = TRUE);
 | **Table native** | Stockage géré de BigQuery | DML, chargement, streaming | IAM, sécurité par ligne et par colonne | Les meilleures ; partitionnement et clustering complets | Entrepôt, tout ce qui est interrogé souvent |
 | **Table externe** | Fichiers (Cloud Storage, Drive) ou Bigtable | Lecture seule | L'utilisateur doit lire la table **et** la source | Plus lentes ; pas de clustering, partitionnement Hive limité | Lecture ponctuelle, ELT en une passe vers une table native |
 | **Table BigLake** | Fichiers Parquet, ORC, Avro, CSV… sur Cloud Storage, S3 ou Azure | Lecture seule | Délégation d'accès par une connexion : droit sur la table seulement ; sécurité par ligne, par colonne, masquage | Cache de métadonnées (fraîcheur de 30 minutes à 7 jours) | Lac de données partagé avec d'autres moteurs, données restées chez un autre fournisseur |
-| **Table d'objets** | Fichiers non structurés (images, PDF, audio) sur Cloud Storage, vus comme une ligne de métadonnées par objet | Lecture seule | Délégation d'accès, sécurité par ligne | — | Inférence BigQuery ML ou fonctions distantes sur des documents |
-| **Table Iceberg gérée** | Parquet au format Iceberg, dans un bucket du client | DML, streaming par la Storage Write API | Comme une table native | Optimisation automatique (compactage, clustering) | *Lakehouse* ouvert : même copie lue par Spark ou Flink |
+| **Table d'objets** | Fichiers non structurés (images, PDF, audio) sur Cloud Storage, vus comme une ligne de métadonnées par objet | Lecture seule | Délégation d’accès, sécurité par ligne | Sans objet | Inférence BigQuery ML ou fonctions distantes sur des documents |
+| **Table Iceberg gérée** | Parquet au format Iceberg, dans un bucket du client | DML, streaming par la Storage Write API | IAM, sécurité par ligne et par colonne, masquage ; pas de vues autorisées | Optimisation automatique (compactage, clustering) | *Lakehouse* ouvert : même copie lue par Spark ou Flink |
 
 - **Table externe ou BigLake ?** Dès que la table est partagée au-delà de son créateur, BigLake : on ne donne plus aux utilisateurs l'accès au bucket, et le cache de métadonnées accélère les requêtes sur de nombreux fichiers. Une table externe peut être convertie en table BigLake.
 - **Charger ou lire en place ?** Charger dans une table native reste plus rapide et le chargement par lots est gratuit. Lire en place se justifie quand d'autres moteurs écrivent les fichiers ou quand les données changent souvent. Le détail du catalogue et des tables ouvertes est dans [Lakehouse](#lakehouse-architecture) et la fiche [Lakehouse](#lakehouse).
@@ -160,10 +160,10 @@ OPTIONS (object_metadata = 'SIMPLE', uris = ['gs://BUCKET/invoices/*.pdf']);
 
 ## Vues matérialisées
 
-Une vue matérialisée stocke le résultat d'une requête d'agrégation et le tient à jour en arrière-plan. Les requêtes restent fraîches : BigQuery lit la vue et complète avec les seules modifications récentes des tables de base. Une vue **incrémentale** bénéficie du *smart tuning* : une requête écrite contre la table de base est réacheminée vers la vue quand celle-ci suffit à y répondre.
+Une vue matérialisée stocke le résultat d'une requête d'agrégation et le tient à jour en arrière-plan. Avec une vue **incrémentale**, les requêtes restent fraîches : BigQuery lit la vue et complète avec les seules modifications récentes des tables de base. Elle bénéficie aussi du *smart tuning* : une requête écrite contre la table de base est réacheminée vers la vue quand celle-ci suffit à y répondre.
 
 - **Pour** : tableaux de bord qui répètent les mêmes agrégats, prétraitement de flux à fort débit, vue autorisée qui partage un sous-ensemble agrégé.
-- **Limites** : SQL restreint pour les vues incrémentales (agrégats, filtres, certaines jointures) ; `allow_non_incremental_definition = true` accepte le reste, mais chaque rafraîchissement recalcule tout et le *smart tuning* ne s'applique plus. 100 vues matérialisées au plus par table de base dans un même projet.
+- **Limites** : SQL restreint pour les vues incrémentales (agrégats, filtres, certaines jointures) ; `allow_non_incremental_definition = true`, avec `max_staleness` obligatoire, accepte la plupart des autres requêtes, mais chaque rafraîchissement recalcule tout et le *smart tuning* ne s'applique plus. 100 vues matérialisées au plus par table de base dans un même projet.
 - **`max_staleness`** accepte des résultats un peu anciens en échange d'un coût et d'une latence stables : BigQuery sert la vue sans relire les tables de base tant que le dernier rafraîchissement est assez récent.
 
 ```sql
@@ -179,20 +179,20 @@ GROUP BY day, country;
 
 | | À la demande | Éditions (capacité) |
 |---|---|---|
-| Unité facturée | Octets lus par la requête, au Tio ; le premier Tio du mois est gratuit ; minimum 10 Mo par table lue | Slots consommés, à l'heure-slot ; autoscaling ou engagement d'un ou trois ans |
+| Unité facturée | Octets lus par la requête, au Tio ; le premier Tio du mois est gratuit ; minimum 10 Mo par table lue | Slots alloués (base et autoscaling), à l'heure-slot, même inutilisés ; engagement d'un ou trois ans en Enterprise et Enterprise Plus |
 | Effet de l'élagage | Direct : chaque partition ou bloc sauté n'est pas facturé | Indirect : moins de données lues libère des slots et raccourcit les requêtes |
 | Garde-fou | Plafond d'octets facturés par requête (`maximum_bytes_billed`), quotas personnalisés | Taille maximale de la réservation |
 
-- Le coût à la demande dépend des **colonnes** lues : `SELECT *` suivi de `LIMIT` lit toutes les colonnes, sur toutes les partitions non élaguées.
+- Le coût à la demande dépend des **colonnes** lues : sur une table non clusterisée, `SELECT *` suivi de `LIMIT` lit toutes les colonnes, sur toutes les partitions non élaguées.
 - Le **stockage** baisse d'environ 50 % pour une table ou une partition non modifiée depuis 90 jours, sans perte de performances. Partitionner permet de profiter de ce tarif sur l'historique tout en écrivant chaque jour dans la partition du jour.
-- Les tables externes et BigLake ne paient pas de stockage BigQuery, mais leurs requêtes lisent souvent plus : pas de clustering, et un format de fichier moins efficace que le stockage natif.
+- Les tables externes et BigLake ne paient pas de stockage BigQuery, mais leurs requêtes sont souvent plus lentes que sur une table native et ne profitent pas du clustering.
 - Les vues matérialisées ajoutent un stockage et un coût de rafraîchissement : elles se justifient quand la requête qu'elles servent revient souvent.
 
 ## Alternatives en logiciel libre
 
 - **ClickHouse** (Apache 2.0) : `PARTITION BY` pour découper et expirer, clé de tri `ORDER BY` qui joue le rôle du clustering, `TTL` pour supprimer ou déplacer les données anciennes, vues matérialisées alimentées à l'insertion ; tout est à dimensionner et à surveiller.
 - **Apache Iceberg** (Apache 2.0) : partitionnement caché (transformations `day`, `bucket`, `truncate`) et ordre de tri par table ; contrairement à BigQuery, le partitionnement peut évoluer sans recréer la table, mais le compactage relève du moteur.
-- **Delta Lake** (Apache 2.0) : *liquid clustering*, qui trie les fichiers selon des colonnes modifiables après coup ; le plus proche du clustering automatique de BigQuery dans un format ouvert.
+- **Delta Lake** (Apache 2.0) : *liquid clustering*, qui trie les fichiers, à chaque `OPTIMIZE`, selon des colonnes modifiables après coup ; le plus proche du clustering automatique de BigQuery dans un format ouvert.
 - **Apache Doris** et **StarRocks** (Apache 2.0) : entrepôts MPP avec partitions et répartition par hachage, vues matérialisées asynchrones et réécriture automatique des requêtes vers ces vues, comme le *smart tuning*.
 - **PostgreSQL** (licence PostgreSQL) avec **pg_partman** (licence PostgreSQL) : partitionnement déclaratif par plage ou liste, création et rétention automatiques des partitions ; pour des volumes qui tiennent sur une base transactionnelle.
 - **Apache Druid** (Apache 2.0) : segments par intervalle de temps et agrégation à l'ingestion (*rollup*) ; adapté aux séries d'événements interrogées par période.
