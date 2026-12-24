@@ -69,7 +69,7 @@ type: syntax
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Activer le versionnement | `gcloud storage buckets update gs://BUCKET --versioning` | Chaque remplacement ou suppression garde l'ancienne version ; `--no-versioning` pour arrêter |
-| Régler la suppression réversible | `gcloud storage buckets update gs://BUCKET --soft-delete-duration=30d` | Rétention de 7 à 90 jours ; `0` la désactive |
+| Régler la suppression réversible | `gcloud storage buckets update gs://BUCKET --soft-delete-duration=30d` | Rétention de 3 à 90 jours ; `0` la désactive |
 | Appliquer des règles de cycle de vie | `gcloud storage buckets update gs://BUCKET --lifecycle-file=cycle.json` | Règles du fichier (voir ci-dessous) ; `--clear-lifecycle` les retire |
 | Relire les règles | `gcloud storage buckets describe gs://BUCKET --format="default(lifecycle_config)"` | Règles actives |
 | Politique de conservation | `gcloud storage buckets update gs://BUCKET --retention-period=365d` | Aucun objet supprimable ni remplaçable avant un an ; `--clear-retention-period` tant qu'elle n'est pas verrouillée |

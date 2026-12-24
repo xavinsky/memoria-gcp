@@ -13,7 +13,7 @@ Trois décisions fixent le coût et la résilience d'un bucket [Cloud Storage](#
 | **Coldline** | `COLDLINE` | 90 jours | 0,02 $/Gio | 99,9 % / 99,95 % | Au plus une fois par trimestre |
 | **Archive** | `ARCHIVE` | 365 jours | 0,05 $/Gio | 99,9 % / 99,95 % | Moins d'une fois par an : archives légales, reprise après sinistre |
 
-Les frais de récupération sont des ordres de grandeur, variables selon la région ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
+Les frais de récupération sont en dollars, selon la [grille tarifaire Cloud Storage](https://cloud.google.com/storage/pricing) ; le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) chiffre un cas complet.
 
 - **Durée minimale** : un objet supprimé, remplacé ou déplacé avant ce délai est facturé comme s'il était resté jusqu'au bout (frais de *suppression anticipée*). Réécrire un objet pour changer sa classe compte comme un remplacement ; un changement de classe par une règle de cycle de vie, non.
 - **Frais de récupération** : dus à chaque lecture, copie ou réécriture d'un objet d'une classe froide, en plus des opérations et du réseau, au volume réellement lu. Ils ne s'appliquent ni dans un bucket Autoclass, ni à la restauration d'un objet supprimé de façon réversible.
@@ -29,7 +29,7 @@ Les frais de récupération sont des ordres de grandeur, variables selon la rég
 |---|---|---|---|
 | Redondance | Entre zones d'une région, synchrone | Entre deux régions choisies, asynchrone | Entre au moins deux régions d'une zone géographique (US, EU, ASIA), asynchrone |
 | Panne d'une région | Données indisponibles | Bascule automatique, RTO nul, chemins inchangés | Bascule automatique, RTO nul, chemins inchangés |
-| Réplication | — | Par défaut : 99,9 % des nouveaux objets en une heure, 100 % en 12 heures ; **réplication turbo** en option : 100 % en 15 minutes | Par défaut uniquement |
+| Réplication | Aucune entre régions | Par défaut : 99,9 % des nouveaux objets en une heure, 100 % en 12 heures ; **réplication turbo** en option : 100 % en 15 minutes | Par défaut uniquement |
 | Prix du stockage | Le plus bas | Le plus haut | Entre les deux |
 | Coûts annexes | Pas de transfert sortant pour une lecture dans la région | Réplication facturée à l'écriture, lecture gratuite depuis les deux régions | Réplication facturée à l'écriture, transfert sortant facturé à la lecture |
 | Usage type | Analytique et calcul colocalisés, données éphémères | Continuité d'activité avec un RPO court, analytique dans deux régions | Contenu servi à des utilisateurs répartis |
@@ -42,18 +42,18 @@ Les frais de récupération sont des ordres de grandeur, variables selon la rég
 
 | | Autoclass | Règles de cycle de vie |
 |---|---|---|
-| Critère | Accès réels à chaque objet | Âge, date, nombre de versions, préfixe ou suffixe, classe actuelle |
+| Critère | Accès réels à chaque objet | Âge, date, nombre de versions, taille, préfixe ou suffixe, classe actuelle |
 | Sens des transitions | Vers le froid sans accès, retour en Standard à la lecture | Vers le froid uniquement (Standard → Nearline → Coldline → Archive) |
 | Rythme | Standard → Nearline après 30 jours sans accès ; si la classe terminale est Archive : Coldline à 90 jours, Archive à 365 jours | Défini par la règle |
-| Coûts | Frais de gestion, frais d'activation ; ni frais de récupération ni suppression anticipée | Aucun frais propre ; frais de récupération et durées minimales normaux |
-| Petits objets | Moins de 128 Kio : restent en Standard | Pas de seuil |
-| Autres actions | — | `Delete`, `AbortIncompleteMultipartUpload` |
+| Coûts | Frais de gestion, frais d'activation ; ni frais de récupération ni suppression anticipée | Une opération de classe A par changement de classe ; frais de récupération et durées minimales normaux |
+| Petits objets | Moins de 128 Kio : restent en Standard | Aucun seuil imposé (condition `sizeAboveBytes`) |
+| Autres actions | Aucune | `Delete`, `AbortIncompleteMultipartUpload` |
 
 - **Autoclass** convient quand les accès sont variés ou inconnus. La classe terminale est Nearline par défaut, Archive sur option. Il est à écarter quand on sait déjà quels objets sont chauds et lesquels ne seront jamais relus, ou quand un service relit tout le bucket régulièrement (un scan de Sensitive Data Protection ramène chaque objet en Standard).
 - **Les deux se combinent partiellement** : un bucket Autoclass accepte des règles `Delete`, mais refuse toute règle `SetStorageClass` ou toute condition `matchesStorageClass`.
 - **Précédence** : si plusieurs règles s'appliquent au même objet, `Delete` l'emporte, puis la classe la moins chère. Une modification de configuration met jusqu'à 24 heures à prendre effet, et l'ancienne configuration peut encore agir pendant ce délai.
 
-Exemple de fichier `lifecycle.json` pour des journaux : Nearline à 30 jours, Archive à un an, suppression à sept ans, trois versions *noncurrent* au plus, gardées 30 jours, et nettoyage des envois multiparties abandonnés.
+Exemple de fichier `lifecycle.json` pour des journaux : Nearline à 30 jours, Archive à un an, suppression à sept ans, deux versions *noncurrent* au plus à côté de la version active, gardées 30 jours, et nettoyage des envois multiparties abandonnés.
 
 ```json
 {
@@ -95,14 +95,14 @@ Exemple de fichier `lifecycle.json` pour des journaux : Nearline à 30 jours, Ar
 
 | Mécanisme | Portée | Ce qu'il empêche | Réversible |
 |---|---|---|---|
-| **Suppression réversible** (*soft delete*) | Bucket, actif par défaut | Perte d'un objet ou d'un bucket supprimé : restauration pendant 7 jours par défaut, de 7 à 90 jours sur réglage | Oui (durée 0 = désactivé) |
-| **Versionnement d'objets** | Bucket | Perte d'une version remplacée : chaque remplacement garde l'ancienne version, identifiée par sa génération | Oui |
+| **Suppression réversible** (*soft delete*) | Bucket, actif par défaut | Perte d'un objet ou d'un bucket supprimé, ou d'un objet écrasé : restauration pendant 7 jours par défaut, de 3 à 90 jours sur réglage | Oui (durée 0 = désactivé) |
+| **Versionnement d'objets** | Bucket | Perte d'une version remplacée ou supprimée : l'ancienne version est gardée, identifiée par sa génération | Oui |
 | **Politique de conservation** (*Bucket Lock*) | Bucket | Suppression ou remplacement d'un objet avant la fin de la durée, jusqu'à 100 ans | Oui tant qu'elle n'est pas verrouillée |
 | **Verrouillage de la politique** | Bucket | Réduction ou retrait de la politique ; le bucket ne se supprime qu'une fois tous ses objets expirés | **Non** : la durée peut seulement augmenter |
 | **Object Retention Lock** | Objet | Suppression avant une date propre à chaque objet ; mode `Unlocked` modifiable, mode `Locked` définitif | Fonction non désactivable une fois activée sur le bucket |
 | **Conservation temporaire ou sur événement** (*hold*) | Objet | Suppression tant que la retenue est posée | Oui |
 
-- Suppression réversible et versionnement ne font pas double emploi : le premier rattrape une suppression, y compris celle du bucket ; le second garde l'historique des remplacements. Les objets supprimés de façon réversible restent facturés au stockage pendant leur rétention.
+- Suppression réversible et versionnement ne font pas double emploi : le premier rattrape, pendant une durée limitée, une suppression ou un écrasement, y compris la suppression du bucket ; le second garde un historique des versions, lisibles tant qu'elles ne sont pas effacées. Les objets supprimés de façon réversible restent facturés au stockage pendant leur rétention.
 - Le versionnement sans règle de cycle de vie fait croître le bucket sans limite : l'associer à `numNewerVersions` ou `daysSinceNoncurrentTime`, comme dans l'exemple ci-dessus.
 - Les obligations réglementaires (conservation de pièces pendant N années) relèvent d'une politique de conservation **verrouillée**, ou d'Object Retention Lock quand la durée varie d'un objet à l'autre.
 
@@ -136,7 +136,7 @@ gcloud storage buckets update gs://BUCKET --rpo=ASYNC_TURBO
 gcloud storage buckets update gs://BUCKET --enable-autoclass \
   --autoclass-terminal-storage-class=ARCHIVE
 
-# Règles de cycle de vie
+# Règles de cycle de vie (SetStorageClass : bucket sans Autoclass)
 gcloud storage buckets update gs://BUCKET --lifecycle-file=lifecycle.json
 
 # Versionnement, suppression réversible portée à 30 jours
