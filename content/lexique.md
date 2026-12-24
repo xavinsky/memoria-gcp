@@ -92,7 +92,7 @@ Ancien nom de Cloud NGFW, le pare-feu distribué appliqué à chaque interface d
 
 ## Cloud Functions
 
-Ancien nom des Cloud Run functions : une fonction est un service Cloud Run déployé depuis le code source, avec un déclencheur HTTP ou CloudEvents. La 1re génération, pilotée par l'API Cloud Functions v1, reste à part. Voir [Cloud Run](#cloud-run).
+Ancien nom des Cloud Run functions : une fonction est un service Cloud Run déployé depuis le code source, avec un déclencheur HTTP ou CloudEvents. La 1re génération, gérée par l'API Cloud Functions, reste à part. Voir [Cloud Run](#cloud-run).
 
 ## Cloud SDK
 
