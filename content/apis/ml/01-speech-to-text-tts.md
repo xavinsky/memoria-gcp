@@ -2,7 +2,7 @@
 title: Speech-to-Text et Text-to-Speech en Python
 ---
 
-Deux bibliothèques distinctes : `google-cloud-speech` pour la transcription et `google-cloud-texttospeech` pour la synthèse. Pour la transcription, tout code neuf passe par l'**API v2** (module `google.cloud.speech_v2`) : c'est la seule qui expose les *recognizers*, la transcription par lots vers Cloud Storage et le modèle `chirp_3`. Le module `google.cloud.speech` sans suffixe appelle l'API v1. Les deux clients s'authentifient par ADC (voir [Authentifier un appel à une API](#authentifier-un-appel)) ; ce que font les services et leurs tarifs sont dans les fiches [Speech-to-Text](#speech-to-text) et [Text-to-Speech](#text-to-speech).
+Deux bibliothèques distinctes : `google-cloud-speech` pour la transcription et `google-cloud-texttospeech` pour la synthèse. Pour la transcription, tout code neuf passe par l'**API v2** (module `google.cloud.speech_v2`) : c'est la seule qui expose les *recognizers* et le modèle `chirp_3`. Le module `google.cloud.speech` sans suffixe appelle l'API v1. Les deux clients s'authentifient par ADC (voir [Authentifier un appel à une API](#authentifier-un-appel)) ; ce que font les services et leurs tarifs sont dans les fiches [Speech-to-Text](#speech-to-text) et [Text-to-Speech](#text-to-speech).
 
 ## Speech-to-Text : client, région et recognizer
 
@@ -27,8 +27,8 @@ config = cloud_speech.RecognitionConfig(
 
 | Modèle | Emplacements | Pour quoi |
 |---|---|---|
-| `chirp_3` | `us`, `eu` | Modèle par défaut : multilingue, détection de langue (`["auto"]`), diarisation, débruitage (`denoiser_config`), consigne de mise en forme (`custom_prompt_config`) [!PREVERSION] |
-| `chirp_2` | Régions (`europe-west4`, `us-central1`, `asia-southeast1`) | Langues absentes de `chirp_3`, traduction de la parole |
+| `chirp_3` | `us`, `eu` | Modèle par défaut : multilingue, détection de langue (`["auto"]`), diarisation, débruitage en flux (`denoiser_config`), consigne de mise en forme (`custom_prompt_config`) [!PREVERSION] |
+| `chirp_2` | Régions (`europe-west4`, `us-central1`, `asia-southeast1`), en GA privée | Langues absentes de `chirp_3`, traduction de la parole |
 | `telephony`, `telephony_short` | `global`, `us`, `eu` | Audio téléphonique à 8 kHz |
 
 La liste à jour des langues et des fonctions par modèle et par emplacement se lit dans le tableau des [langues prises en charge](https://docs.cloud.google.com/speech-to-text/docs/speech-to-text-supported-languages), ou par `client.list_locations`. Un recognizer nommé (`client.create_recognizer(parent=, recognizer_id=, recognizer=)`, opération longue) fige modèle, langues et options par défaut : utile quand plusieurs services partagent la même configuration.
@@ -93,7 +93,7 @@ for reponse in client.streaming_recognize(requests=requetes(lire_micro())):
         print("final" if r.is_final else "provisoire", r.alternatives[0].transcript)
 ```
 
-Les options se posent dans `RecognitionFeatures` : `enable_word_time_offsets`, `enable_word_confidence`, `enable_automatic_punctuation`, `profanity_filter`, `max_alternatives`, `diarization_config` ; le vocabulaire métier passe par `adaptation=SpeechAdaptation(phrase_sets=[...])` (1 000 expressions au plus avec `chirp_3`). Avec `chirp_3`, la diarisation n'est proposée que dans une quinzaine de langues (français compris) ; l'horodatage au mot s'active en `recognize` et en lots, pas en flux, peut réduire un peu la précision et limite les lots à 20 minutes.
+Les options se posent dans `RecognitionFeatures` : `enable_word_time_offsets`, `enable_word_confidence` (avec `chirp_3`, la valeur renvoyée n'est pas un vrai score de confiance), `enable_automatic_punctuation`, `profanity_filter`, `max_alternatives`, `diarization_config` ; le vocabulaire métier passe par `adaptation=SpeechAdaptation(phrase_sets=[...])` (1 000 expressions au plus avec `chirp_3`). Avec `chirp_3`, la diarisation n'est proposée que dans une quinzaine de langues (français compris) ; l'horodatage au mot s'active en `recognize` et en lots, pas en flux, peut réduire un peu la précision et limite les lots à 20 minutes.
 
 ## Text-to-Speech
 
@@ -114,8 +114,8 @@ open("message.ogg", "wb").write(reponse.audio_content)
 
 | Famille | Nom de voix | Entrée | Réglages |
 |---|---|---|---|
-| *Chirp 3: HD* | `fr-FR-Chirp3-HD-Charon` (30 styles nommés) | Texte ; SSML partiel, synchrone seulement | Pas de `pitch` ; flux possible ; `speaking_rate` de 0,25 à 2 |
-| *Gemini-TTS* | `name="Charon"` avec `model_name="gemini-2.5-flash-tts"` | Texte et consigne de style (`SynthesisInput(text=, prompt=)`), 4 000 octets chacun | Style, débit et émotion par la consigne ; dialogue à plusieurs voix |
+| *Chirp 3: HD* | `fr-FR-Chirp3-HD-Charon` (30 styles nommés) | Texte ; SSML partiel, synchrone seulement | Pas de `pitch` ; flux possible ; `speaking_rate` de 0,25 à 4 en synchrone, à 2 en flux |
+| *Gemini-TTS* | `name="Charon"` avec `model_name="gemini-2.5-flash-tts"` | Texte et consigne de style (`SynthesisInput(text=, prompt=)`), 4 000 octets chacun | Style, débit et émotion par la consigne ; dialogue à plusieurs voix ; modèles 2.5 retirés le 15 juin 2027 |
 | *Studio* | `fr-FR-Studio-A` | SSML sauf `<mark>`, `<emphasis>`, `<prosody pitch>`, `<lang>` | Narration |
 | *Neural2*, *WaveNet*, *Standard* | `fr-FR-Neural2-F`, `fr-FR-Wavenet-F`, `fr-FR-Standard-F` | SSML complet | `speaking_rate`, `pitch`, `volume_gain_db`, `effects_profile_id` |
 
@@ -125,24 +125,44 @@ Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOp
 |---|---|---|
 | Phrase ou paragraphe | `synthesize_speech(input=, voice=, audio_config=)` | 5 000 octets par requête |
 | Vocaliser un texte produit au fil de l'eau (sortie d'un LLM) | `streaming_synthesize(requests=générateur)` : premier message `StreamingSynthesizeConfig`, puis `StreamingSynthesisInput(text=...)` | Chirp 3: HD et Gemini-TTS ; sortie PCM, OGG Opus, MULAW ou ALAW |
-| [!PREVERSION] Livre, long article | `TextToSpeechLongAudioSynthesizeClient().synthesize_long_audio(...)` : opération longue, fichier écrit dans Cloud Storage | 1 Mo de texte |
+| Livre, long article | Découpage sur les phrases, un `synthesize_speech` par bloc, puis assemblage de l'audio | 5 000 octets par bloc |
+| [!DECONSEILLE] Synthèse longue (`synthesize_long_audio`) | Arrêt le 28 janvier 2027 : utiliser le découpage ou le flux | 1 Mo de texte |
+
+Synthèse d'un texte long, par blocs assemblés dans un seul fichier WAV :
 
 ```python
-lot = tts.TextToSpeechLongAudioSynthesizeClient().synthesize_long_audio(
-    request=tts.SynthesizeLongAudioRequest(
-        parent="projects/PROJECT_ID/locations/global",
-        input=tts.SynthesisInput(text=texte_long),
-        voice=tts.VoiceSelectionParams(language_code="fr-FR", name="fr-FR-Standard-F"),
-        audio_config=tts.AudioConfig(audio_encoding=tts.AudioEncoding.LINEAR16),
-        output_gcs_uri="gs://BUCKET/audio/chapitre-01.wav",
-    ),
-)
-lot.result(timeout=1800)
+import io
+import re
+import wave
+
+def decouper(texte, limite=5000):  # une phrase seule doit tenir dans la limite
+    bloc = ""
+    for phrase in re.split(r"(?<=[.!?…])\s+", texte):
+        essai = f"{bloc} {phrase}".strip()
+        if bloc and len(essai.encode("utf-8")) > limite:
+            yield bloc
+            bloc = phrase
+        else:
+            bloc = essai
+    if bloc:
+        yield bloc
+
+with wave.open("chapitre-01.wav", "wb") as sortie:
+    for i, bloc in enumerate(decouper(texte_long)):
+        audio = client_tts.synthesize_speech(
+            input=tts.SynthesisInput(text=bloc),
+            voice=tts.VoiceSelectionParams(language_code="fr-FR", name="fr-FR-Standard-F"),
+            audio_config=tts.AudioConfig(audio_encoding=tts.AudioEncoding.LINEAR16),
+        ).audio_content
+        with wave.open(io.BytesIO(audio)) as morceau:  # LINEAR16 : un WAV par réponse
+            if i == 0:
+                sortie.setparams(morceau.getparams())
+            sortie.writeframes(morceau.readframes(morceau.getnframes()))
 ```
 
 ## Gemini ou API dédiée ?
 
-Gemini prend l'audio en entrée (jusqu'à 8,4 h environ et 1 000 fichiers par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement — résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel (voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, Gemini-TTS passe par la même API Text-to-Speech : on le choisit pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
+Gemini prend l'audio en entrée (jusqu'à 8,4 h environ et 1 000 fichiers par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement (résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel ; voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, les modèles Gemini-TTS 2.5 passent par la même API Text-to-Speech (les 3.8 par Agent Platform) : on choisit Gemini-TTS pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Pièges
 

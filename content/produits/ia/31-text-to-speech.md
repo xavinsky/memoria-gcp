@@ -16,8 +16,8 @@ schema:
   flows:
     - {from: cms, to: run, text: "Le texte à vocaliser est envoyé au service, en clair ou en SSML"}
     - {from: run, to: tts, offset: -14, text: "synthesize renvoie l'audio encodé en base64 pour un texte de 5 000 octets au plus"}
-    - {from: run, to: tts, offset: 14, text: "synthesizeLongAudio ouvre une opération longue pour un texte allant jusqu'à 1 Mo"}
-    - {from: tts, to: gcs, text: "L'opération longue écrit le fichier audio à l'adresse donnée par output_gcs_uri"}
+    - {from: run, to: tts, offset: 14, text: "Un texte plus long est découpé sur les phrases en blocs de 5 000 octets au plus, synthétisés un à un"}
+    - {from: run, to: gcs, text: "Le service assemble les morceaux et écrit le fichier audio dans le bucket"}
     - {from: run, to: fs, text: "Le service suit l'état de chaque synthèse et l'adresse du fichier produit"}
     - {from: gcs, to: app, text: "Le fichier est servi aux auditeurs par une URL signée"}
 docs:
@@ -29,7 +29,6 @@ docs:
   Voix et langues: https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types
   Référence SSML: https://docs.cloud.google.com/text-to-speech/docs/ssml
   Modèles Gemini-TTS: https://docs.cloud.google.com/text-to-speech/docs/gemini-tts
-  Synthèse de textes longs: https://docs.cloud.google.com/text-to-speech/docs/create-audio-text-long-audio-synthesis
   Quotas et limites: https://docs.cloud.google.com/text-to-speech/quotas
   Tarifs: https://cloud.google.com/text-to-speech/pricing
   Notes de version: https://docs.cloud.google.com/text-to-speech/docs/release-notes
@@ -41,13 +40,13 @@ API de **synthèse vocale** : on envoie du texte et le choix d'une voix, le serv
 
 - **Familles de voix.** *Chirp 3: HD* pour le conversationnel, avec contrôles audio avancés et diffusion du texte en flux ; *Studio* pour la narration ; *Neural2*, *WaveNet* et *Standard*, plus anciennes et moins chères. Les modèles *Gemini-TTS* se pilotent par une consigne en langage naturel plutôt que par des balises ; les générations 2.5 et 3.1 [!PREVERSION] s'appellent par cette API, les modèles Gemini 3.8 TTS seulement par Agent Platform.
 - **Entrée** : texte brut ou **SSML** (pauses, prononciation, emphase, épellation). Chirp 3: HD accepte un sous-ensemble de SSML en appel synchrone, pas en flux. Gemini-TTS ne se pilote pas en SSML : style, accent et débit passent par la consigne, dans la limite de 8 192 jetons en entrée, avec la possibilité de faire dialoguer plusieurs voix.
-- **Trois modes.** *Synchrone* (`text:synthesize`), limité à **5 000 octets** par requête, réponse audio en base64. *Textes longs* (`synthesizeLongAudio`), jusqu'à **1 Mo** de texte : opération longue dont la sortie est écrite directement dans un bucket Cloud Storage. *Flux bidirectionnel*, pour vocaliser au fil de l'eau la sortie d'un modèle de langue.
+- **Deux modes.** *Synchrone* (`text:synthesize`), limité à **5 000 octets** par requête, réponse audio en base64. *Flux bidirectionnel*, pour vocaliser au fil de l'eau la sortie d'un modèle de langue. La synthèse de textes longs (`synthesizeLongAudio`) s'arrête le 28 janvier 2027 : découper le texte côté client.
 - **Sorties** : LINEAR16, MP3, OGG Opus, MULAW et ALAW, avec choix du taux d'échantillonnage, de la vitesse, de la hauteur et du gain.
 - **Voix personnalisées** : la réplication de voix de Gemini 3.8 TTS [!PREVERSION]. Le clonage instantané de Chirp 3 (*Instant Custom Voice*) n'accepte plus de nouvelles demandes d'accès.
 - **Facturation au caractère envoyé**, espaces et balises SSML compris, par palier mensuel, avec un tarif qui dépend de la famille de voix (Chirp 3: HD, Neural2, Standard, WaveNet). Les modèles Gemini-TTS sont facturés en jetons d'entrée et de sortie. Le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet de comparer les familles pour un volume donné.
 
 > [!WARNING]
-> La limite de 5 000 **octets** n'est pas une limite de 5 000 caractères : un texte accentué, et plus encore un texte en japonais ou en arabe, atteint le plafond bien avant. Découper sur les phrases, ou passer par la synthèse de textes longs.
+> La limite de 5 000 **octets** n'est pas une limite de 5 000 caractères : un texte accentué, et plus encore un texte en japonais ou en arabe, atteint le plafond bien avant. Découper sur les phrases.
 
 ## À quoi ça sert
 
