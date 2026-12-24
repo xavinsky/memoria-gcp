@@ -2,7 +2,7 @@
 title: "CDC : répliquer une base vers l'analytique"
 ---
 
-La capture de changements (*change data capture*, CDC) lit le **journal de transactions** d'une base — *binlog* MySQL, WAL PostgreSQL, *redo logs* Oracle — et rejoue chaque insertion, mise à jour ou suppression dans une destination. La base de production ne subit aucune requête lourde, et l'analytique suit la source à quelques minutes près. Sur Google Cloud, l'outil par défaut est [Datastream](#datastream) ; les autres options répondent à des cas plus étroits.
+La capture de changements (*change data capture*, CDC) lit le **journal de transactions** d'une base (*binlog* MySQL, WAL PostgreSQL, *redo logs* Oracle) et rejoue chaque insertion, mise à jour ou suppression dans une destination. La base de production ne subit aucune requête lourde, et l'analytique suit la source à quelques minutes près. Sur Google Cloud, l'outil par défaut est [Datastream](#datastream) ; les autres options répondent à des cas plus étroits.
 
 ![Chemins d'une réplication CDC avec Datastream](../../svg/cdc-datastream.svg)
 
@@ -10,7 +10,7 @@ La capture de changements (*change data capture*, CDC) lit le **journal de trans
 
 1. **Connectivité** : Datastream joint la source par liste d'adresses IP, tunnel SSH ou connectivité privée (voir plus bas).
 2. **Remplissage initial** (*backfill*) : lecture des tables entières pour constituer l'état de départ. Il tourne **en même temps** que la capture ; les métadonnées de chaque événement disent s'il vient du *backfill* ou du CDC.
-3. **Capture continue** : chaque changement validé (*commit*) devient un événement, traduit dans un **type unifié** commun à toutes les sources.
+3. **Capture continue** : chaque changement validé (*commit*) devient un événement, traduit dans un **type unifié** commun à toutes les sources. Avec Oracle LogMiner, des changements non validés peuvent aussi arriver, suivis de l'opération inverse en cas d'annulation (*rollback*).
 4. **Écriture** : directement dans BigQuery, dans des tables Apache Iceberg, ou en fichiers Avro ou JSON dans Cloud Storage.
 
 Sources : MySQL, PostgreSQL (dont AlloyDB), Oracle, SQL Server, où qu'elles soient hébergées (sur site, VM, Cloud SQL, Amazon RDS) ; Spanner, MongoDB ; Salesforce, Salesforce Marketing Cloud [!PREVERSION], ServiceNow [!PREVERSION], Microsoft Dataverse [!PREVERSION] et Workday [!PREVERSION].
@@ -29,10 +29,10 @@ Sources : MySQL, PostgreSQL (dont AlloyDB), Oracle, SQL Server, où qu'elles soi
 
 ## Questions qui départagent
 
-- **Copier ou interroger à distance ?** Une [requête fédérée](#lexterm-requete-federee) envoie une requête en lecture seule à Cloud SQL, AlloyDB ou Spanner, dans le dialecte de la base, et ramène le résultat dans une table temporaire. Rien à répliquer, mais chaque requête charge la base de production et reste plus lente qu'une lecture du stockage BigQuery. Au-delà d'un usage ponctuel, répliquer.
+- **Copier ou interroger à distance ?** Une [requête fédérée](#lexterm-requete-federee) envoie une requête à Cloud SQL, AlloyDB ou Spanner, dans le dialecte de la base, et ramène le résultat dans une table temporaire. BigQuery ne garantit pas que la requête soit en lecture seule : limiter l'utilisateur de la connexion à la lecture. Rien à répliquer, mais chaque requête charge la base de production et reste plus lente qu'une lecture du stockage BigQuery. Au-delà d'un usage ponctuel, répliquer.
 - **Migrer ou répliquer durablement ?** Database Migration Service fait aussi du CDC, mais pour tenir une **base transactionnelle** cible à jour jusqu'à la bascule, puis s'arrête à la promotion. Pour l'analytique, c'est Datastream (voir [Migrations et transferts](#migrations-transferts)).
 - **BigQuery direct ou détour par Cloud Storage ?** La destination BigQuery est la plus simple : Datastream crée les tables et applique les changements. Le détour par Cloud Storage garde un journal d'événements brut et permet un pipeline Dataflow entre les deux, par exemple pour masquer ou enrichir des colonnes.
-- **La source est Spanner ou Bigtable ?** Ces bases publient leurs propres **flux de modifications** (*change streams*). Spanner est aussi une source Datastream, avec une franchise mensuelle de 100 Gio vers BigQuery ; Bigtable passe par Dataflow.
+- **La source est Spanner ou Bigtable ?** Ces bases publient leurs propres **flux de modifications** (*change streams*). Spanner est aussi une source Datastream (flux de type `NEW_ROW` ou `NEW_ROW_AND_OLD_VALUES`, à préciser car ce n'est pas le défaut), avec une franchise mensuelle de 100 Gio vers BigQuery, partagée avec AlloyDB ; Bigtable passe par Dataflow.
 - **Kafka est-il déjà le bus de l'entreprise ?** Si plusieurs équipes consomment les mêmes changements, un flux Debezium vers Kafka sert tout le monde. Sinon, Datastream évite d'exploiter des connecteurs.
 
 ## Datastream vers BigQuery : les réglages
@@ -47,7 +47,7 @@ Sources : MySQL, PostgreSQL (dont AlloyDB), Oracle, SQL Server, où qu'elles soi
 | Coût BigQuery | Fusions en arrière-plan, facturées à part | Écriture simple, requêtes plus lourdes |
 | Destination Iceberg | Non | Seul mode possible |
 
-Une table sans clé primaire est toujours écrite en ajout seul, même dans un flux en mode fusion. Chaque table reçoit une colonne `datastream_metadata` : identifiant de l'événement (`UUID`), horodatage à la source (`SOURCE_TIMESTAMP`), et en ajout seul le type de changement (`CHANGE_TYPE`) et les clés de tri (`SORT_KEYS`).
+Une table sans clé primaire est toujours écrite en ajout seul, même dans un flux en mode fusion. Chaque table reçoit une colonne `datastream_metadata` : identifiant de l'événement (`UUID`), horodatage à la source (`SOURCE_TIMESTAMP`), et en ajout seul le numéro de séquence (`CHANGE_SEQUENCE_NUMBER`), le type de changement (`CHANGE_TYPE`) et les clés de tri (`SORT_KEYS`).
 
 Recalculer l'état courant depuis une table en ajout seul :
 
@@ -57,14 +57,15 @@ FROM (
   SELECT *,
     ROW_NUMBER() OVER (
       PARTITION BY id
-      ORDER BY datastream_metadata.source_timestamp DESC) AS rang
+      ORDER BY datastream_metadata.source_timestamp DESC,
+        datastream_metadata.change_sequence_number DESC) AS rang
   FROM DATASET.commandes
 )
 WHERE rang = 1
   AND datastream_metadata.change_type NOT IN ('DELETE', 'UPDATE-DELETE');
 ```
 
-Si deux changements d'une même ligne partagent le même horodatage, les départager par `SORT_KEYS`.
+Le numéro de séquence départage deux changements d'une même ligne au même horodatage.
 
 ### Fraîcheur et coût : `max_staleness`
 
@@ -88,11 +89,11 @@ Garder le flux et les datasets dans la même région limite le coût et la laten
 
 ## Le détour par Cloud Storage et Dataflow
 
-Datastream dépose les événements en fichiers Avro ou JSON, un dossier par table, avec rotation à chaque changement de schéma. Une **notification Pub/Sub** sur le bucket déclenche un modèle Dataflow, qui charge la destination :
+Datastream dépose les événements en fichiers Avro ou JSON, un dossier par table, avec rotation à chaque changement de schéma. Des **notifications Pub/Sub** du bucket signalent les nouveaux fichiers à un modèle Dataflow en continu, qui charge la destination :
 
 | Modèle Dataflow | Destination | Ce qu'il faut savoir |
 |---|---|---|
-| Datastream to BigQuery | BigQuery | Table de préparation partitionnée puis `MERGE` vers la réplique ; transformation par fonction JavaScript ou Python ; sources MySQL et Oracle seulement ; clé primaire exigée |
+| Datastream to BigQuery | BigQuery | Table de préparation partitionnée puis `MERGE` vers la réplique ; transformation par fonction JavaScript ou Python ; sources MySQL et Oracle selon la documentation (le code du modèle annonce aussi PostgreSQL et SQL Server) ; clé primaire exigée |
 | Datastream to Spanner | Spanner | Conçu pour une migration : tables à créer d'avance, pas de propagation des changements de schéma, tables fantômes pour l'ordre des écritures |
 | [!PREVERSION] Datastream to MySQL or PostgreSQL | Cloud SQL, AlloyDB, toute base MySQL ou PostgreSQL | Tables à créer d'avance, pas de DDL ; les versions de ligne arrivées en retard sont ignorées |
 
@@ -104,7 +105,7 @@ Ce chemin se justifie quand il faut transformer avant l'arrivée, alimenter une 
 |---|---|---|
 | **Liste d'adresses IP autorisées** | La source accepte les adresses publiques de Datastream pour la région | Source exposée sur une IP publique ; activer SSL sur la base, la connexion n'est pas chiffrée par défaut |
 | **Tunnel SSH direct** (*forward SSH*) | Connexion chiffrée par un bastion | Bande passante limitée ; bastion à maintenir |
-| **Appairage VPC** | Configuration de connectivité privée appairée à un VPC | Plage `/29` libre à fournir ; pas d'appairage transitif : un **proxy inverse** est nécessaire pour Cloud SQL ou une source hors du VPC appairé |
+| **Appairage VPC** | Configuration de connectivité privée appairée à un VPC | Plage `/29` libre à fournir ; pas d'appairage transitif : une VM NAT ou un **proxy inverse** est nécessaire pour Cloud SQL ou une source située dans un autre VPC appairé au vôtre (les réseaux reliés par Cloud VPN ou Interconnect restent joignables) |
 | **Interfaces [Private Service Connect](#private-service-connect)** | Configuration de connectivité privée par un rattachement réseau (*network attachment*) dans le VPC | Rattachement non modifiable après création ; une configuration par appairage ne se convertit pas |
 
 Une source sur site passe par la connectivité privée, avec [Cloud VPN](#cloud-vpn) ou [Cloud Interconnect](#cloud-interconnect) entre le centre de données et le VPC. La liste d'adresses IP est réservée aux essais ou aux sources déjà publiques.
