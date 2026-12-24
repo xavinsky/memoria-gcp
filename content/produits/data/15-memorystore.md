@@ -37,18 +37,18 @@ docs:
 
 ## Ce que c'est
 
-Magasin **clé-valeur en mémoire** géré, décliné en quatre services qui exposent chacun le protocole de leur moteur d'origine : **Memorystore for Valkey**, **Memorystore for Redis Cluster**, **Memorystore for Redis**, et **Memorystore for Memcached** [!DECONSEILLE], ce dernier obsolète et appelé à fermer : Memorystore for Valkey est la cible de migration indiquée par Google. Les clients existants se connectent sans modification.
+Magasin **clé-valeur en mémoire** géré, décliné en quatre services qui exposent chacun le protocole de leur moteur d'origine : **Memorystore for Valkey**, **Memorystore for Redis Cluster**, **Memorystore for Redis**, et **Memorystore for Memcached** [!DECONSEILLE], ce dernier obsolète et appelé à fermer : Memorystore for Valkey est la cible de migration indiquée par Google. Les bibliothèques clientes de ces moteurs s'y connectent ; en mode cluster activé, le client doit gérer le mode cluster.
 
-- **Partitions et nœuds.** Une instance Valkey ou Redis Cluster est faite de *partitions* (*shards*) de taille égale, chacune avec un nœud primaire et de zéro à cinq nœuds répliques, que le service répartit entre zones. En mode cluster désactivé, l'instance tient sur une seule partition.
-- **Points de terminaison** : en mode cluster activé, un point de découverte permet au client de trouver les nœuds ; en mode cluster désactivé, un point d'écriture vers le primaire et un point de lecture qui répartit entre les répliques.
-- **Disponibilité** : 99,99 % pour une instance Valkey ou Redis Cluster multizone avec haute disponibilité, 99,9 % en zone unique ou pour Memorystore for Redis en niveau Standard. Le type de nœud `shared-core-nano` n'a pas de SLA : c'est un type pour le développement.
+- **Partitions et nœuds.** Une instance Valkey ou Redis Cluster est faite de *partitions* (*shards*) de taille égale, chacune avec un nœud primaire et de zéro à cinq nœuds répliques, que le service répartit entre zones. Une instance Valkey en mode cluster désactivé tient sur une seule partition.
+- **Points de terminaison** : en mode cluster activé, un point de découverte permet au client de trouver les nœuds ; en mode cluster désactivé (Valkey), un point d'écriture vers le primaire et un point de lecture qui répartit entre les répliques.
+- **Disponibilité** : 99,99 % pour une instance Valkey ou Redis Cluster multizone avec haute disponibilité (au moins une réplique par partition), 99,9 % pour la même en zone unique et pour Memorystore for Redis en niveau Standard. Sans réplique, une instance Valkey ou Redis Cluster n'a pas de SLA. Le type de nœud `shared-core-nano` n'a pas de SLA : c'est un type pour le développement.
 - **Versions** : Valkey 7.2, 8.0, 9.0 et 9.1. Seul un sous-ensemble des commandes du moteur est exposé : celles qui administrent ou reconfigurent le serveur restent du ressort de Google.
 - **Au-delà du cache** : recherche vectorielle, documents JSON et filtres de Bloom sont disponibles côté Valkey.
-- **Réseau** : l'instance vit dans un VPC, joignable par IP privée ; le chiffrement en transit et l'authentification (IAM, ou par jeton) sont optionnels.
-- **Facturation** : à la capacité provisionnée, c'est-à-dire au nombre de nœuds et à leur type, pas au trafic.
+- **Réseau et accès** : l'instance se joint par IP privée depuis un VPC, par Private Service Connect pour Valkey et Redis Cluster, par accès privé aux services ou appairage direct pour Redis. Le chiffrement en transit et l'authentification sont optionnels sur ces trois services : IAM ou jeton pour Valkey et Redis Cluster, chaîne AUTH pour Redis.
+- **Facturation** : à la capacité provisionnée (nombre et type de nœuds pour Valkey et Redis Cluster, Go pour Redis), quel que soit le nombre de commandes. Les sauvegardes, la persistance AOF et certains transferts réseau (clients d'une autre zone, réplication entre régions) s'ajoutent.
 
 > [!WARNING]
-> Un cache n'est pas une base. La mémoire est volatile, les évictions surviennent dès que l'instance se remplit, et un redimensionnement ou une bascule peut perdre des clés. Toute donnée qui doit survivre appartient à une base durable ; Memorystore n'en détient qu'une copie.
+> Un cache n'est pas une base. La mémoire est volatile ; quand elle se remplit, Valkey évince par défaut les clés qui portent une durée de vie (`volatile-lru`) ; une réduction de taille ou une bascule peut perdre des clés. Toute donnée qui doit survivre appartient à une base durable ; Memorystore n'en détient qu'une copie.
 
 ## À quoi ça sert
 
