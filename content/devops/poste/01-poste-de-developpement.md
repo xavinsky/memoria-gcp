@@ -23,13 +23,13 @@ Pour Cloud Workstations, l'administrateur crée un **cluster** (région, VPC), p
 
 ## Dans l'IDE
 
-- **[Cloud Code](#cloud-code)** (VS Code et JetBrains, gratuit) : le cycle conteneur — manifestes Kubernetes, skaffold, émulateur Cloud Run, débogage local, Secret Manager. Préinstallé dans l'éditeur Cloud Shell et les images Cloud Workstations. Il ne fait pas d'assistance par modèle.
-- **[Gemini Code Assist](#gemini-code-assist)**, éditions **Standard** et **Enterprise**, licence par utilisateur : complétion, chat, mode agent [!PREVERSION] (VS Code et IntelliJ) avec outils et serveurs MCP. L'édition Enterprise ajoute la personnalisation sur les dépôts privés de l'organisation. Les comptes individuels et les offres Google AI Pro et Ultra passent par [Antigravity](#antigravity).
+- **[Cloud Code](#cloud-code)** (VS Code et JetBrains, gratuit) : le cycle conteneur — manifestes Kubernetes, skaffold, émulateur Cloud Run, débogage local, Secret Manager. Préinstallé dans l'éditeur Cloud Shell et dans l'éditeur de base de Cloud Workstations. L'assistance par modèle n'est pas son rôle : elle vient de l'extension Gemini Code Assist, installée par défaut avec lui.
+- [!DECONSEILLE] **[Gemini Code Assist](#gemini-code-assist)**, éditions **Standard** et **Enterprise**, licence par utilisateur : complétion, chat, mode agent [!PREVERSION] (VS Code et IntelliJ) avec outils et serveurs MCP. L'édition Enterprise ajoute la personnalisation sur les dépôts privés de l'organisation. Les nouveaux abonnements ne s'achètent plus : ces éditions ne concernent que les abonnements existants. [Antigravity](#antigravity) prend la suite, et sert aussi les comptes individuels et les offres Google AI Pro et Ultra.
 - **Configurations gcloud** : une configuration nommée par projet ou par environnement évite d'agir sur la production depuis le mauvais terminal (voir [Configurations gcloud](#gcloud-config)).
 
 ## Tester sans le cloud : les émulateurs
 
-La gcloud CLI fournit des émulateurs locaux, en mémoire, qui exposent la même API que le service. Les bibliothèques clientes basculent dessus d'elles-mêmes quand la variable d'environnement correspondante est définie ; `env-init` affiche la commande `export` à exécuter.
+La gcloud CLI fournit des émulateurs locaux, en mémoire, qui exposent la même API que le service. La plupart des bibliothèques clientes basculent dessus d'elles-mêmes quand la variable d'environnement correspondante est définie ; font exception les clients Java, C# et Rust de Pub/Sub et le client C# de Spanner, à configurer dans le code. Pour Pub/Sub, Bigtable et Spanner, `env-init` affiche la commande `export` à exécuter.
 
 | Service | Démarrage | Variable | Ce qui manque |
 |---|---|---|---|
@@ -80,9 +80,9 @@ gcloud auth application-default login --impersonate-service-account SA@PROJECT_I
 
 ## Alternatives en logiciel libre
 
-- **Dev Containers** (spécification et CLI sous MIT) : l'environnement de développement décrit dans le dépôt par `devcontainer.json`, reproductible sur un poste, dans un IDE ou sur une VM ; le pendant de l'image d'une configuration Cloud Workstations.
+- **Dev Containers** (spécification sous CC BY 4.0, CLI sous MIT) : l'environnement de développement décrit dans le dépôt par `devcontainer.json`, reproductible sur un poste, dans un IDE ou sur une VM ; le pendant de l'image d'une configuration Cloud Workstations.
 - **Coder** (AGPL v3) : plateforme d'environnements distants décrits par des gabarits en HCL, sur des VM ou dans Kubernetes ; l'équivalent le plus complet de Cloud Workstations, plan de contrôle à exploiter.
 - **Eclipse Che** (EPL 2.0) : espaces de travail conteneurisés sur Kubernetes décrits par un `devfile`, avec IDE dans le navigateur.
 - **code-server** (MIT) : Code OSS servi dans le navigateur depuis une machine que l'on administre, pour la seule partie éditeur de Cloud Shell ou de Cloud Workstations.
-- **Testcontainers** (MIT pour Java, Apache 2.0 pour Python) : lance les émulateurs Google en conteneurs depuis le code de test, avec des modules prêts pour Pub/Sub, Firestore, Spanner, Bigtable et Datastore, et les arrête à la fin.
+- **Testcontainers** (MIT pour Java, Apache 2.0 pour Python) : lance les émulateurs Google en conteneurs depuis le code de test et les arrête à la fin ; modules prêts pour Pub/Sub, Firestore, Spanner, Bigtable et Datastore en Java, pour Pub/Sub et Datastore en Python.
 - **fake-gcs-server** (BSD 2-Clause) et **bigquery-emulator** (MIT) : émulateurs tiers de Cloud Storage et de BigQuery, que Google ne fournit pas ; couverture partielle de l'API et du SQL, à doubler d'un test dans le projet de dev.

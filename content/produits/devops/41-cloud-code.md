@@ -55,7 +55,7 @@ Extension d'IDE qui amène le cycle complet d'une application conteneurisée —
 - **Images de conteneur** : construction sans Dockerfile grâce aux *buildpacks* Google Cloud ; cibles Arm, x86 ou mixtes.
 - **Services connectés** : Secret Manager (créer, lire, référencer un secret sans le mettre dans le dépôt), navigateur des APIs Google Cloud et des bibliothèques clientes, gestion des VM Compute Engine, intégration Migrate to Containers pour conteneuriser une application Linux existante.
 - **Authentification** : l'extension réutilise les identifiants de la [gcloud CLI](#cloud-sdk) ; le projet actif est affiché dans la barre d'état.
-- **Assistance IA** : [Gemini Code Assist](#gemini-code-assist) est un greffon distinct, à installer et à activer séparément.
+- **Assistance IA** : [Gemini Code Assist](#gemini-code-assist) est une extension distincte, installée par défaut avec Cloud Code, qui demande un abonnement Standard ou Enterprise.
 - **Facturation** : l'extension est gratuite ; seules les ressources déployées sont facturées.
 
 > [!TIP]
