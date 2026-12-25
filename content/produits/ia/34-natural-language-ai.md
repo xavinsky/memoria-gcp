@@ -60,7 +60,7 @@ docs:
 
 ## Alternatives en logiciel libre
 
-- **spaCy** (MIT) : segmentation, nature grammaticale, dépendances, entités nommées, pour une cinquantaine de langues ; l'équivalent le plus direct des fonctions v1.
+- **spaCy** (MIT) : segmentation, nature grammaticale, dépendances, entités nommées ; plus de 70 langues prises en charge, avec des pipelines entraînés pour une partie d'entre elles ; l'équivalent le plus direct des fonctions v1.
 - **Stanza** (Apache 2.0) : chaîne de traitement de Stanford, plus de 70 langues, annotations au format Universal Dependencies.
 - **Flair** (MIT) : reconnaissance d'entités et classification par plongements contextuels, état de l'art sur plusieurs langues.
 - **Transformers** et les modèles **CamemBERT**, **XLM-RoBERTa** : classification et analyse de sentiment à affiner sur ses propres étiquettes.
