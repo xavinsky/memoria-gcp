@@ -15,7 +15,7 @@ schema:
     as: {label: Agent Search, sub: "data store + app", icon: categories/agents, focus: true, x: 430, y: 100, w: 220, h: 72}
     run: {label: Cloud Run, sub: "application web", icon: produits/cloud-run, x: 430, y: 216, w: 220}
   flows:
-    - {from: gcs, to: as, text: "Import des documents non structurés : analyse de mise en page, OCR, découpage et vectorisation"}
+    - {from: gcs, to: as, text: "Import des documents non structurés : analyse et vectorisation, avec en option OCR, analyse de mise en page et découpage"}
     - {from: bq, to: as, to_offset: 22, text: "Import des données structurées d'une table, avec leur schéma et leurs métadonnées"}
     - {from: users, to: run, text: "L'utilisateur saisit une requête en langage naturel dans l'application"}
     - {from: run, to: as, from_side: top, from_offset: -60, to_side: bottom, to_offset: -60, text: "Appel de l'API de recherche ou de réponse : résultats classés, puis réponse générée avec citations"}
@@ -42,12 +42,12 @@ docs:
 
 Moteur de recherche et de recommandation géré, à brancher sur ses propres données : on déclare des sources, le service les indexe, puis une API renvoie des résultats classés et, si on le demande, une réponse rédigée avec ses citations. C'est la brique de récupération sur laquelle s'appuient les applications RAG et les agents.
 
-- **Data store** : le réservoir indexé. Il accepte un **site web public** (après vérification du domaine), des **données non structurées** — PDF, HTML, texte, images — depuis Cloud Storage ou BigQuery, et des **données structurées** — tables BigQuery, JSON dans Cloud Storage. Des connecteurs alimentent les data stores depuis des applications tierces.
-- **Application** (*app*, appelée *engine* dans l'API) : elle relie un ou plusieurs data stores et porte le réglage du comportement. Plusieurs data stores sur une même application, c'est la **recherche mixte** (*blended search*), qui interroge tout le contenu d'un coup.
+- **Data store** : le réservoir indexé, d'un seul type de données. Il accepte un **site web public** (la vérification du domaine n'est exigée que pour l'indexation avancée, et l'application reliée doit être en édition Enterprise, facturée en supplément), des **données non structurées** (TXT, PDF, HTML, DOCX, PPTX, XLSX, XLSM, images) depuis Cloud Storage ou BigQuery, et des **données structurées** (tables BigQuery, JSON dans Cloud Storage). Il s'alimente aussi depuis Google Workspace (Drive, Gmail, Sites, Agenda, Groups), Cloud SQL, Spanner, Firestore, Bigtable et AlloyDB. Les sources tierces ne se connectent pas à Agent Search : elles relèvent de [Gemini Enterprise app](#gemini-enterprise-app).
+- **Application** (*app*, appelée *engine* dans l'API) : elle relie un ou plusieurs data stores et porte le réglage du comportement. Plusieurs data stores sur une même application de recherche personnalisée, c'est la **recherche mixte** (*blended search*), qui interroge tout le contenu d'un coup.
 - **Indexation** : extraction de mots-clés, vecteurs d'embeddings pour le sens, traitement des métadonnées, analyse avancée des documents (tableaux, images, graphiques, OCR et analyse de mise en page).
 - **Requête et classement** : compréhension de l'intention en langage naturel, traduction d'une contrainte exprimée en toutes lettres en filtre, désambiguïsation par le graphe de connaissances, correction orthographique et synonymes ; puis un classement qui mêle correspondance de mots-clés, similarité sémantique, signaux web pour les sites, règles de promotion ou de rétrogradation (*boost*, *bury*) et personnalisation apprise des **événements utilisateur**.
 - **Restitution** : liste de résultats avec extraits et segments, ou **réponse générée** par un modèle à partir des meilleurs résultats, avec citations, questions de suivi et requêtes liées. L'intégration se fait par l'API ou par un **widget** déposé dans une page.
-- **Variantes par métier** : recherche personnalisée (générique), recherche et recommandations **média**, recherche **santé** sur des ressources FHIR, recommandations personnalisées.
+- **Variantes** : recherche personnalisée (générique), recherche et recommandations **média**, recommandations personnalisées [!PREVERSION], recherche **santé** sur des ressources FHIR [!DECONSEILLE] (arrêtée après le 15 mai 2027 ; construire à la place une application de recherche personnalisée).
 
 > [!TIP]
 > L'API sous-jacente est **Discovery Engine** : les appels `curl` et les bibliothèques clientes visent `discoveryengine.googleapis.com`, et la page de la console s'appelle *AI Applications*. Ce sont bien le même produit.
@@ -64,7 +64,7 @@ Moteur de recherche et de recommandation géré, à brancher sur ses propres don
 ## Alternatives en logiciel libre
 
 - **OpenSearch** : moteur de recherche distribué, recherche lexicale et vectorielle (k-NN), classement personnalisable ; la base la plus proche en périmètre.
-- **Qdrant**, **Weaviate**, **Milvus** : bases vectorielles pour la recherche sémantique, avec filtrage sur métadonnées et recherche hybride.
+- **Qdrant**, **Weaviate**, **Milvus** : bases vectorielles pour la recherche sémantique, avec filtrage sur métadonnées et recherche hybride. Le cœur de Weaviate est sous BSD-3 ; ses fonctions Enterprise relèvent d'une licence propriétaire.
 - **Haystack**, **LlamaIndex** : cadres qui assemblent la chaîne complète — ingestion, découpage, embeddings, récupération, génération avec citations — soit l'équivalent de l'API de réponse.
 - **Apache Solr** : moteur plein texte mûr, pour un besoin de recherche classique avec facettes.
 - **PostgreSQL** avec `tsvector` et **pgvector** : recherche plein texte et vectorielle dans la base applicative, quand le volume ne justifie pas un moteur dédié.
