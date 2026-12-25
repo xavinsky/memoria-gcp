@@ -292,7 +292,7 @@ Point d'entrée d'exploration défini en LookML : l'utilisateur y choisit dimens
 
 ## Identifiants du propriétaire (owner's credentials)
 
-Mode d'une source Data Studio où les lecteurs voient les données avec les droits du propriétaire du rapport, sans droits propres. Les requêtes BigQuery sont alors facturées au projet du propriétaire. Voir [Data Studio](#data-studio).
+Mode d'une source Data Studio où les lecteurs voient les données avec les droits du propriétaire de la source, sans droits propres. Les requêtes BigQuery sont facturées au projet de facturation choisi dans la source. Voir [Data Studio](#data-studio).
 
 ## RAG (Retrieval-Augmented Generation)
 

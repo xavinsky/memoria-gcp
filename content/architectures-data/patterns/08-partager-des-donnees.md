@@ -17,7 +17,7 @@ Partager une donnée BigQuery, c'est d'abord choisir **qui la consomme** : une �
 | **Partage BigQuery, sujet Pub/Sub** | Partenaire qui consomme un flux | Non : abonnement Pub/Sub lié | Éditeur : publication ; abonné : lecture | Accès par fiche, livraison choisie par l'abonné |
 | **Salle blanche** (*data clean room*) | Partenaire avec qui croiser des données sensibles | Non | Contributeur : stockage ; abonné : requêtes | Règles d'analyse, modèles de requêtes, export bloqué |
 | **Connected Sheets** | Utilisateurs de Google Sheets | Aperçu et extraits dans la feuille | Le projet choisi dans la feuille paie les requêtes | IAM BigQuery ; sans droit BigQuery, pas d'actualisation |
-| **[Data Studio](#data-studio) ou [Looker](#looker)** | Lecteurs de tableaux de bord, internes ou externes | Non (cache) | Le projet de facturation de la source de données (Data Studio) ou de la connexion (Looker) | Identifiants du propriétaire ou du lecteur ; modèle LookML |
+| **[Data Studio](#data-studio) ou [Looker](#looker)** | Lecteurs de tableaux de bord, internes ou externes | Non (cache) | Le projet de facturation de la source de données (Data Studio) ou de la connexion (Looker) | Identifiants du propriétaire, du lecteur ou d'un compte de service ; modèle LookML |
 | **Export vers Cloud Storage** | Outil ou plateforme hors de BigQuery | Oui | Export par job d'extraction sans frais de traitement dans la limite de 50 Tio par jour ; transfert facturé s'il change de région | Droits sur le bucket ; la donnée échappe aux contrôles BigQuery |
 
 ## Partage BigQuery
