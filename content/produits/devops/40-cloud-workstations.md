@@ -18,7 +18,7 @@ schema:
     - {from: gw, to: ws, control: true, text: "Le contrôleur crée la VM à la demande, y rattache le disque persistant monté sur /home et la supprime à la fin de la session."}
     - {from: ar, to: ws, text: "Au démarrage, la VM tire l'image de conteneur déclarée dans la configuration : c'est elle qui fixe l'IDE, les langages et l'outillage."}
     - {from: ws, to: sql, from_offset: -14, text: "Le poste étant dans le VPC du projet, il atteint les bases en IP privée, sans exposer d'adresse publique ni ouvrir de tunnel."}
-    - {from: ws, to: gcs, from_offset: 14, text: "Le compte de service du poste lit et écrit les buckets du projet avec ses propres droits IAM."}
+    - {from: ws, to: gcs, from_offset: 14, text: "Le compte de service déclaré dans la configuration permet au poste de lire et d'écrire les buckets du projet, selon ses rôles IAM."}
 captures:
   - image: https://docs.cloud.google.com/static/workstations/images/code-editor-with-terminal.png
     page: https://docs.cloud.google.com/workstations/docs/base-editor-overview
@@ -48,20 +48,20 @@ Environnements de développement gérés, décrits une fois et distribués à to
 - **Trois ressources.** Le **cluster de postes** regroupe les postes d'une région et porte le réseau VPC auquel ils sont rattachés ; il fournit un contrôleur (cycle de vie des VM) et une passerelle (entrée du trafic). La **configuration de poste** sert de modèle : type de machine, disque, image de conteneur, IDE, délais d'inactivité, droits IAM. Le **poste** est l'instance qu'un développeur crée à partir d'une configuration.
 - **Cycle de vie.** La VM est éphémère : créée au démarrage du poste, supprimée à la fin de la session. Un *idle timeout* et un *running timeout* l'arrêtent automatiquement. Toute modification de la configuration s'applique au redémarrage suivant de chaque poste.
 - **Persistance.** Le répertoire `/home` est un disque persistant détaché puis réattaché d'une session à l'autre, et supprimé avec le poste sauf s'il est configuré pour être conservé. Le reste du système de fichiers disparaît à chaque arrêt.
-- **Réseau.** Le contrôleur dialogue avec le VPC par Private Service Connect, sans consommer de *peering*. Chaque poste porte un nom de domaine propre, sous le domaine du cluster (`WORKSTATION.CLUSTER.cloudworkstations.dev`). Une passerelle entièrement privée limite l'accès aux seuls points d'entrée du réseau privé ; VPC Service Controls, IAP, CMEK et le VPC partagé sont pris en charge.
+- **Réseau.** Le contrôleur dialogue avec le VPC par Private Service Connect, sans consommer de *peering*. Chaque poste porte un nom de domaine propre, sous le domaine du cluster (`WORKSTATION.CLUSTER.cloudworkstations.dev`). Une passerelle entièrement privée limite l'accès aux seuls points d'entrée du réseau privé ; VPC Service Controls, CMEK et le VPC partagé sont pris en charge, ainsi qu'IAP sur les clusters dotés d'un domaine personnalisé.
 - **Images.** Des images de base préconfigurées fournissent l'éditeur maison **Code OSS for Cloud Workstations** (extensions Open VSX, [Cloud Code](#cloud-code) préinstallé) ou des IDE JetBrains (IntelliJ IDEA Ultimate, PyCharm Professional, GoLand, WebStorm, CLion, PhpStorm, Rider, RubyMine). Une image personnalisée étend une image de base ou repart d'un conteneur Linux quelconque ; publiée dans Artifact Registry, elle est tirée au démarrage.
-- **Démarrage.** Un *pool* de VM et de disques préchauffés (option « démarrage rapide ») supprime l'attente de création ; l'*image streaming* réduit le temps de récupération de l'image de minutes à secondes, à condition que l'image soit dans Artifact Registry et que la configuration porte un compte de service.
-- **Accès.** Navigateur, IDE local (VS Code ou JetBrains via un tunnel ouvert par `gcloud workstations start-tcp-tunnel`), ou SSH.
-- **Facturation.** Les ressources Compute Engine et Persistent Disk au tarif habituel, plus des frais de gestion par vCPU et par heure de poste démarré, plus des frais horaires par cluster — ces derniers étant facturé même sans poste actif.
+- **Démarrage.** Un *pool* de VM et de disques préchauffés (option « démarrage rapide ») supprime l'attente de création ; l'*image streaming* réduit le temps de récupération de l'image de minutes à secondes, à condition d'activer l'API Container File System, de placer l'image dans Artifact Registry et de déclarer un compte de service dans la configuration.
+- **Accès.** Navigateur, IDE local (VS Code à travers un tunnel ouvert par `gcloud workstations start-tcp-tunnel`, IDE JetBrains par le plugin Cloud Workstations de JetBrains Gateway), ou SSH.
+- **Facturation.** Les ressources Compute Engine et Persistent Disk au tarif habituel, plus des frais de gestion par vCPU et par heure de poste démarré, plus des frais horaires par cluster, facturés même sans poste actif.
 
 > [!WARNING]
-> Le cluster de postes est facturé à l'heure en permanence, poste allumé ou non : de l'ordre de 150 $ par mois et par région (ordre de grandeur, variable selon la région ; voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)). Un projet d'essai laissé en place se paie sans rien produire.
+> Le cluster de postes est facturé 0,20 $ l'heure en permanence, poste allumé ou non : 144 $ pour 30 jours, par cluster, et il en faut au moins un par région utilisée ([tarifs](https://cloud.google.com/workstations/pricing)). Un projet d'essai laissé en place se paie sans rien produire.
 
 ## À quoi ça sert
 
 - Donner à une équipe un poste identique et reproductible, mis à jour en changeant l'image : plus de « ça marche sur ma machine ».
-- Développer contre des ressources privées — bases en IP privée, services internes, dépôts Artifact Registry — sans VPN ni bastion, puisque le poste est déjà dans le VPC.
-- Garder le code source hors des portables : rien ne quitte le périmètre du projet, ce qui se combine avec VPC Service Controls et les règles d'accès contextuel.
+- Développer contre des ressources privées (bases en IP privée, services internes, dépôts Artifact Registry) sans VPN ni bastion, puisque le poste est déjà dans le VPC.
+- Garder le code source hors des portables : il reste sur le disque du poste. VPC Service Controls et les règles d'accès contextuel (qui demandent IAP) réduisent le risque d'exfiltration.
 - Fournir une grosse machine (jusqu'aux GPU) à des travaux que le portable ne tient pas : compilation lourde, jeux de données volumineux.
 - Intégrer des prestataires ou des équipes distantes avec un poste jetable et des droits IAM explicites.
 
@@ -69,9 +69,9 @@ Environnements de développement gérés, décrits une fois et distribués à to
 
 ## Alternatives en logiciel libre
 
-- **Coder** (licence AGPL v3, hors fonctions Enterprise) : plateforme d'environnements de développement à distance, provisionnés par Terraform ou OpenTofu, avec accès navigateur, VS Code Remote et SSH ; l'équivalent le plus complet.
-- **Eclipse Che** : environnements conteneurisés sur Kubernetes, décrits par un fichier `devfile` — le pendant de la configuration de poste.
+- **Coder** (licence AGPL v3, hors fonctions Enterprise) : plateforme d'environnements de développement à distance, provisionnés par Terraform, avec accès navigateur, VS Code Remote et SSH ; l'équivalent le plus complet.
+- **Eclipse Che** : environnements conteneurisés sur Kubernetes, décrits par un fichier `devfile`, le pendant de la configuration de poste.
 - **code-server** : VS Code (Code OSS) servi dans le navigateur depuis un serveur que l'on administre ; couvre l'éditeur, pas le cycle de vie des machines.
 - **Eclipse Theia** : socle d'IDE web extensible, compatible avec les extensions Open VSX, comme l'éditeur de base de Cloud Workstations.
-- **DevPod** : outil client qui crée un environnement à partir d'un `devcontainer.json` sur n'importe quel fournisseur, y compris une VM Compute Engine ; pas de plan de contrôle central à payer.
+- [!SOMMEIL] **DevPod** : outil client qui crée un environnement à partir d'un `devcontainer.json` sur n'importe quel fournisseur, y compris une VM Compute Engine ; pas de plan de contrôle central à payer.
 - **Dev Containers** (spécification et outillage ouverts) : la brique de description d'environnement que reprennent la plupart des solutions ci-dessus.
