@@ -23,12 +23,12 @@ schema:
     - {from: app, to: ep, from_offset: -16, to_offset: 16, text: "L'application interroge son endpoint dédié : machines réservées, facturées tant qu'il est déployé"}
     - {from: app, to: maas, text: "Ou appel d'un modèle géré à l'API, facturé aux jetons, sans infrastructure à réserver"}
 captures:
-  - image: https://docs.cloud.google.com/static/gemini-enterprise-agent-platform/models/model-garden/images/try-out-gemma.png
+  - image: https://docs.cloud.google.com/static/gemini/platform/images/models/model-garden/try-out-gemma.png
     page: https://docs.cloud.google.com/gemini/platform/models/model-garden/quickstart
     legende: "Panneau d'essai d'un modèle Gemma depuis sa fiche dans Model Garden"
 docs:
   Page produit: https://cloud.google.com/model-garden
-  Documentation: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models
+  Documentation: https://docs.cloud.google.com/gemini/platform/models/model-garden
   Démarrage rapide: https://docs.cloud.google.com/gemini/platform/models/model-garden/quickstart
   Utiliser un modèle: https://docs.cloud.google.com/gemini/platform/models/model-garden/use-models
   Déployer et interroger: https://docs.cloud.google.com/gemini/platform/models/model-garden/deploy-and-inference-tutorial
@@ -46,13 +46,13 @@ docs:
 Catalogue de modèles d'apprentissage automatique de [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) : il sert à découvrir, essayer, personnaliser et déployer des modèles de Google, de ses partenaires et de la communauté, depuis un seul endroit et selon un schéma de déploiement identique d'un modèle à l'autre.
 
 - **Trois familles** : les **modèles de fondation** préentraînés multitâches, appelables tels quels ou personnalisables ; les **modèles réglables**, affinés par un notebook ou un pipeline ; les **solutions par tâche**, prêtes à l'emploi et souvent personnalisables avec ses propres données.
-- **Deux modes de consommation**. Le *modèle en tant que service* : l'appel passe par l'API de la plateforme, sans machine à réserver, facturé aux jetons — c'est le cas des modèles Gemini et de modèles partenaires. Le **déploiement** : le modèle ouvert est servi sur un **endpoint** dédié, avec un conteneur de service fourni (vLLM sur GPU ou TPU, xDiT pour l'image et la vidéo) et le coût des machines et accélérateurs associés.
+- **Deux modes de consommation**. Le *modèle en tant que service* : l'appel passe par l'API de la plateforme, sans machine à réserver, facturé à l'usage (aux jetons pour les modèles de langage). C'est le cas des modèles Gemini, de modèles partenaires et d'une sélection de modèles ouverts. Le **déploiement** : le modèle ouvert est servi sur un **endpoint** dédié, avec un conteneur de service fourni (vLLM sur GPU ou TPU, xDiT pour l'image et la vidéo) et le coût des machines et accélérateurs associés.
 - **Recherche** dans le catalogue par tâche, collection (modèles gérés par Google, par un partenaire ou par soi), fournisseur et fonctionnalité ; chaque modèle a une **fiche** qui documente son usage, ses licences et ses options de déploiement.
-- **Analyse de sécurité** : Google teste les conteneurs de service et de réglage qu'il fournit et les analyse en continu ; les modèles des partenaires mis en avant passent par une vérification d'empreinte, ceux du Hub Hugging Face sont analysés par Hugging Face (logiciels malveillants, fichiers *pickle*, secrets). Un modèle jugé dangereux est bloqué au déploiement, un modèle suspect reste signalé mais déployable.
+- **Analyse de sécurité** : Google teste les conteneurs de service et de réglage qu'il fournit et les analyse en continu ; les points de contrôle (*checkpoints*) des modèles des partenaires mis en avant sont analysés pour en vérifier l'authenticité, ceux du Hub Hugging Face sont analysés par Hugging Face (logiciels malveillants, fichiers *pickle*, secrets). Un modèle jugé dangereux est bloqué au déploiement, un modèle suspect reste signalé mais déployable.
 - **Contrôle d'accès** : une règle d'administration Model Garden, posée au niveau de l'organisation, du dossier ou du projet, restreint les modèles utilisables à une liste validée.
 
 > [!TIP]
-> Un modèle ouvert déployé sur un endpoint coûte le prix des machines, qu'il serve ou non des requêtes ; un modèle géré appelé à l'API ne coûte que les jetons. Pour un trafic faible ou intermittent, le second gagne presque toujours.
+> Un modèle ouvert déployé sur un endpoint coûte le prix des machines, qu'il serve ou non des requêtes, sauf avec la mise à l'échelle à zéro réplica d'un endpoint dédié ([!PREVERSION], les requêtes reçues pendant le redémarrage sont rejetées) ; un modèle de langage géré, appelé à la demande, ne coûte que les jetons. Pour un trafic faible ou intermittent, le second gagne presque toujours.
 
 ## À quoi ça sert
 
@@ -65,8 +65,9 @@ Catalogue de modèles d'apprentissage automatique de [Gemini Enterprise Agent Pl
 
 ## Alternatives en logiciel libre
 
-- **Hugging Face Hub** avec les bibliothèques `transformers` et `huggingface_hub` : le catalogue de référence des modèles ouverts, avec fiches, versions et licences.
-- **vLLM** : serveur d'inférence pour les grands modèles de langage, celui que Model Garden emploie lui-même dans ses conteneurs de service.
+- **`transformers`** et **`huggingface_hub`** (Apache 2.0) : les bibliothèques qui téléchargent et exécutent les modèles du Hugging Face Hub, catalogue public (service hébergé) avec fiches, versions et licences.
+- **vLLM** : serveur d'inférence pour les grands modèles de langage, que Model Garden embarque dans une version adaptée dans ses conteneurs de service.
 - **Ollama** : récupération et exécution locales de modèles ouverts en une commande, pour le poste de développement et les petits serveurs.
-- **KServe**, **BentoML** : déploiement de modèles sur Kubernetes derrière une API stable, l'équivalent d'un endpoint.
+- **KServe** : sert des modèles sur Kubernetes derrière une API, l'équivalent d'un endpoint.
+- **BentoML** : empaquette un modèle en API d'inférence, déployée en conteneur Docker ou sur Kubernetes.
 - **MLflow Model Registry** : catalogue et versionnement de modèles maison, à côté du catalogue de modèles publics.
