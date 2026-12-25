@@ -392,7 +392,7 @@ Document signé qui certifie qu'une image a franchi une étape : build par une c
 
 ## Release (Cloud Deploy)
 
-État figé d'une application à livrer : manifestes rendus pour chaque cible du pipeline de livraison, images désignées par leur digest. Voir [Cloud Deploy](#cloud-deploy).
+État figé d'une application à livrer : manifestes rendus pour chaque cible du pipeline de livraison, références d'images telles que passées à sa création (par digest de préférence). Voir [Cloud Deploy](#cloud-deploy).
 
 ## Rollout (Cloud Deploy)
 
@@ -1424,7 +1424,7 @@ Connexions de Cloud Build aux forges GitHub, GitLab et Bitbucket, gérables par 
 
 ## Proxy Git (Developer Connect)
 
-Serveur géré par Google par lequel passent les requêtes Git vers un dépôt connecté : l'appelant s'authentifie par IAM, sans jeton, et un dépôt sur réseau privé devient joignable. Lecture seule. Voir [Connecter un dépôt de code](#connecter-un-depot).
+Serveur géré par Google par lequel passent les requêtes Git vers un dépôt connecté : l'appelant s'authentifie par IAM, sans jeton, et un dépôt sur réseau privé devient joignable. Lecture et écriture, sauf vers Secure Source Manager (lecture seule). Voir [Connecter un dépôt de code](#connecter-un-depot).
 
 ## Cloud Source Repositories
 
