@@ -640,7 +640,7 @@ Option d'un sous-réseau qui permet à des VM sans adresse IP externe de joindre
 
 ## Endpoint Private Service Connect
 
-Règle de transfert qui pose une adresse IP interne dans un sous-réseau du consommateur et la fait pointer vers un service publié ou vers les APIs Google, sans exposer le reste du réseau producteur. Voir [Private Service Connect](#private-service-connect).
+Règle de transfert qui pose une adresse IP interne du réseau du consommateur et la fait pointer vers un service publié ou vers les APIs Google, sans exposer le reste du réseau producteur. Voir [Private Service Connect](#private-service-connect).
 
 ## IPsec
 
