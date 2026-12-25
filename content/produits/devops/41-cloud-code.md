@@ -16,7 +16,7 @@ schema:
     logs: {label: Cloud Logging, sub: "journaux du service", icon: categories/observability, x: 290, y: 220, w: 195}
   flows:
     - {from: ide, to: local, control: true, text: "L'extension lance d'abord l'application sur minikube ou sur l'émulateur Cloud Run, avec reconstruction continue et débogage pas à pas."}
-    - {from: ide, to: ar, text: "Au déploiement, skaffold ou les buildpacks construisent l'image depuis l'IDE et la poussent dans Artifact Registry."}
+    - {from: ide, to: ar, text: "Au déploiement, l'image est construite (Dockerfile, Jib ou buildpacks, en local ou avec Cloud Build) puis poussée dans un registre, ici Artifact Registry."}
     - {from: ar, to: run, from_offset: -12, text: "Cloud Code crée ou met à jour le service Cloud Run à partir de l'image publiée, puis affiche son URL."}
     - {from: ar, to: gke, from_offset: 12, text: "La même image part sur un cluster GKE, décrite par les manifestes et le skaffold.yaml du dépôt."}
     - {from: run, to: logs, from_side: left, to_side: right, to_offset: -12, text: "L'explorateur de services rapatrie dans l'IDE les journaux du service déployé."}
@@ -48,12 +48,12 @@ docs:
 
 Extension d'IDE qui amène le cycle complet d'une application conteneurisée — création, exécution locale, débogage, déploiement, journaux — dans l'éditeur, sans passer par la console.
 
-- **IDE pris en charge** : VS Code, IntelliJ IDEA et les autres IDE JetBrains (support limité pour Android Studio). L'extension est préinstallée dans l'éditeur Cloud Shell et dans les images de base de [Cloud Workstations](#cloud-workstations).
-- **Langages** : Go, Java, Node.js, Python et .NET Core, avec des applications d'exemple prêtes à exécuter.
+- **IDE pris en charge** : VS Code, IntelliJ IDEA, PyCharm, WebStorm et GoLand (support limité pour Rider et Android Studio). L'extension est préinstallée dans l'éditeur Cloud Shell et dans l'éditeur de base (Code OSS) de [Cloud Workstations](#cloud-workstations).
+- **Langages** : Go, Java, Node.js, Python et .NET Core, avec des applications d'exemple prêtes à exécuter. Dans les IDE JetBrains, seul Java couvre toutes les fonctions.
 - **Kubernetes** : modèles d'application, édition assistée des YAML (complétion et validation des schémas), exploration des clusters et des ressources, ouverture d'un terminal dans un pod, lecture des journaux. Le cycle build-déploiement s'appuie sur **skaffold**, **kubectl** et **minikube** ; les modules skaffold permettent de ne reconstruire qu'une partie de l'application.
 - **Cloud Run** : création d'un service à partir d'un modèle, exécution et débogage en local sur un **émulateur Cloud Run**, déploiement, explorateur de services et journaux.
-- **Images de conteneur** : construction sans Dockerfile grâce aux *buildpacks* Google Cloud ; cibles Arm, x86 ou mixtes.
-- **Services connectés** : Secret Manager (créer, lire, référencer un secret sans le mettre dans le dépôt), navigateur des APIs Google Cloud et des bibliothèques clientes, gestion des VM Compute Engine, intégration Migrate to Containers pour conteneuriser une application Linux existante.
+- **Images de conteneur** : construction sans Dockerfile grâce aux *buildpacks* Google Cloud. Vers GKE et minikube, les cibles Arm, x86 ou mixtes sont prises en charge, sauf la construction locale d'une image Arm par buildpacks. minikube n'exécute que l'architecture du poste.
+- **Services connectés** : Secret Manager (créer, lire, référencer un secret sans le mettre dans le dépôt), navigateur des APIs Google Cloud et des bibliothèques clientes, gestion des VM Compute Engine, intégration Migrate to Containers pour conteneuriser une application Linux existante (VS Code sur un poste Linux).
 - **Authentification** : l'extension réutilise les identifiants de la [gcloud CLI](#cloud-sdk) ; le projet actif est affiché dans la barre d'état.
 - **Assistance IA** : [Gemini Code Assist](#gemini-code-assist) est une extension distincte, installée par défaut avec Cloud Code, qui demande un abonnement Standard ou Enterprise.
 - **Facturation** : l'extension est gratuite ; seules les ressources déployées sont facturées.
@@ -69,7 +69,7 @@ Extension d'IDE qui amène le cycle complet d'une application conteneurisée —
 - Démarrer un projet depuis un modèle déjà gréé (Dockerfile ou buildpacks, manifestes, configuration skaffold).
 - Donner à toute l'équipe la même chaîne de développement, en préinstallant l'extension dans une image [Cloud Workstations](#cloud-workstations).
 
-**À éviter** comme outil de déploiement en production : un déploiement depuis un poste n'est ni tracé ni reproductible, il revient à une chaîne d'intégration continue. À éviter aussi pour piloter l'infrastructure — réseaux, bases, IAM : cela relève de la [gcloud CLI](#cloud-sdk) ou d'un outil d'infrastructure as code. Pour une intervention ponctuelle depuis n'importe quel navigateur, [Cloud Shell](#cloud-shell) embarque déjà le même éditeur.
+**À éviter** comme outil de déploiement en production : les changements destinés à la production passent par une chaîne CI/CD automatisée. À éviter aussi pour piloter l'infrastructure — réseaux, bases, IAM : cela relève de la [gcloud CLI](#cloud-sdk) ou d'un outil d'infrastructure as code. Pour une intervention ponctuelle depuis n'importe quel navigateur, [Cloud Shell](#cloud-shell) embarque déjà le même éditeur.
 
 ## Alternatives en logiciel libre
 
