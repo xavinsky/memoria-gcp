@@ -16,7 +16,7 @@ schema:
   flows:
     - {from: dev, to: ssm, to_offset: -16, text: "Les développeurs clonent et poussent en HTTPS ou en SSH ; l'accès est accordé par IAM, au niveau de l'instance puis de chaque dépôt."}
     - {from: dev, to: ssm, to_offset: 16, text: "Les revues se font dans l'interface web de l'instance : pull requests, relecteurs requis, fils de commentaires et tickets."}
-    - {from: ssm, to: cb, text: "Un fichier de déclencheurs versionné dans le dépôt lance une exécution Cloud Build à chaque commit ou pull request, et renvoie son état comme contrôle de fusion."}
+    - {from: ssm, to: cb, text: "Un fichier de déclencheurs versionné dans le dépôt lance une exécution Cloud Build à chaque push ou pull request, et renvoie son état comme contrôle de fusion."}
     - {from: cb, to: ar, text: "La construction publie ses images et ses paquets dans Artifact Registry."}
     - {from: kms, to: ssm, control: true, text: "L'instance chiffre ses données au repos avec une clé gérée dans Cloud KMS ; clé désactivée, les dépôts deviennent illisibles."}
     - {from: dc, to: ssm, control: true, text: "Branchée sur Developer Connect, l'instance se laisse cloner par le proxy Git en accès privé, sans exposer son adresse publique ; le proxy ne gère que la lecture."}
@@ -44,15 +44,15 @@ docs:
 Forge Git gérée par Google, déployée en région et **mono-locataire** : l'instance n'est partagée avec aucun autre client.
 
 - **Instance et dépôts.** On crée d'abord une instance dans une région, joignable par son URI ; les dépôts se créent ensuite dedans, depuis l'interface web ou l'API. Instances et dépôts sont deux niveaux de ressources IAM distincts, avec leurs propres rôles. Une instance ne doit réunir que les utilisateurs d'un seul client, sauf collaboration contractuelle entre entreprises.
-- **Git complet.** Tous les clients Git standard fonctionnent, en HTTPS comme en SSH, avec authentification par clé publique.
+- **Git complet.** Toutes les commandes clientes Git fonctionnent, en HTTPS (identifiants Google Cloud fournis par `gcloud`) comme en SSH (clé publique).
 - **Revue de code.** Pull requests et tickets sont intégrés : relecteurs, libellés, jalons, assignations, dates d'échéance, fils de commentaires, notifications sur les dépôts suivis.
 - **Protection des branches.** Des règles par branche, ou pour toutes : exiger une pull request avant fusion, un nombre minimal de relecteurs et d'approbateurs, bloquer la fusion si de nouveaux commits arrivent après approbation, exiger que les commentaires soient résolus, imposer un historique linéaire, exiger des contrôles de build réussis.
-- **Chiffrement et isolement.** Chiffrement au repos par défaut avec des clés Google, ou **CMEK** avec une clé gérée dans Cloud Key Management Service. L'instance se place dans un périmètre **VPC Service Controls** pour se prémunir de l'exfiltration. Le service est conforme FedRAMP High et HIPAA.
+- **Chiffrement et isolement.** Chiffrement au repos par défaut avec des clés Google, ou **CMEK** avec une clé gérée dans Cloud Key Management Service. Une instance privée, jointe par Private Service Connect, se place dans un périmètre **VPC Service Controls** pour se prémunir de l'exfiltration. Le service est conforme FedRAMP High et HIPAA.
 - **Intégrations.** Un fichier de déclencheurs versionné dans le dépôt relie celui-ci à [Cloud Build](#cloud-build) ; des webhooks branchent Jenkins ou tout autre service. Via [Developer Connect](#developer-connect), le proxy Git donne un accès privé en lecture aux dépôts, sans exposer l'instance sur Internet.
 - **Facturation** à l'instance et au mois, quel que soit le nombre d'utilisateurs : un forfait fixe par instance, au prorata pour un mois entamé. Voir le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
 > [!WARNING]
-> Cloud Source Repositories est fermé aux nouveaux clients : seule une organisation qui l'utilise déjà peut en activer l'API, et un projet sans organisation ne le peut pas. Secure Source Manager est l'hébergement de code que Google recommande. Ni les dépôts Cloud Build (2ᵉ génération) ni Developer Connect ne savent se rattacher à un dépôt Cloud Source Repositories.
+> Cloud Source Repositories est fermé aux nouveaux clients : seule une organisation qui l'utilise déjà peut en activer l'API, et un projet sans organisation ne le peut pas. Google propose à sa place Secure Source Manager ou une forge tierce. Ni les dépôts Cloud Build (2ᵉ génération) ni Developer Connect ne savent se rattacher à un dépôt Cloud Source Repositories.
 
 ## À quoi ça sert
 
@@ -68,5 +68,6 @@ Forge Git gérée par Google, déployée en région et **mono-locataire** : l'in
 - **Forgejo** : forge Git légère sous licence GPLv3, tickets et pull requests intégrés, la plus proche en usage d'une instance auto-hébergée.
 - **Gitea** : même famille, licence MIT, écosystème d'actions compatible avec la syntaxe GitHub Actions.
 - **GitLab CE** : licence MIT, forge complète avec intégration continue native ; les règles de protection de branche les plus fines relèvent en revanche de l'édition Enterprise, qui n'est pas libre.
-- **Gerrit** : licence Apache 2.0, revue commit par commit avec notation explicite — le modèle le plus strict pour imposer une relecture.
-- **Apache Allura**, **Gogs** : forges plus légères, pour un besoin d'hébergement simple.
+- **Gerrit** : licence Apache 2.0, revue commit par commit avec notation explicite, le modèle le plus strict pour imposer une relecture.
+- **Apache Allura** : licence Apache 2.0, forge à plusieurs projets qui réunit dépôts, tickets, wiki, discussions et listes de diffusion.
+- **Gogs** : licence MIT, forge légère et simple à installer.
