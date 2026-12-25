@@ -48,7 +48,7 @@ Ancien nom de Managed Service for Apache Spark. Les URL de documentation et la C
 
 ## Dialogflow CX
 
-Ancien nom de Customer Experience Agent Studio, l'atelier de construction d'agents conversationnels. Voir [Customer Experience Agent Studio](#customer-experience-agent-studio).
+Plateforme d'agents conversationnels de Dialogflow, à base de *flows* et de *playbooks*, dont Customer Experience Agent Studio est l'évolution. Voir [Customer Experience Agent Studio](#customer-experience-agent-studio).
 
 ## Looker Studio
 
