@@ -132,7 +132,7 @@ Pour un GPU, ajouter `accelerator_type="NVIDIA_L4", accelerator_count=1` avec `m
 
 ## Alternatives en logiciel libre
 
-- **Kubeflow Trainer** (Apache 2.0) : jobs d'entraînement distribués PyTorch, JAX ou DeepSpeed sur Kubernetes, l'équivalent de `CustomJob` et de ses *worker pools* ; **Katib** (Apache 2.0) règle les hyperparamètres par recherche bayésienne, en grille ou aléatoire.
+- **Kubeflow Trainer** (Apache 2.0) : jobs d'entraînement distribués PyTorch, JAX ou DeepSpeed sur Kubernetes, l'équivalent de `CustomJob` et de ses *worker pools* ; son API *OptimizationJob* (en alpha) règle les hyperparamètres ; **Katib** [!DECONSEILLE] est déprécié au profit de celle-ci.
 - **Kueue** (Apache 2.0) : files d'attente et quotas d'accélérateurs partagés entre équipes, qui n'admettent un job que si le quota couvre toutes ses ressources ; son option « tout ou rien » se rapproche de `FLEX_START`.
 - **Ray** (Apache 2.0) avec l'opérateur **KubeRay** (Apache 2.0) : Ray Train, Tune et Serve sur son propre cluster Kubernetes, à la place de Ray on Agent Platform.
 - **Slurm** (GPL v2) : l'ordonnanceur des Managed Training Clusters, à installer sur ses propres nœuds GPU.
