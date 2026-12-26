@@ -23,16 +23,17 @@ pip install -r requirements.txt
 python3 build/build.py      # content/ → www/*.html et www/data/
 ```
 
-Le build produit aussi, pour le référencement, l'accueil `www/index.html` et une page `www/<id>.html` par section et pour le lexique, à partir de `build/gabarit.html` (métadonnées, contenu de cette seule section et plan du site en HTML statique), `www/data/content.js` (plan du site : onglets et menus), `www/data/search.js` (texte de la recherche, chargé à la demande) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
+Le build produit aussi, pour le référencement, l'accueil `www/index.html` et une page `www/<id>.html` par section et pour le lexique, à partir du gabarit de moteur-publication (métadonnées, contenu de cette seule section et plan du site en HTML statique), `www/data/content.js` (plan du site : onglets et menus), `www/data/search.js` (texte de la recherche, chargé à la demande) et `www/sitemap.xml`, publié sur https://tekio.org/memoria-gcp/sitemap.xml.
 
 Ouvrir ensuite `www/index.html` dans un navigateur : le site fonctionne sans serveur. Le workflow `.github/workflows/pages.yml` lance le build et publie `www/` sur GitHub Pages à chaque push sur `main`.
 
 | Élément | Rôle |
 |---|---|
 | `content/` | Contenu en Markdown : `site.yml` (menu), `accueil.md` (page d'accueil), une section par fichier `<onglet>/<groupe>/<NN>-<slug>.md`, `lexique.md`, schémas dans `svg/` |
-| `build/build.py`, `build/schema.py` | Compilation du contenu, schémas d'intégration en SVG, vérification des liens internes |
-| `build/gabarit.html` | Gabarit de toutes les pages HTML |
-| `www/` | Site statique : `style.css`, `engine.js` ; `index.html` est produit par le build |
+| `build/build.py` | Appel de [moteur-publication](https://github.com/xavinsky/moteur-publication) : compilation du contenu, schémas, liens internes, pages. L'affichage appartient au moteur et ne se modifie pas ici |
+| `content/site.yml`, clé `moteur` | Réglages du site : titres, marque, marqueurs, extensions |
+| `theme.css` | Style propre au site, ajouté à celui du moteur |
+| `www/` | `icons/` et `captures/` ; le reste (pages, `data/`, `engine.js`, `style.css`) est produit par le build et n'est pas versionné |
 | `www/icons/` | Icônes officielles Google Cloud |
 | `www/captures/` | Captures de la documentation officielle Google Cloud (licence CC BY 4.0), créditées sous chaque image |
 

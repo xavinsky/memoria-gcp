@@ -4,6 +4,36 @@
 
 title: Memoria GCP
 
+# Réglages du moteur de publication (moteur-publication). Les chemins sont relatifs à la racine du dépôt.
+moteur:
+  groupe: groupe_tekio
+  nom: MemorIA GCP
+  cle: memogcp                    # préfixe des préférences du navigateur (zoom, thème, menu)
+  depot: .
+  generateur: memoria-gcp build/build.py
+  url: https://tekio.org/memoria-gcp/
+  titre: "MemorIA GCP : aide-mémoire Google Cloud pour la data, l'IA et le DevOps"
+  description: "Aide-mémoire Google Cloud en français : architectures data et IA, DevOps, plateforme, syntaxes gcloud, bq et SQL, fiches produits et lexique."
+  description_donnees: "Aide-mémoire Google Cloud en français : architectures data et IA, DevOps, plateforme, syntaxes, fiches produits et lexique."
+  marque: "<div class=\"marque\"><a href=\"./\" title=\"Accueil\">Memoria<sup>GCP</sup></a></div>"
+  libelle_aka: Anciennement
+  lexique_intro: Termes, sigles et noms de produits
+  lexique_titre: "Lexique Google Cloud : termes, sigles et anciens noms"
+  lexique_description: "Lexique Google Cloud en français : {n} termes, sigles et anciens noms de produits, chacun relié à la section qui le détaille."
+  titres_pages:
+    produits: "{titre} : fiche produit Google Cloud"
+    "*": "{titre} : {rubrique} sur Google Cloud"
+  descriptions_pages:
+    "*": "{titre} : {rubrique} sur Google Cloud, dans l'aide-mémoire {nom}."
+  extensions: [marqueurs, fiches]
+  marqueurs:
+    SOMMEIL: ["dormant", "🧊", "Projet en sommeil : dépôt non archivé, sans développement actif depuis plus d'un an. Déconseillé pour un nouveau projet."]
+    PREVERSION: ["preview", "préversion", "Préversion : sans engagement de disponibilité ni de support. Chez Google Cloud, une préversion peut changer ou être arrêtée avant d'atteindre la disponibilité générale (GA) : à éviter en production."]
+    DECONSEILLE: ["discouraged", "déconseillé", "Déconseillé : hors de la pratique standard, ou pérennité incertaine. L'explication figure dans le texte."]
+  credits_captures:
+    cloud.google.com: [documentation Google Cloud, CC BY 4.0]
+    docs.cloud.google.com: [documentation Google Cloud, CC BY 4.0]
+
 pages:
   - key: accueil
     label: Accueil
