@@ -38,7 +38,7 @@ et décrit chaque service sans le comparer aux autres.
 | Syntaxes | `gcloud`, `bq`, `gcloud storage`, GoogleSQL, BigQuery ML, Apache Beam, SDK `google-genai`, Pulumi, au format objectif → syntaxe → résultat | [gcloud : contexte et configuration](#gcloud-config) |
 | APIs & SDK | Bibliothèques clientes Python, authentification, erreurs et quotas, APIs de parole, vision, langue et documents | [Bibliothèques clientes Python](#bibliotheques-clientes) |
 | Produits | Une fiche par service : ce que c'est, à quoi ça sert, quand l'éviter, alternatives en logiciel libre, schéma d'intégration, liens vers la documentation | [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) |
-| Lexique | Termes, sigles et anciens noms de produits, reliés à la section qui les détaille | [Lexique](#lexique) |
+| LexiquIA | Termes, sigles et anciens noms de produits, reliés à la section qui les détaille | [LexiquIA](#lexique) |
 | Refs | Points d'entrée de la documentation officielle | [Documentation Google Cloud](#documentation-google-cloud) |
 
 ## Par où commencer
