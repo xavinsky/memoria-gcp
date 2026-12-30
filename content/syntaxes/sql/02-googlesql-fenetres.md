@@ -33,7 +33,7 @@ Une fonction de fenêtre calcule une valeur par ligne à partir d'un ensemble de
 | Médiane seule | `SELECT DISTINCT service, PERCENTILE_CONT(duree, 0.5) OVER (PARTITION BY service) FROM t` | Une ligne par service ; `APPROX_QUANTILES(duree, 2)[OFFSET(1)]` en agrégat approché |
 
 > [!WARNING]
-> Avec un `ORDER BY` et sans cadre, le cadre par défaut va du début du groupe à la ligne courante (`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`). `LAST_VALUE` rend alors la valeur de la ligne courante, pas celle de la fin du groupe.
+> Avec un `ORDER BY` et sans cadre, le cadre par défaut va du début du groupe à la ligne courante et à ses ex æquo (`RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`). `LAST_VALUE` rend alors la valeur de la ligne courante (ou d'une ligne ex æquo), pas celle de la fin du groupe.
 
 ### Cadres et agrégats glissants
 
@@ -50,7 +50,7 @@ Une fonction de fenêtre calcule une valeur par ligne à partir d'un ensemble de
 | Fenêtre nommée | `SELECT SUM(ca) OVER w, AVG(ca) OVER w FROM t WINDOW w AS (PARTITION BY pays ORDER BY jour)` | Définition écrite une fois ; `OVER (w ROWS BETWEEN ...)` la complète |
 
 > [!TIP]
-> `RANGE` exige un seul `ORDER BY` numérique : passer une date par `UNIX_DATE()`, un horodatage par `UNIX_SECONDS()`, `UNIX_MILLIS()` ou `UNIX_MICROS()`. Les bornes numériques sont des constantes entières positives ou nulles, ou des paramètres. `RANK`, `ROW_NUMBER` et les autres fonctions de numérotation n'acceptent pas de cadre.
+> Un cadre `RANGE` à décalage numérique exige un seul `ORDER BY`, de type numérique : passer une date par `UNIX_DATE()`, un horodatage par `UNIX_SECONDS()`, `UNIX_MILLIS()` ou `UNIX_MICROS()`. Les bornes numériques sont des constantes entières positives ou nulles, ou des paramètres. `RANK`, `ROW_NUMBER` et les autres fonctions de numérotation n'acceptent pas de cadre.
 
 ### Motifs courants
 
@@ -66,7 +66,7 @@ Une fonction de fenêtre calcule une valeur par ligne à partir d'un ensemble de
 ```sql
 WITH marques AS (
   SELECT user_id, ts,
-    IF(COALESCE(TIMESTAMP_DIFF(ts, LAG(ts) OVER (PARTITION BY user_id ORDER BY ts), MINUTE) > 30, TRUE),
+    IF(COALESCE(TIMESTAMP_DIFF(ts, LAG(ts) OVER (PARTITION BY user_id ORDER BY ts), SECOND) > 1800, TRUE),
        1, 0) AS debut
   FROM `PROJECT_ID.DATASET.evenements`
 )
