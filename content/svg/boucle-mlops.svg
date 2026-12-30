@@ -25,7 +25,7 @@
 
   <!-- Rangée 2 : pipeline -->
   <rect class="flow-box q" x="20" y="110" width="760" height="92"/>
-  <text class="flow-label q-label" x="400" y="130" text-anchor="middle">Agent Platform Pipelines</text>
+  <text class="flow-label q-label" x="400" y="130" text-anchor="middle">Gemini platform Pipelines</text>
   <rect class="flow-box" x="40" y="145" width="140" height="40"/>
   <text class="flow-label" x="110" y="170" text-anchor="middle">Préparer</text>
   <rect class="flow-box" x="225" y="145" width="140" height="40"/>

@@ -61,7 +61,7 @@ Ensemble des outils de suivi et de maîtrise de la dépense attachés au **compt
 - **Facturation.** Les outils sont gratuits ; seuls les services Google Cloud qu'ils sollicitent sont facturés, comme le stockage et l'interrogation des tables d'export dans [BigQuery](#bigquery), [Pub/Sub](#pubsub) ou la fonction qui réagit aux notifications.
 
 > [!WARNING]
-> Une alerte de budget n'arrête rien. Seul le plafond de dépense (*spend cap*) met en pause un service éligible d'un projet (Gemini API, Agent Platform, Cloud Run, Cloud Run functions) et laisse facturer les ressources persistantes. Hors de ce cas, l'alerte informe ; c'est au destinataire, ou à une automatisation branchée sur [Pub/Sub](#pubsub), d'agir. Couper la facturation d'un projet à partir d'un message de budget est possible, mais arrête tous ses services et peut supprimer définitivement des ressources : à réserver aux environnements jetables.
+> Une alerte de budget n'arrête rien. Seul le plafond de dépense (*spend cap*) met en pause un service éligible d'un projet (Gemini API, Gemini platform, Cloud Run, Cloud Run functions) et laisse facturer les ressources persistantes. Hors de ce cas, l'alerte informe ; c'est au destinataire, ou à une automatisation branchée sur [Pub/Sub](#pubsub), d'agir. Couper la facturation d'un projet à partir d'un message de budget est possible, mais arrête tous ses services et peut supprimer définitivement des ressources : à réserver aux environnements jetables.
 
 ## À quoi ça sert
 

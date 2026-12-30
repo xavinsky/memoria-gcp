@@ -8,7 +8,7 @@ schema:
     user: {label: Utilisateur, x: 16, y: 124, w: 110, external: true}
     run: {label: Cloud Run, sub: "application", icon: produits/cloud-run, focus: true, x: 200, y: 122, w: 170}
     armor: {label: Model Armor, sub: "filtres", icon: categories/security-identity, x: 200, y: 36, w: 170}
-    gemini: {label: Agent Platform, sub: "Gemini, endpoint eu", icon: produits/vertex-ai, x: 520, y: 122, w: 200}
+    gemini: {label: Gemini platform, sub: "Gemini, endpoint eu", icon: produits/vertex-ai, x: 520, y: 122, w: 200}
     index: {label: Index, sub: "passages et vecteurs", icon: categories/databases, x: 190, y: 230, w: 190}
     gcs: {label: Cloud Storage, sub: "documents", icon: produits/cloud-storage, x: 520, y: 230, w: 200}
     logs: {label: Observabilité, sub: "traces, journaux", icon: categories/observability, x: 520, y: 36, w: 200}
@@ -28,7 +28,7 @@ Un cas courant, de bout en bout : un assistant interne qui répond à partir des
 | Brique | Choix par défaut | Quand en changer | Détail |
 |---|---|---|---|
 | Modèle | Gemini 3.8 Flash, endpoint `eu` | Flash-Lite si l'évaluation montre qu'il suffit | [Choisir un modèle](#choisir-un-modele) |
-| Récupération | Vecteurs et mots-clés, reclassement | Agent Search pour un service clé en main | [RAG](#rag) |
+| Récupération | Vecteurs et mots-clés, reclassement | Agent search pour un service clé en main | [RAG](#rag) |
 | Application | [Cloud Run](#cloud-run), identité de service dédiée | [GKE](#gke) si la plateforme y vit déjà | [Choisir le calcul](#choisir-le-calcul) |
 | Accès | [Identity-Aware Proxy](#identity-aware-proxy) ; filtre des droits **dans la requête** à l'index | [Identity Platform](#identity-platform) pour des clients externes | [Authentifier un appel](#authentifier-un-appel) |
 | Garde | [Model Armor](#evaluer-et-securiser), masquage des données personnelles | selon le risque du cas | [Évaluer et sécuriser](#evaluer-et-securiser) |

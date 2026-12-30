@@ -119,7 +119,7 @@ open("message.ogg", "wb").write(reponse.audio_content)
 | *Studio* | `fr-FR-Studio-A` | SSML sauf `<mark>`, `<emphasis>`, `<prosody pitch>`, `<lang>` | Narration |
 | *Neural2*, *WaveNet*, *Standard* | `fr-FR-Neural2-F`, `fr-FR-Wavenet-F`, `fr-FR-Standard-F` | SSML complet | `speaking_rate`, `pitch`, `volume_gain_db`, `effects_profile_id` |
 
-Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. Les modèles Gemini 3.8 Flash TTS et Flash-Lite TTS ne passent pas par l'API Text-to-Speech, mais par Agent Platform. La tarification suit la famille : au caractère pour Standard, WaveNet, Neural2, Studio et Chirp 3: HD, aux jetons pour Gemini-TTS ; le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet de comparer.
+Pour garder les données en Europe ou aux États-Unis, le client prend `ClientOptions(api_endpoint="eu-texttospeech.googleapis.com")` ; ces endpoints servent Chirp 3: HD et Gemini-TTS, pas toutes les familles. Les modèles Gemini 3.8 Flash TTS et Flash-Lite TTS ne passent pas par l'API Text-to-Speech, mais par Gemini platform. La tarification suit la famille : au caractère pour Standard, WaveNet, Neural2, Studio et Chirp 3: HD, aux jetons pour Gemini-TTS ; le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator) permet de comparer.
 
 | Besoin | Méthode | Limite |
 |---|---|---|
@@ -162,7 +162,7 @@ with wave.open("chapitre-01.wav", "wb") as sortie:
 
 ## Gemini ou API dédiée ?
 
-Gemini prend l'audio en entrée (jusqu'à 8,4 h environ et 1 000 fichiers par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement (résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel ; voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, les modèles Gemini-TTS 2.5 passent par la même API Text-to-Speech (les 3.8 par Agent Platform) : on choisit Gemini-TTS pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
+Gemini prend l'audio en entrée (jusqu'à 8,4 h environ et 1 000 fichiers par *prompt*) et répond à une consigne : c'est le bon choix pour **comprendre** un enregistrement (résumer une réunion, extraire des champs d'un appel, répondre à une question, traduire et reformuler en un seul appel ; voir [Appeler Gemini](#appeler-gemini)). Speech-to-Text reste le bon choix pour une transcription **verbatim** et exploitable par programme : horodatage au mot, locuteurs étiquetés, flux temps réel, audio téléphonique, adaptation au vocabulaire, facturation à la minute et lots massifs. Côté synthèse, les modèles Gemini-TTS 2.5 passent par la même API Text-to-Speech (les 3.8 par Gemini platform) : on choisit Gemini-TTS pour une voix dirigée par consigne ou un dialogue à plusieurs voix, Chirp 3: HD pour une voix stable et une latence faible. Le cadre général est dans [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Pièges
 

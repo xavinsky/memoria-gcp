@@ -12,7 +12,7 @@ schema:
     pubsub: {label: Pub/Sub, sub: événements, icon: categories/data-analytics, x: 210, y: 200, w: 160}
     bq: {label: BigQuery, sub: "tables, SQL", icon: produits/bigquery, focus: true, x: 404, y: 122, w: 140, h: 60}
     bi: {label: Looker, sub: tableaux de bord, icon: produits/looker, x: 584, y: 50, w: 158}
-    ml: {label: Agent Platform, sub: "modèles, IA", icon: produits/vertex-ai, x: 584, y: 200, w: 158}
+    ml: {label: Gemini platform, sub: "modèles, IA", icon: produits/vertex-ai, x: 576, y: 200, w: 166}
   flows:
     - {from: sources, to: gcs, text: "Dépôt des fichiers (CSV, Parquet, Avro) dans un bucket"}
     - {from: gcs, to: bq, text: "Chargement par lots (bq load, gratuit) ou lecture directe en table externe"}

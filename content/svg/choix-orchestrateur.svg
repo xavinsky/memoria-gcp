@@ -52,5 +52,5 @@
   <rect class="flow-box leaf" x="568" y="340" width="136" height="46"/>
   <text class="flow-label leaf-label" x="636" y="359" text-anchor="middle">Managed<tspan x="636" dy="17">Airflow</tspan></text>
   <rect class="flow-box leaf" x="708" y="340" width="136" height="46"/>
-  <text class="flow-label leaf-label" x="776" y="359" text-anchor="middle">Agent Platform<tspan x="776" dy="17">Pipelines</tspan></text>
+  <text class="flow-label leaf-label" x="776" y="359" text-anchor="middle">Gemini platform<tspan x="776" dy="17">Pipelines</tspan></text>
 </svg>

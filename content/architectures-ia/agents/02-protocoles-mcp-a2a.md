@@ -35,10 +35,10 @@ Un sous-agent du même programme n'a besoin d'aucun des deux : A2A ajoute un all
 
 | Brique | Ce que c'est | Exploitation |
 |---|---|---|
-| **Serveurs MCP distants Google Cloud** | Un point de terminaison géré par produit, le plus souvent `https://SERVICE.googleapis.com/mcp` (l'hôte diffère parfois : `sqladmin` pour Cloud SQL, `container` pour GKE, `bigtableadmin` pour Bigtable) : BigQuery, AlloyDB, Cloud SQL, Spanner, Firestore, Bigtable, GKE, Cloud Run, Compute Engine, Cloud Logging, Cloud Monitoring, Pub/Sub, Agent Search, IAM et d'autres | Rien à déployer : activer l'API du produit (`gcloud services enable bigquery.googleapis.com`), donner `roles/mcp.toolUser` plus les rôles du produit. Certains serveurs découpent leurs outils en *toolsets*, chacun avec son point de terminaison |
+| **Serveurs MCP distants Google Cloud** | Un point de terminaison géré par produit, le plus souvent `https://SERVICE.googleapis.com/mcp` (l'hôte diffère parfois : `sqladmin` pour Cloud SQL, `container` pour GKE, `bigtableadmin` pour Bigtable) : BigQuery, AlloyDB, Cloud SQL, Spanner, Firestore, Bigtable, GKE, Cloud Run, Compute Engine, Cloud Logging, Cloud Monitoring, Pub/Sub, Agent search, IAM et d'autres | Rien à déployer : activer l'API du produit (`gcloud services enable bigquery.googleapis.com`), donner `roles/mcp.toolUser` plus les rôles du produit. Certains serveurs découpent leurs outils en *toolsets*, chacun avec son point de terminaison |
 | **MCP Toolbox for Databases** | Serveur MCP open source : sources, outils (requêtes SQL paramétrées) et *toolsets* déclarés dans `tools.yaml` ; bases Google Cloud et plus de trente sources au total (PostgreSQL, MySQL, MongoDB, Neo4j…) | À déployer soi-même : Cloud Run, GKE, Docker. Côté ADK, `ToolboxToolset` (extra `google-adk[toolbox]`) |
 | **Serveur MCP maison** | FastMCP ou SDK MCP, hébergé sur [Cloud Run](#cloud-run) ; ou une API existante publiée en MCP par [Apigee](#apigee) | Service à exploiter comme une API |
-| **Agent Registry** | Catalogue des serveurs MCP, outils, agents et points de terminaison autorisés, dans [Agent Platform](#gemini-enterprise-agent-platform) | Sert de liste blanche à Agent Gateway, qui applique les règles d'accès (voir [Déployer un agent](#deployer-un-agent)) |
+| **Agent Registry** | Catalogue des serveurs MCP, outils, agents et points de terminaison autorisés, dans [Gemini platform](#gemini-enterprise-agent-platform) | Sert de liste blanche à Agent Gateway, qui applique les règles d'accès (voir [Déployer un agent](#deployer-un-agent)) |
 
 Un serveur distant Google expose des outils généraux (`execute_sql` exécute tout le SQL de BigQuery) ; MCP Toolbox permet de n'exposer que des requêtes écrites à l'avance, que le modèle ne fait que paramétrer. Pour un agent en production face à des utilisateurs, la seconde forme laisse moins de latitude au modèle.
 
@@ -105,7 +105,7 @@ root_agent = Agent(
 )
 ```
 
-`to_a2a()` n'ouvre pas de port : `port` (et `host`, `protocol`) doivent correspondre à l'adresse réellement servie, sinon la carte publiée pointe ailleurs. `adk api_server --a2a DOSSIER` sert à la place tous les agents du dossier qui ont un fichier `agent.json`. Un agent exposé par `to_a2a()` se déploie sur Cloud Run comme n'importe quel serveur HTTP. L'extra `google-adk[a2a]` installe le SDK `a2a-sdk`. Côté plateforme, Agent Runtime héberge des agents A2A [!PREVERSION], et un agent A2A s'enregistre dans [Gemini Enterprise app](#gemini-enterprise-app) ou s'importe depuis Agent Registry [!PREVERSION].
+`to_a2a()` n'ouvre pas de port : `port` (et `host`, `protocol`) doivent correspondre à l'adresse réellement servie, sinon la carte publiée pointe ailleurs. `adk api_server --a2a DOSSIER` sert à la place tous les agents du dossier qui ont un fichier `agent.json`. Un agent exposé par `to_a2a()` se déploie sur Cloud Run comme n'importe quel serveur HTTP. L'extra `google-adk[a2a]` installe le SDK `a2a-sdk`. Côté plateforme, Agent runtime héberge des agents A2A [!PREVERSION], et un agent A2A s'enregistre dans [Gemini Enterprise app](#gemini-enterprise-app) ou s'importe depuis Agent Registry [!PREVERSION].
 
 ## Sécurité
 

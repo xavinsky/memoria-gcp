@@ -18,13 +18,13 @@ Identifiant unique d'une ligne Bigtable, qui détermine le tri des données et l
 
 Base relationnelle distribuée à cohérence forte, qui monte en charge horizontalement jusqu'à l'échelle mondiale. Voir [Spanner](#spanner).
 
-## Agent Runtime
+## Agent runtime
 
-Runtime géré de Gemini Enterprise Agent Platform qui exécute un agent déployé, avec ses sessions et sa mémoire. Voir [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
+Runtime géré de Gemini platform qui exécute un agent déployé, avec ses sessions et sa mémoire. Voir [Gemini platform](#gemini-enterprise-agent-platform).
 
-## Agent Search
+## Agent search
 
-Moteur de recherche et de RAG d'entreprise, anciennement Vertex AI Search ; son API reste Discovery Engine. Voir [Agent Search](#agent-search).
+Moteur de recherche et de RAG d'entreprise, anciennement Vertex AI Search ; son API reste Discovery Engine. Voir [Agent search](#agent-search).
 
 ## BigLake
 
@@ -60,11 +60,15 @@ Unité de calcul d'une requête BigQuery. Le mode à la demande en alloue automa
 
 ## Vertex AI
 
-Ancien nom de Gemini Enterprise Agent Platform, la plateforme de modèles et d'agents. Voir [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
+Ancien nom de Gemini platform, la plateforme de modèles et d'agents. Voir [Gemini platform](#gemini-enterprise-agent-platform).
+
+## Gemini Enterprise Agent Platform
+
+Ancien nom de Gemini platform, abrégé « Agent Platform » ; certains rôles IAM le portent encore. Voir [Gemini platform](#gemini-enterprise-agent-platform).
 
 ## AI Applications
 
-Nom de la page de la console où se configurent Agent Search et ses applications de recherche. Voir [Agent Search](#agent-search).
+Nom de la page de la console où se configurent Agent search et ses applications de recherche. Voir [Agent search](#agent-search).
 
 ## Anthos Service Mesh
 
@@ -128,7 +132,7 @@ Ancien nom du plan de contrôle de maillage de services, fondu dans Cloud Servic
 
 ## Vertex AI Search
 
-Ancien nom d'Agent Search. Voir [Agent Search](#agent-search).
+Ancien nom d'Agent search. Voir [Agent search](#agent-search).
 
 ## VM préemptibles
 
@@ -296,35 +300,35 @@ Mode d'une source Data Studio où les lecteurs voient les données avec les droi
 
 ## RAG (Retrieval-Augmented Generation)
 
-Génération augmentée par récupération : on cherche d'abord les passages pertinents dans ses propres documents, puis on les donne au modèle pour qu'il rédige une réponse fondée sur eux. Voir [Agent Search](#agent-search).
+Génération augmentée par récupération : on cherche d'abord les passages pertinents dans ses propres documents, puis on les donne au modèle pour qu'il rédige une réponse fondée sur eux. Voir [Agent search](#agent-search).
 
 ## Embedding
 
-Vecteur numérique qui représente le sens d'un texte, d'une image ou d'un document : deux contenus proches ont des vecteurs proches. C'est la base de la recherche sémantique. Voir [Agent Search](#agent-search).
+Vecteur numérique qui représente le sens d'un texte, d'une image ou d'un document : deux contenus proches ont des vecteurs proches. C'est la base de la recherche sémantique. Voir [Agent search](#agent-search).
 
 ## Ancrage (grounding)
 
-Rattachement de la réponse d'un modèle à des sources vérifiables — documents de l'entreprise, définitions du catalogue — avec citations, pour limiter les réponses inventées. Voir [Agent Search](#agent-search).
+Rattachement de la réponse d'un modèle à des sources vérifiables — documents de l'entreprise, définitions du catalogue — avec citations, pour limiter les réponses inventées. Voir [Agent search](#agent-search).
 
 ## Modèle de fondation (foundation model)
 
-Grand modèle préentraîné sur un corpus très large, utilisable tel quel pour de nombreuses tâches ou affinable sur ses propres données. Voir [Model Garden](#model-garden).
+Grand modèle préentraîné sur un corpus très large, utilisable tel quel pour de nombreuses tâches ou affinable sur ses propres données. Voir [Model garden](#model-garden).
 
 ## Jeton (token)
 
-Fragment de texte (mot ou morceau de mot) sur lequel un modèle de langue travaille. Les limites d'entrée et la facturation des modèles appelés à l'API se comptent en jetons. Voir [Model Garden](#model-garden).
+Fragment de texte (mot ou morceau de mot) sur lequel un modèle de langue travaille. Les limites d'entrée et la facturation des modèles appelés à l'API se comptent en jetons. Voir [Model garden](#model-garden).
 
 ## Réglage fin (fine-tuning)
 
-Entraînement complémentaire d'un modèle préentraîné sur ses propres données, pour l'adapter à une tâche ou à un domaine. Voir [Model Garden](#model-garden).
+Entraînement complémentaire d'un modèle préentraîné sur ses propres données, pour l'adapter à une tâche ou à un domaine. Voir [Model garden](#model-garden).
 
 ## Endpoint (point de terminaison d'inférence)
 
-Ressource sur laquelle un modèle est déployé pour répondre à des requêtes en ligne, sur des machines réservées. Il est facturé tant qu'il existe, même sans trafic. Voir [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
+Ressource sur laquelle un modèle est déployé pour répondre à des requêtes en ligne, sur des machines réservées. Il est facturé tant qu'il existe, même sans trafic. Voir [Gemini platform](#gemini-enterprise-agent-platform).
 
 ## ADK (Agent Development Kit)
 
-Cadre de développement d'agents de Google, modulaire et indépendant du modèle. Un agent écrit avec l'ADK se déploie sur Agent Runtime. Voir [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
+Cadre de développement d'agents de Google, modulaire et indépendant du modèle. Un agent écrit avec l'ADK se déploie sur Agent runtime. Voir [Gemini platform](#gemini-enterprise-agent-platform).
 
 ## MCP (Model Context Protocol)
 
@@ -1124,7 +1128,7 @@ Sauvegarde d'un environnement Managed Airflow (dossiers du bucket, surcharges de
 
 ## AutoML
 
-Service d'Agent Platform qui entraîne un modèle sans code d'entraînement : il choisit l'architecture, les variables et les hyperparamètres à partir d'un dataset étiqueté. Il couvre les images (classification, détection d'objets) et les données tabulaires (classification, régression, prévision). Voir [Choisir une approche ML](#choisir-une-approche-ml).
+Service de Gemini platform qui entraîne un modèle sans code d'entraînement : il choisit l'architecture, les variables et les hyperparamètres à partir d'un dataset étiqueté. Il couvre les images (classification, détection d'objets) et les données tabulaires (classification, régression, prévision). Voir [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Réglage supervisé (supervised tuning)
 
@@ -1196,7 +1200,7 @@ Image fournie par Google pour entraîner ou servir un modèle d'un cadre donné 
 
 ## KFP (Kubeflow Pipelines)
 
-SDK Python qui décrit un pipeline ML comme un graphe de composants conteneurisés, compilé en YAML et exécuté par Agent Platform Pipelines. Voir [MLOps : pipelines, suivi, surveillance](#mlops).
+SDK Python qui décrit un pipeline ML comme un graphe de composants conteneurisés, compilé en YAML et exécuté par Pipelines de Gemini platform. Voir [MLOps : pipelines, suivi, surveillance](#mlops).
 
 ## Entraînement continu (continuous training)
 
@@ -1220,7 +1224,7 @@ Dépôt centralisé des caractéristiques d'un modèle, qui sert les mêmes vale
 
 ## Endpoint global
 
-Point d'accès aux modèles de Gemini Enterprise Agent Platform sans région (`location="global"`) : la requête est servie par la région la plus disponible, ce qui réduit les erreurs 429, mais sans aucune garantie sur le lieu du traitement. Les endpoints multirégionaux `us` et `eu` gardent le traitement dans une juridiction. Voir [Choisir un modèle génératif](#choisir-un-modele).
+Point d'accès aux modèles de Gemini platform sans région (`location="global"`) : la requête est servie par la région la plus disponible, ce qui réduit les erreurs 429, mais sans aucune garantie sur le lieu du traitement. Les endpoints multirégionaux `us` et `eu` gardent le traitement dans une juridiction. Voir [Choisir un modèle génératif](#choisir-un-modele).
 
 ## Disponibilité courte (modèle)
 
@@ -1268,7 +1272,7 @@ Service Google Cloud qui inspecte prompts et réponses d'une application génér
 
 ## Paramètres plancher (floor settings, Model Armor)
 
-Configuration Model Armor minimale appliquée à tout un projet, un dossier ou une organisation, par exemple à chaque appel `generateContent` d'Agent Platform, sans modification du code. Voir [Évaluer et sécuriser une application générative](#evaluer-et-securiser).
+Configuration Model Armor minimale appliquée à tout un projet, un dossier ou une organisation, par exemple à chaque appel `generateContent` de Gemini platform, sans modification du code. Voir [Évaluer et sécuriser une application générative](#evaluer-et-securiser).
 
 ## Reclassement (reranking)
 
@@ -1284,19 +1288,19 @@ Recherche des plus proches voisins approchée : un index (ScaNN, HNSW, IVF) évi
 
 ## ScaNN (Scalable Nearest Neighbors)
 
-Algorithme de recherche de voisins approchée de Google Research, utilisé par Vector Search, l'index `scann` d'AlloyDB, les index vectoriels de Cloud SQL pour MySQL et l'index `TREE_AH` de BigQuery. Voir [RAG : ancrer les réponses dans ses données](#rag).
+Algorithme de recherche de voisins approchée de Google Research, utilisé par Vector search, l'index `scann` d'AlloyDB, les index vectoriels de Cloud SQL pour MySQL et l'index `TREE_AH` de BigQuery. Voir [RAG : ancrer les réponses dans ses données](#rag).
 
 ## RAG Engine
 
-Service géré de Gemini Enterprise Agent Platform qui assemble une chaîne RAG réglable : corpus, import, découpage, embeddings, base vectorielle au choix et outil de récupération pour Gemini. Voir [RAG : ancrer les réponses dans ses données](#rag).
+Service géré de Gemini platform qui assemble une chaîne RAG réglable : corpus, import, découpage, embeddings, base vectorielle au choix et outil de récupération pour Gemini. Voir [RAG : ancrer les réponses dans ses données](#rag).
 
-## Agent Retrieval
+## Agent retrieval
 
-Moteur de récupération géré de Gemini Enterprise Agent Platform, anciennement Vector Search 2.0 : collections d'objets JSON, embeddings calculés par le service, recherches vectorielle, plein texte et sémantique combinées. Voir [RAG : ancrer les réponses dans ses données](#rag).
+Moteur de récupération géré de Gemini platform, anciennement Vector Search 2.0 : collections d'objets JSON, embeddings calculés par le service, recherches vectorielle, plein texte et sémantique combinées. Voir [RAG : ancrer les réponses dans ses données](#rag).
 
-## Vector Search
+## Vector search
 
-Index de voisins approchés de Gemini Enterprise Agent Platform, anciennement Vertex AI Vector Search, servi sur un endpoint ; les documents sont stockés ailleurs. Voir [RAG : ancrer les réponses dans ses données](#rag).
+Index de voisins approchés de Gemini platform, anciennement Vertex AI Vector Search, servi sur un endpoint ; les documents sont stockés ailleurs. Voir [RAG : ancrer les réponses dans ses données](#rag).
 
 ## Type de tâche (task type)
 
@@ -1340,7 +1344,7 @@ Graphe de nœuds (agents, fonctions, outils) dont le routage est codé, pour imp
 
 ## Memory Bank
 
-Service d'Agent Platform qui extrait, par un modèle, les faits utiles des conversations d'un utilisateur et les restitue d'une session à l'autre. Voir [Construire un agent avec ADK](#construire-un-agent).
+Service de Gemini platform qui extrait, par un modèle, les faits utiles des conversations d'un utilisateur et les restitue d'une session à l'autre. Voir [Construire un agent avec ADK](#construire-un-agent).
 
 ## Identité d'agent (Agent Identity)
 
@@ -1348,15 +1352,15 @@ Principal IAM propre à un agent déployé, fondé sur SPIFFE et lié à l'ID de
 
 ## Agent Gateway
 
-Point d'entrée et de sortie du trafic des agents dans Agent Platform : il n'autorise que les destinations inscrites dans Agent Registry et accordées par IAM, et applique Model Armor. Voir [Déployer un agent](#deployer-un-agent).
+Point d'entrée et de sortie du trafic des agents dans Gemini platform : il n'autorise que les destinations inscrites dans Agent Registry et accordées par IAM, et applique Model Armor. Voir [Déployer un agent](#deployer-un-agent).
 
 ## Agent Registry
 
-Catalogue d'Agent Platform des agents, serveurs MCP, outils et points de terminaison autorisés dans une organisation. Voir [MCP et A2A : outils et agents interopérables](#protocoles-mcp-a2a).
+Catalogue de Gemini platform des agents, serveurs MCP, outils et points de terminaison autorisés dans une organisation. Voir [MCP et A2A : outils et agents interopérables](#protocoles-mcp-a2a).
 
 ## Agent Engine
 
-Nom que gardent la CLI ADK (`adk deploy agent_engine`), le fichier `.agent_engine_config.json` et l'API (`reasoningEngines`) pour Agent Runtime. Voir [Déployer un agent](#deployer-un-agent).
+Nom que gardent la CLI ADK (`adk deploy agent_engine`), le fichier `.agent_engine_config.json` et l'API (`reasoningEngines`) pour Agent runtime. Voir [Déployer un agent](#deployer-un-agent).
 
 ## Cible (Cloud Deploy target)
 
@@ -1576,7 +1580,7 @@ Ensemble versionné de règles, écrites en Python, TypeScript ou Rego, que Pulu
 
 ## Plafond de dépense (spend cap)
 
-Type de budget Cloud Billing, limité à un projet et à un service éligible (Gemini API, Gemini Enterprise Agent Platform, Cloud Run, Cloud Run functions) : au-delà du montant mensuel, tout nouvel usage du service est mis en pause jusqu'à la levée manuelle ou au mois suivant, sans suppression de ressources. Le déclenchement repose sur des coûts bruts estimés et n'est pas instantané. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
+Type de budget Cloud Billing, limité à un projet et à un service éligible (Gemini API, Gemini platform, Cloud Run, Cloud Run functions) : au-delà du montant mensuel, tout nouvel usage du service est mis en pause jusqu'à la levée manuelle ou au mois suivant, sans suppression de ressources. Le déclenchement repose sur des coûts bruts estimés et n'est pas instantané. Voir [Facturation, budgets et plafonds de coût](#facturation-et-budgets).
 
 ## Notification programmatique de budget
 
@@ -1724,7 +1728,7 @@ Analyse, par le load balancer, des réponses de chaque backend : ceux qui renvoi
 
 ## Clé d'autorisation (authorization key)
 
-Clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Destinée à l'exploration (mode express d'Agent Platform), type de clé par défaut de l'API Gemini, et limitée par une contrainte d'organisation active par défaut. Voir [Authentifier un appel à une API](#authentifier-un-appel).
+Clé API liée à un compte de service : l'appel est traité comme s'il venait de ce compte, à la manière d'un jeton d'accès longue durée. Destinée à l'exploration (mode express de Gemini platform), type de clé par défaut de l'API Gemini, et limitée par une contrainte d'organisation active par défaut. Voir [Authentifier un appel à une API](#authentifier-un-appel).
 
 ## Serveur de métadonnées
 
@@ -2098,7 +2102,7 @@ Lecture, depuis une stack Pulumi, des sorties publiées par une autre stack : c'
 
 Classe Python dérivée de `pulumi.ComponentResource` qui regroupe plusieurs ressources sous un même parent, pour les réutiliser comme un seul bloc. Voir [Pulumi GCP en Python](#pulumi-gcp-python).
 
-## Endpoint dédié (Agent Platform)
+## Endpoint dédié (Gemini platform)
 
 Endpoint d'inférence public doté de son propre nom DNS, isolé du trafic des autres clients. Il n'est pas compatible avec VPC Service Controls. Voir [Entraîner et servir un modèle](#entrainer-et-servir).
 
@@ -2444,15 +2448,15 @@ Entraînement d'un petit modèle, dit élève, à imiter un grand modèle, dit e
 
 ## Nœud-heure (node hour)
 
-Unité de facturation d'AutoML et des endpoints d'Agent Platform : une heure de calcul d'un nœud, décomptée par fractions. Le budget d'entraînement d'AutoML s'exprime en nœuds-heures (en milli-nœuds-heures dans l'API) et plafonne le coût, pas la durée. Voir [AutoML : entraîner sans code](#automl).
+Unité de facturation d'AutoML et des endpoints de Gemini platform : une heure de calcul d'un nœud, décomptée par fractions. Le budget d'entraînement d'AutoML s'exprime en nœuds-heures (en milli-nœuds-heures dans l'API) et plafonne le coût, pas la durée. Voir [AutoML : entraîner sans code](#automl).
 
 ## Modèle Edge (AutoML)
 
-Modèle d'image AutoML entraîné pour s'exécuter hors de Google Cloud : exporté en TF Lite, Core ML, TensorFlow.js ou conteneur, il ne se sert pas sur Agent Platform. Voir [AutoML : entraîner sans code](#automl).
+Modèle d'image AutoML entraîné pour s'exécuter hors de Google Cloud : exporté en TF Lite, Core ML, TensorFlow.js ou conteneur, il ne se sert pas sur Gemini platform. Voir [AutoML : entraîner sans code](#automl).
 
 ## Tabular Workflows
 
-Pipelines gérés d'Agent Platform qui exécutent AutoML tabulaire étape par étape (découpage, ingénierie des variables, recherche d'architecture, ensemble, distillation), chaque étape étant réglable. Voir [AutoML : entraîner sans code](#automl).
+Pipelines gérés de Gemini platform qui exécutent AutoML tabulaire étape par étape (découpage, ingénierie des variables, recherche d'architecture, ensemble, distillation), chaque étape étant réglable. Voir [AutoML : entraîner sans code](#automl).
 
 ## Matrice de confusion (confusion matrix)
 

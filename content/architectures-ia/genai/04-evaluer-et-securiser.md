@@ -2,7 +2,7 @@
 title: Évaluer et sécuriser une application générative
 ---
 
-Une application générative ne se teste pas comme du code déterministe : la même question produit des réponses différentes, et un changement de modèle ou de prompt peut tout décaler. Deux disciplines s'en chargent. L'**évaluation** mesure la qualité sur un jeu de cas représentatif, avant chaque changement puis en production. La **sécurisation** empile des contrôles indépendants autour du modèle : filtres, Model Armor, ancrage vérifié, gouvernance des données. Les deux s'appuient sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform).
+Une application générative ne se teste pas comme du code déterministe : la même question produit des réponses différentes, et un changement de modèle ou de prompt peut tout décaler. Deux disciplines s'en chargent. L'**évaluation** mesure la qualité sur un jeu de cas représentatif, avant chaque changement puis en production. La **sécurisation** empile des contrôles indépendants autour du modèle : filtres, Model Armor, ancrage vérifié, gouvernance des données. Les deux s'appuient sur [Gemini platform](#gemini-enterprise-agent-platform).
 
 > [!TIP]
 > **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Prompt Injection](https://tekio.org/memoria/#aisec-prompt-injection), [MemorIA ▸ LLM Guardrails](https://tekio.org/memoria/#aisec-llm-guardrails) · en local avec des outils libres : [ExemplIA ▸ Garde](https://tekio.org/exemplia/garde.html), [ExemplIA ▸ LLMOps](https://tekio.org/exemplia/llmops.html)
@@ -20,7 +20,7 @@ Le *Gen AI evaluation service* note les réponses d'un ou plusieurs modèles sur
 
 Les métriques gérées s'appellent par `types.RubricMetric` : `GENERAL_QUALITY` (défaut), `TEXT_QUALITY`, `INSTRUCTION_FOLLOWING`, `GROUNDING` (chaque phrase étiquetée *supported*, *unsupported*, *contradictory* ou *no_rad*, sans attribution nécessaire, au regard du contexte fourni), `SAFETY` (dans ses versions v3 et v4, 1 signale une violation et 0 aucune), et pour les agents `HALLUCINATION`, `TOOL_USE_QUALITY`, `MULTI_TURN_TASK_SUCCESS`. Chaque métrique est versionnée ; en épingler la version (`GENERAL_QUALITY(version="v3")`) garde des scores comparables d'une campagne à l'autre.
 
-L'évaluation passe par le client GenAI du SDK Agent Platform (`pip install "google-cloud-agentplatform[evaluation]"`, module `agentplatform`) :
+L'évaluation passe par le client GenAI du SDK Gemini platform (`pip install "google-cloud-agentplatform[evaluation]"`, module `agentplatform`) :
 
 ```python
 import pandas as pd
@@ -40,7 +40,7 @@ resultat.show()
 
 - **Ponctuelle ou comparative.** Une évaluation *pointwise* note chaque réponse seule ; une évaluation *pairwise* demande au juge laquelle de deux réponses est la meilleure. Le client GenAI ne propose pas de métriques *pairwise* : on compare deux modèles en passant leurs deux jeux de réponses à `evaluate()`, qui les note sur les mêmes rubriques. Le pipeline AutoSxS garde la comparaison par paires, sur des prédictions déjà produites.
 - **Modèle juge** (*autorater*) : la dernière version de la plupart des métriques gérées prend Gemini 4 Hydrogen comme juge (un appel pour `GROUNDING`) ; les métriques à rubriques adaptatives font en plus générer les rubriques par Gemini 4 Neon (pour `GENERAL_QUALITY`, un appel à Neon et cinq à Hydrogen). Les versions précédentes s'appuient sur Gemini 3.5 Flash, les plus anciennes sur Gemini 2.5, retiré. Un juge a ses biais : inversion des réponses pour neutraliser la position, échantillonnage multiple pour stabiliser la note, et validation du juge contre quelques centaines de notes humaines avant de lui faire confiance.
-- **Autres modèles.** `run_inference` appelle aussi un modèle tiers par LiteLLM, et la console évalue les modèles partenaires activés dans [Model Garden](#model-garden).
+- **Autres modèles.** `run_inference` appelle aussi un modèle tiers par LiteLLM, et la console évalue les modèles partenaires activés dans [Model garden](#model-garden).
 - **Volume.** `batch_evaluate()` lance une évaluation asynchrone sur un jeu stocké dans Cloud Storage. L'agent de service `service-PROJECT_NUMBER@gcp-sa-vertex-eval.iam.gserviceaccount.com` appelle les modèles juges.
 
 ## Hors ligne et en ligne
@@ -82,10 +82,10 @@ Le compte de service de la plateforme (`service-PROJECT_NUMBER@gcp-sa-aiplatform
 
 ## Ancrage et citations
 
-Une réponse ancrée cite ses sources : avec l'ancrage Google Search, Agent Search ou RAG Engine, `grounding_metadata` renvoie les passages utilisés (`grounding_chunks`) et le rattachement de chaque segment de réponse à ses sources (`grounding_supports`). Trois contrôles à combiner :
+Une réponse ancrée cite ses sources : avec l'ancrage Google Search, Agent search ou RAG Engine, `grounding_metadata` renvoie les passages utilisés (`grounding_chunks`) et le rattachement de chaque segment de réponse à ses sources (`grounding_supports`). Trois contrôles à combiner :
 
 - **Afficher les citations** et les liens vers les documents, pour que l'utilisateur vérifie. Avec Google Search, les suggestions de recherche renvoyées doivent être affichées, selon les conditions du service.
-- **Vérifier à l'exécution** : l'API *check grounding* d'[Agent Search](#agent-search) rend en moins de 500 ms un score de 0 à 1 et les citations de chaque affirmation d'une réponse au regard de faits fournis ; sous un seuil, on refuse ou on reformule.
+- **Vérifier à l'exécution** : l'API *check grounding* d'[Agent search](#agent-search) rend en moins de 500 ms un score de 0 à 1 et les citations de chaque affirmation d'une réponse au regard de faits fournis ; sous un seuil, on refuse ou on reformule.
 - **Mesurer hors ligne** avec la métrique `GROUNDING`, sur le contexte réellement récupéré (voir [RAG](#rag)).
 
 ## Gouvernance des données
@@ -96,7 +96,7 @@ Une réponse ancrée cite ses sources : avec l'ancrage Google Search, Agent Sear
 - **Minimisation.** Jeux de réglage, jeux d'évaluation, journaux de requêtes et traces ne gardent que les données utiles ; les données personnelles y entrent pseudonymisées par Sensitive Data Protection, qui peut aussi masquer ce que l'application écrit dans ses journaux ([Well-Architected Framework, sécurité](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/security)).
 - **Périmètre.** [VPC Service Controls](#vpc-service-controls) enferme l'API de la plateforme, les buckets et les tables dans un périmètre contre l'exfiltration ; l'accès privé passe par [Private Service Connect](#private-service-connect). Un nouveau périmètre se pose d'abord en [mode simulation](https://docs.cloud.google.com/vpc-service-controls/docs/dry-run-mode) (*dry run*) : les violations sont journalisées sans être bloquées, ce qui révèle les flux légitimes à autoriser.
 - **Chiffrement.** CMEK par [Cloud KMS](#cloud-kms) sur l'inférence en ligne, les lots et le réglage, selon le modèle ; le cache durable ne la prend pas en charge.
-- **Accès.** Une règle d'administration Model Garden limite les modèles utilisables à une liste validée ; `constraints/gcp.restrictEndpointUsage` bloque l'endpoint `global`.
+- **Accès.** Une règle d'administration Model garden limite les modèles utilisables à une liste validée ; `constraints/gcp.restrictEndpointUsage` bloque l'endpoint `global`.
 
 ## Matrice risque → contrôle
 
@@ -107,11 +107,11 @@ Une réponse ancrée cite ses sources : avec l'ancrage Google Search, Agent Sear
 | Fuite de données personnelles | Sensitive Data Protection, ou filtre données sensibles de Model Armor | Filtre `SPII` non configurable |
 | Réponse inventée (*hallucination*) | Ancrage (RAG, Google Search) avec citations | *Check grounding* en ligne ; métrique `GROUNDING` hors ligne |
 | Hors sujet, contraire à la marque | Instructions système | Gemini comme filtre ; rubriques adaptatives |
-| Régression après un changement de modèle | Jeu d'évaluation hors ligne dans la CI | Épinglage des versions de modèle et de métrique ; déploiement progressif sur une part des utilisateurs (répartition du trafic de Cloud Run, ou d'Agent Runtime [!PREVERSION]) |
+| Régression après un changement de modèle | Jeu d'évaluation hors ligne dans la CI | Épinglage des versions de modèle et de métrique ; déploiement progressif sur une part des utilisateurs (répartition du trafic de Cloud Run, ou d'Agent runtime [!PREVERSION]) |
 | Dérive en production | Moniteurs en ligne, alertes Cloud Monitoring | Retour utilisateur versé au jeu hors ligne |
 | Exfiltration vers un projet tiers | VPC Service Controls | Private Service Connect ; journaux d'audit |
 | Traitement hors juridiction | Endpoint régional ou `us` / `eu` | Blocage de `global` par règle d'administration |
-| Modèle non validé utilisé par une équipe | Règle d'administration Model Garden | IAM `roles/aiplatform.user` limité aux comptes de service des applications |
+| Modèle non validé utilisé par une équipe | Règle d'administration Model garden | IAM `roles/aiplatform.user` limité aux comptes de service des applications |
 | URL malveillante dans une réponse | Filtre URL de Model Armor | Aucun rendu automatique des liens |
 | Abus de volume : déni de service, extraction du modèle par requêtes en masse, facture qui s'emballe | Authentification et limites de débit par consommateur ([Apigee](#apigee), [API Gateway](#api-gateway)) | Alertes sur les pics de volume et les motifs de requêtes anormaux ([Well-Architected Framework, sécurité](https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/security)) |
 

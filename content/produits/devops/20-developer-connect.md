@@ -47,7 +47,7 @@ Service de connexion entre Google Cloud et les outils de gestion de code source 
 - **Insights** : des entrées de journal d'événements de déploiement, envoyées à Cloud Logging, qui relient runtime, artefact déployé, provenance de la construction, fichiers sources et dépendances. Gemini Cloud Assist s'en sert pour remonter à la cause d'un incident.
 - **Facturation** : le service lui-même n'est pas facturé. Seul le trafic sortant du proxy Git l'est, au tarif du transfert de données inter-région, avec 10 Go gratuits par mois.
 
-Les produits qui consomment ces connexions : déclencheurs [Cloud Build](#cloud-build), Cloud Run, Firebase App Hosting, Dataform, Application Design Center, App Lifecycle Manager, Agent Runtime, la personnalisation de code de Gemini Code Assist et son agent de revue.
+Les produits qui consomment ces connexions : déclencheurs [Cloud Build](#cloud-build), Cloud Run, Firebase App Hosting, Dataform, Application Design Center, App Lifecycle Manager, Agent runtime, la personnalisation de code de Gemini Code Assist et son agent de revue.
 
 ## À quoi ça sert
 

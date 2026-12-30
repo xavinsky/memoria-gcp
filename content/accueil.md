@@ -13,7 +13,7 @@ Un modèle ou un agent ne sert à rien seul. En production, il lui faut des donn
 accessibles, une identité et des droits, un endroit où s'exécuter, une chaîne de livraison, de la
 surveillance et un budget tenu. Le site suit donc l'IA de bout en bout :
 
-- **Le modèle** : choisir entre Gemini, un modèle ouvert de [Model Garden](#model-garden),
+- **Le modèle** : choisir entre Gemini, un modèle ouvert de [Model garden](#model-garden),
   [BigQuery ML](#bigquery-ml) ou un modèle entraîné soi-même ; l'appeler, l'ancrer dans ses données,
   l'évaluer, le régler.
 - **L'agent** : le construire avec ADK, lui donner des outils par MCP, le faire dialoguer avec
@@ -37,7 +37,7 @@ et décrit chaque service sans le comparer aux autres.
 | Plateforme | Well-Architected Framework, fondations, facturation, résilience, calcul, réseau, IAM et sécurité, exploitation | [Le Well-Architected Framework](#well-architected) |
 | Syntaxes | `gcloud`, `bq`, `gcloud storage`, GoogleSQL, BigQuery ML, Apache Beam, SDK `google-genai`, Pulumi, au format objectif → syntaxe → résultat | [gcloud : contexte et configuration](#gcloud-config) |
 | APIs & SDK | Bibliothèques clientes Python, authentification, erreurs et quotas, APIs de parole, vision, langue et documents | [Bibliothèques clientes Python](#bibliotheques-clientes) |
-| Produits | Une fiche par service : ce que c'est, à quoi ça sert, quand l'éviter, alternatives en logiciel libre, schéma d'intégration, liens vers la documentation | [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) |
+| Produits | Une fiche par service : ce que c'est, à quoi ça sert, quand l'éviter, alternatives en logiciel libre, schéma d'intégration, liens vers la documentation | [Gemini platform](#gemini-enterprise-agent-platform) |
 | LexiquIA | Termes, sigles et anciens noms de produits, reliés à la section qui les détaille | [LexiquIA](#lexique) |
 | Refs | Points d'entrée de la documentation officielle | [Documentation Google Cloud](#documentation-google-cloud) |
 
@@ -47,7 +47,7 @@ et décrit chaque service sans le comparer aux autres.
   [Appeler Gemini depuis du code](#appeler-gemini), [Authentifier un appel](#authentifier-un-appel),
   [Évaluer et sécuriser](#evaluer-et-securiser), [Conformité d'une application générative](#conformite-ia),
   et l'[architecture de référence](#reference-application) qui les assemble.
-- **Répondre à partir de ses propres documents** : [RAG](#rag), [Agent Search](#agent-search),
+- **Répondre à partir de ses propres documents** : [RAG](#rag), [Agent search](#agent-search),
   [Document AI](#document-ai).
 - **Construire un agent** : [Construire un agent avec ADK](#construire-un-agent),
   [MCP et A2A](#protocoles-mcp-a2a), [Déployer un agent](#deployer-un-agent).

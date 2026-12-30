@@ -60,7 +60,7 @@ Des accélérateurs NVIDIA attachés à des instances [Compute Engine](#compute-
 - Calcul haute performance : dynamique moléculaire, mécanique des fluides, chimie quantique, astrophysique, météorologie.
 - Charges graphiques : rendu, transcodage vidéo, stations de travail virtuelles à distance avec les licences vWS.
 
-**À éviter** pour un entraînement à grande échelle sur des centaines d'accélérateurs, où la densité et la fiabilité du cluster comptent plus que la machine : passer par [AI Hypercomputer](#ai-hypercomputer), qui provisionne des blocs de nœuds interconnectés. Les charges dominées par le calcul matriciel, sans opération personnalisée dans la boucle d'entraînement, sont le terrain de [Cloud TPU](#cloud-tpu). Enfin, pour entraîner un modèle sans gérer d'infrastructure, les jobs d'entraînement de [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) allouent les accélérateurs à la demande.
+**À éviter** pour un entraînement à grande échelle sur des centaines d'accélérateurs, où la densité et la fiabilité du cluster comptent plus que la machine : passer par [AI Hypercomputer](#ai-hypercomputer), qui provisionne des blocs de nœuds interconnectés. Les charges dominées par le calcul matriciel, sans opération personnalisée dans la boucle d'entraînement, sont le terrain de [Cloud TPU](#cloud-tpu). Enfin, pour entraîner un modèle sans gérer d'infrastructure, les jobs d'entraînement de [Gemini platform](#gemini-enterprise-agent-platform) allouent les accélérateurs à la demande.
 
 ## Alternatives en logiciel libre
 

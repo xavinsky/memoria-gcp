@@ -12,7 +12,7 @@ schema:
     human: {label: Conseiller, sub: escalade, external: true, x: 8, y: 216, w: 136}
     cx: {label: CX Agent Studio, sub: "agent racine + sous-agents", icon: categories/agents, focus: true, x: 190, y: 100, w: 230, h: 72}
     tools: {label: Cloud Run, sub: "outil OpenAPI, serveur MCP", icon: produits/cloud-run, x: 470, y: 26, w: 260}
-    ds: {label: Agent Search, sub: "base de connaissances", icon: categories/agents, x: 470, y: 110, w: 260}
+    ds: {label: Agent search, sub: "base de connaissances", icon: categories/agents, x: 470, y: 110, w: 260}
     bq: {label: BigQuery, sub: "historique, évaluation", icon: produits/bigquery, x: 470, y: 194, w: 260}
   flows:
     - {from: dev, to: cx, to_offset: -20, control: true, text: "Construction de l'arbre d'agents, des instructions et des outils dans le constructeur visuel, puis déploiement d'une version sur un canal"}
@@ -63,7 +63,7 @@ Atelier de construction d'agents conversationnels à faible code, brique de **Ge
 - Agent commercial ou d'assistance branché sur les API métier, capable d'agir et pas seulement de répondre.
 - Prolongement d'un agent Dialogflow CX existant : ses *flows* sont appelés depuis l'application d'agents (dans les régions compatibles), à côté des nouveaux agents. La reprise n'est pas un remplacement à l'identique.
 
-**À éviter** quand l'agent doit s'intégrer à du code applicatif, être testé et livré par la chaîne CI/CD du dépôt : écrire l'agent avec l'ADK et le déployer sur Agent Runtime dans [Gemini platform](#gemini-enterprise-agent-platform). À éviter aussi pour un assistant interne aux salariés, branché sur les outils de l'entreprise : c'est le terrain de [Gemini Enterprise app](#gemini-enterprise-app).
+**À éviter** quand l'agent doit s'intégrer à du code applicatif, être testé et livré par la chaîne CI/CD du dépôt : écrire l'agent avec l'ADK et le déployer sur Agent runtime dans [Gemini platform](#gemini-enterprise-agent-platform). À éviter aussi pour un assistant interne aux salariés, branché sur les outils de l'entreprise : c'est le terrain de [Gemini Enterprise app](#gemini-enterprise-app).
 
 ## Alternatives en logiciel libre
 

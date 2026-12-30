@@ -14,7 +14,7 @@ Instructions et fonctions de BigQuery ML, du `CREATE MODEL` aux fonctions `AI.*`
 | Créer ou remplacer un modèle | ``CREATE OR REPLACE MODEL `PROJECT_ID.DATASET.MODELE` OPTIONS (MODEL_TYPE = 'LOGISTIC_REG', INPUT_LABEL_COLS = ['resilie']) AS SELECT * FROM DATASET.TABLE`` | Toutes les colonnes du `SELECT` autres que l'étiquette servent de variables ; aussi `CREATE MODEL IF NOT EXISTS` |
 | Régression linéaire | `MODEL_TYPE = 'LINEAR_REG'` | Poids lisibles par `ML.WEIGHTS` |
 | Classification binaire ou multiclasse | `MODEL_TYPE = 'LOGISTIC_REG', AUTO_CLASS_WEIGHTS = TRUE` | Pondère les classes rares |
-| Arbres boostés (XGBoost) | `MODEL_TYPE = 'BOOSTED_TREE_CLASSIFIER'` ou `'BOOSTED_TREE_REGRESSOR'`, `MAX_TREE_DEPTH = 6, SUBSAMPLE = 0.8` | Aussi `RANDOM_FOREST_*`, `DNN_*` ; entraînés sur Agent Platform |
+| Arbres boostés (XGBoost) | `MODEL_TYPE = 'BOOSTED_TREE_CLASSIFIER'` ou `'BOOSTED_TREE_REGRESSOR'`, `MAX_TREE_DEPTH = 6, SUBSAMPLE = 0.8` | Aussi `RANDOM_FOREST_*`, `DNN_*` ; entraînés sur Gemini platform |
 | AutoML tabulaire | `MODEL_TYPE = 'AUTOML_CLASSIFIER'` ou `'AUTOML_REGRESSOR'`, `BUDGET_HOURS = 1.0` | Recherche automatique du modèle, dans la limite du budget d'heures |
 | Segmentation | `MODEL_TYPE = 'KMEANS', NUM_CLUSTERS = 5` | Sans étiquette ; `ML.PREDICT` renvoie `centroid_id`, `ML.CENTROIDS` les centres |
 | Recommandation | `MODEL_TYPE = 'MATRIX_FACTORIZATION', FEEDBACK_TYPE = 'IMPLICIT', USER_COL = 'client', ITEM_COL = 'produit', RATING_COL = 'nb_vues'` | `EXPLICIT` pour des notes ; prédiction par `ML.RECOMMEND` ; réservation obligatoire |

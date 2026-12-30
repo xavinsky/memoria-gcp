@@ -2,7 +2,7 @@
 title: Régler un modèle Gemini
 ---
 
-Le réglage (*tuning*) modifie le comportement d'un modèle Gemini à partir de ses propres exemples. C'est le dernier échelon de l'adaptation, après le prompting et le RAG (voir [Choisir un modèle génératif](#choisir-un-modele)) : on n'y monte que lorsqu'une évaluation montre que les échelons précédents ne suffisent pas. Le réglage de Gemini n'existe que dans [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) ; la Gemini Developer API et AI Studio n'en proposent pas.
+Le réglage (*tuning*) modifie le comportement d'un modèle Gemini à partir de ses propres exemples. C'est le dernier échelon de l'adaptation, après le prompting et le RAG (voir [Choisir un modèle génératif](#choisir-un-modele)) : on n'y monte que lorsqu'une évaluation montre que les échelons précédents ne suffisent pas. Le réglage de Gemini n'existe que dans [Gemini platform](#gemini-enterprise-agent-platform) ; la Gemini Developer API et AI Studio n'en proposent pas.
 
 > [!TIP]
 > **Ailleurs sur tekio.org** — les méthodes mesurées sur un modèle ouvert : [AmeliorIA ▸ Fine-tuning supervisé](https://tekio.org/amelioria/fine-tuning-supervise.html), [AmeliorIA ▸ Optimisation des préférences](https://tekio.org/amelioria/optimisation-preferences.html)
@@ -122,9 +122,9 @@ Un modèle réglé ne se transporte pas vers une nouvelle version de Gemini : il
 
 ## Régler un modèle ouvert
 
-Quand il faut posséder les poids, le choix passe par [Model Garden](#model-garden) :
+Quand il faut posséder les poids, le choix passe par [Model garden](#model-garden) :
 
-- **Réglage géré** (SDK Agent Platform, `vertexai.tuning.sft`) : Gemma 4 (E2B à 31B) en LoRA, Gemma 3, Qwen 3 à 3.8, Llama 3.1 à 3.3 et 4 Scout, GLM 4.7 Flash, en réglage complet ou LoRA selon le modèle. Formats `prompt`/`completion`, `messages` ou `contents`. Le job se lance de préférence sur `global`, qui choisit une région disposant d'accélérateurs. La **distillation** (par `google-genai`) fait produire les réponses par GLM 5.2 en MaaS pour entraîner un Qwen 3 ou un Gemma 3.
+- **Réglage géré** (SDK Gemini platform, `vertexai.tuning.sft`) : Gemma 4 (E2B à 31B) en LoRA, Gemma 3, Qwen 3 à 3.8, Llama 3.1 à 3.3 et 4 Scout, GLM 4.7 Flash, en réglage complet ou LoRA selon le modèle. Formats `prompt`/`completion`, `messages` ou `contents`. Le job se lance de préférence sur `global`, qui choisit une région disposant d'accélérateurs. La **distillation** (par `google-genai`) fait produire les réponses par GLM 5.2 en MaaS pour entraîner un Qwen 3 ou un Gemma 3.
 - **Entraînement personnalisé** : dans un job [Managed Training](#entrainer-et-servir), avec PEFT (LoRA, QLoRA) ou Axolotl (exemples et conteneurs du dépôt `vertex-ai-samples`), puis déploiement des poids sur un endpoint. C'est la voie pour une méthode, un modèle ou un matériel que le réglage géré ne couvre pas.
 
 Le modèle ouvert réglé se sert sur un endpoint facturé à l'heure tant qu'il existe, là où Gemini réglé se paie au jeton.
@@ -147,6 +147,6 @@ Tous ces outils règlent des modèles aux poids libres (Gemma 4, Qwen3, Mistral)
 - **TRL** (Apache 2.0, Hugging Face) : les trois méthodes de la plateforme, `SFTTrainer` pour le supervisé, `DPOTrainer` et `KTOTrainer` pour la préférence, `GRPOTrainer` et `RLOOTrainer` pour le renforcement avec des fonctions de récompense écrites en Python, plus un `DistillationTrainer`.
 - **PEFT** (Apache 2.0, Hugging Face) : LoRA, QLoRA et autres adaptateurs ; le rang de LoRA joue le rôle de la taille d'adaptateur. L'adaptateur se garde et se charge à part du modèle de base, ce qui permet de servir plusieurs réglages sur les mêmes poids.
 - **Unsloth** (Apache 2.0 pour la bibliothèque, AGPL-3.0 pour l'interface Studio, dépendance `unsloth-zoo` en LGPL-3.0) : LoRA, QLoRA et GRPO accélérés et économes en mémoire, pour régler un modèle de taille moyenne sur un seul GPU.
-- **Axolotl** (Apache 2.0) : un fichier YAML décrit le modèle, le jeu et la méthode (supervisé, DPO, GRPO, LoRA, QLoRA), exécutés sur un ou plusieurs GPU ; Model Garden publie un conteneur d'entraînement qui l'emploie.
+- **Axolotl** (Apache 2.0) : un fichier YAML décrit le modèle, le jeu et la méthode (supervisé, DPO, GRPO, LoRA, QLoRA), exécutés sur un ou plusieurs GPU ; Model garden publie un conteneur d'entraînement qui l'emploie.
 - **LLaMA-Factory** (Apache 2.0) : interface web et ligne de commande pour le supervisé, la préférence et LoRA sur plus d'une centaine de modèles, au plus près de la console de réglage.
 - **verl** (Apache 2.0) et **OpenRLHF** (Apache 2.0) : réglage par renforcement distribué sur plusieurs nœuds, pour les gros modèles et les longues boucles d'échantillonnage.

@@ -25,7 +25,7 @@ schema:
 captures:
   - image: https://docs.cloud.google.com/static/gemini/platform/images/scale/agent-engine-dashboard.png
     page: https://docs.cloud.google.com/gemini/platform/scale/runtime/manage-deployed-agents
-    legende: "Tableau de bord des agents déployés sur Agent Runtime"
+    legende: "Tableau de bord des agents déployés sur Agent runtime"
 docs:
   Page produit: https://cloud.google.com/gemini/platform
   Documentation: https://docs.cloud.google.com/gemini/platform
@@ -45,8 +45,8 @@ docs:
 
 Plateforme unifiée d'apprentissage automatique et d'agents : elle couvre le cycle de vie complet, de l'accès aux modèles de fondation jusqu'au déploiement et à la surveillance en production. La documentation l'organise en quatre piliers.
 
-- **Build** — construire. **Agent Development Kit** (ADK), cadre modulaire et indépendant du modèle ; **Studio**, atelier visuel à faible code ; **Agent Garden** [!PREVERSION], bibliothèque d'exemples d'agents prêts à adapter ; **Model Garden** (voir [Model Garden](#model-garden)) ; **RAG Engine** et **Vector Search** pour brancher des données privées sur un modèle ; **Managed Agents API** [!PREVERSION], pilotée par configuration, qui exécute l'agent dans un bac à sable géré.
-- **Scale** — mettre à l'échelle. **Agent Runtime** est le runtime managé où l'on déploie un agent ; **Sessions** conserve l'état d'une conversation, **Memory Bank** la mémoire persistante d'un utilisateur d'une session à l'autre, **Code Execution** exécute du Python généré dans un bac à sable.
+- **Build** — construire. **Agent Development Kit** (ADK), cadre modulaire et indépendant du modèle ; **Studio**, atelier visuel à faible code ; **Agent Garden** [!PREVERSION], bibliothèque d'exemples d'agents prêts à adapter ; **Model garden** (voir [Model garden](#model-garden)) ; **RAG Engine** et **Vector search** pour brancher des données privées sur un modèle ; **Managed Agents API** [!PREVERSION], pilotée par configuration, qui exécute l'agent dans un bac à sable géré.
+- **Scale** — mettre à l'échelle. **Agent runtime** est le runtime managé où l'on déploie un agent ; **Sessions** conserve l'état d'une conversation, **Memory Bank** la mémoire persistante d'un utilisateur d'une session à l'autre, **Code Execution** exécute du Python généré dans un bac à sable.
 - **Govern** — gouverner. **Agent Registry** catalogue agents, outils et serveurs MCP ; **Agent Identity** donne une identité propre à chaque agent ; **Agent Gateway** est le point d'application des règles sur les appels d'outils ; s'y ajoutent les politiques de protection du contenu et l'analyse de vulnérabilités.
 - **Optimize** — évaluer et affiner. Service d'évaluation (*autoraters* multi-tours, évaluation en ligne sur le trafic réel), simulation de conversations, traçage unifié, optimisation automatique des instructions.
 
@@ -61,8 +61,8 @@ La facturation suit les ressources consommées : temps de calcul des jobs d'entr
 
 - Entraîner, versionner et servir des modèles maison, avec une chaîne MLOps reproductible (pipelines, registre, évaluation, surveillance).
 - Appeler les modèles Gemini et les autres modèles du catalogue depuis une application, sans gérer de serveur d'inférence.
-- Construire des agents : outillage (ADK, Studio), exécution (Agent Runtime, sessions, mémoire), gouvernance (identité, passerelle) et évaluation.
-- Brancher des données privées sur un modèle en RAG, via RAG Engine, Vector Search ou [Agent Search](#agent-search).
+- Construire des agents : outillage (ADK, Studio), exécution (Agent runtime, sessions, mémoire), gouvernance (identité, passerelle) et évaluation.
+- Brancher des données privées sur un modèle en RAG, via RAG Engine, Vector search ou [Agent search](#agent-search).
 
 **À éviter** quand les données sont déjà dans un entrepôt et que le besoin s'exprime en SQL : BigQuery ML entraîne et appelle les modèles sans sortir de l'entrepôt (voir [BigQuery](#bigquery)). Pour servir un modèle ouvert à coût maîtrisé sur une infrastructure que l'on administre déjà, un déploiement vLLM sur GKE évite les frais de gestion que l'inférence managée ajoute au prix des machines. Pour donner un assistant clé en main aux salariés, sans développement, préférer [Gemini Enterprise app](#gemini-enterprise-app).
 

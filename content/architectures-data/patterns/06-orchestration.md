@@ -16,7 +16,7 @@ Un orchestrateur décide **quand** un traitement démarre et **dans quel ordre**
 | **[Workflows](#workflows)** | Appel HTTP, Cloud Scheduler, Eventarc | YAML ou JSON, étapes et connecteurs | Séquence, conditions, branches parallèles | `try`/`retry` par étape ; pas de rattrapage | Rien, facturé à l'étape exécutée | Enchaîner quelques API, attendre un rappel |
 | **[Eventarc](#eventarc)** | Événement Google Cloud (objet déposé, journal d'audit, message) | Déclencheur filtré vers une cible | Aucune : il route, la cible enchaîne | Messages conservés 24 heures, avec délai exponentiel entre les réessais | Événements Google : rien au-delà du transport Pub/Sub (édition Standard) | Réagir à l'arrivée d'un fichier |
 | **[Managed Airflow](#managed-service-for-apache-airflow)** | Horaire, manuel, API, événement (*assets* en Airflow 3) | DAG Python, opérateurs | Graphe riche, capteurs, dépendances entre DAG, systèmes tiers | Réessais par tâche, *catchup* et *backfill* | Environnement facturé en continu (DCU-heures) | Pipeline multisystème avec historique à rejouer |
-| **[Agent Platform Pipelines](#gemini-enterprise-agent-platform)** | Manuel, API, planification | Kubeflow Pipelines ou TFX | Étapes ML, artefacts et lignage | Cache des étapes déjà calculées | Rien, facturé à l'exécution | Entraîner, évaluer, déployer un modèle |
+| **[Pipelines de Gemini platform](#gemini-enterprise-agent-platform)** | Manuel, API, planification | Kubeflow Pipelines ou TFX | Étapes ML, artefacts et lignage | Cache des étapes déjà calculées | Rien, facturé à l'exécution | Entraîner, évaluer, déployer un modèle |
 
 La CLI (`gcloud composer`) et les URL de documentation de Managed Service for Apache Airflow emploient le nom Cloud Composer.
 
@@ -146,7 +146,7 @@ L'appel à `workflowInvocations` rend la main dès que l'exécution Dataform est
 - **Eventarc (objet déposé dans Cloud Storage) → Workflows** : charger un fichier dès son arrivée, puis déclencher la suite. Un seul traitement suffit ? Eventarc vers un service Cloud Run ; un job Cloud Run comme cible directe demande Eventarc Advanced.
 - **Airflow → Dataflow, Spark, Dataform, BigQuery** : Airflow ordonne, chaque moteur calcule. Le graphe SQL reste dans Dataform, qu'une tâche Airflow déclenche, plutôt que d'éclater des dizaines de requêtes en tâches.
 - **Requête planifiée seule** : une table d'agrégat qui ne dépend de rien d'autre. Dès que deux requêtes dépendent l'une de l'autre, passer à Dataform.
-- **Agent Platform Pipelines** pour l'entraînement et le déploiement de modèles, déclenché par Airflow ou Workflows quand il s'insère dans une chaîne data plus large.
+- **Pipelines de Gemini platform** pour l'entraînement et le déploiement de modèles, déclenché par Airflow ou Workflows quand il s'insère dans une chaîne data plus large.
 
 ## Pièges
 
@@ -167,4 +167,4 @@ L'appel à `workflowInvocations` rend la main dès que l'exécution Dataform est
 - **Kestra** (Apache 2.0) : workflows déclarés en YAML avec déclencheurs horaires et événementiels (fichier déposé, message, webhook) ; il couvre à la fois le terrain de Workflows avec Eventarc et celui d'Airflow.
 - **Argo Workflows** (Apache 2.0) : DAG de conteneurs sur Kubernetes, décrits en YAML ; chaque étape tourne dans son propre pod ; seul le contrôleur (et le serveur d'interface) reste déployé dans le cluster.
 - **Temporal** (MIT) : workflows durables écrits dans un vrai langage, avec réessais, signaux et attentes de plusieurs jours ; l'équivalent des attentes longues de Workflows, au prix d'un serveur et d'une base à exploiter.
-- **Kubeflow Pipelines** (Apache 2.0) : pipelines de ML sur Kubernetes, avec artefacts, lignage et cache des étapes ; c'est le format qu'exécute Agent Platform Pipelines.
+- **Kubeflow Pipelines** (Apache 2.0) : pipelines de ML sur Kubernetes, avec artefacts, lignage et cache des étapes ; c'est le format qu'exécute Pipelines de Gemini platform.

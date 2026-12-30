@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img" aria-label="Chaîne CI/CD data et IA : un dépôt Git, une chaîne d'intégration, puis quatre artefacts déployés vers Dataform, Managed Airflow, Dataflow et Agent Platform Pipelines">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img" aria-label="Chaîne CI/CD data et IA : un dépôt Git, une chaîne d'intégration, puis quatre artefacts déployés vers Dataform, Managed Airflow, Dataflow et Gemini platform Pipelines">
   <!-- Liaisons -->
   <path class="flow-line" d="M120 168 H165"/>
   <path class="flow-line" d="M295 168 H330 M330 48 V288 M330 48 H470 M330 128 H470 M330 208 H470 M330 288 H470"/>
@@ -42,7 +42,7 @@
   <text class="edge-text" x="630" y="223">modèle Flex : Artifact Registry + Cloud Storage</text>
 
   <rect class="flow-box leaf" x="470" y="260" width="320" height="56"/>
-  <text class="flow-label leaf-label" x="630" y="284" text-anchor="middle">Agent Platform Pipelines</text>
+  <text class="flow-label leaf-label" x="630" y="284" text-anchor="middle">Gemini platform Pipelines</text>
   <text class="edge-text" x="630" y="303">modèle KFP dans Artifact Registry</text>
 
   <!-- Promotion -->

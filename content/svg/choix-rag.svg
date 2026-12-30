@@ -44,7 +44,7 @@
   <rect class="flow-box leaf" x="12" y="282" width="136" height="40"/>
   <text class="flow-label leaf-label" x="80" y="307" text-anchor="middle">Google Search</text>
   <rect class="flow-box leaf" x="160" y="282" width="136" height="40"/>
-  <text class="flow-label leaf-label" x="228" y="307" text-anchor="middle">Agent Search</text>
+  <text class="flow-label leaf-label" x="228" y="307" text-anchor="middle">Agent search</text>
   <rect class="flow-box leaf" x="308" y="282" width="136" height="40"/>
   <text class="flow-label leaf-label" x="376" y="307" text-anchor="middle">RAG Engine</text>
   <rect class="flow-box leaf" x="456" y="282" width="136" height="40"/>
@@ -52,5 +52,5 @@
   <rect class="flow-box leaf" x="604" y="282" width="136" height="40"/>
   <text class="flow-label leaf-label" x="672" y="307" text-anchor="middle">AlloyDB, Spanner</text>
   <rect class="flow-box leaf" x="752" y="282" width="136" height="40"/>
-  <text class="flow-label leaf-label" x="820" y="307" text-anchor="middle">Agent Retrieval</text>
+  <text class="flow-label leaf-label" x="820" y="307" text-anchor="middle">Agent retrieval</text>
 </svg>

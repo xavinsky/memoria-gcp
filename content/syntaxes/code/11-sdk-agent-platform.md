@@ -1,10 +1,10 @@
 ---
-title: "SDK Agent Platform : entraînement, modèles, endpoints"
+title: "SDK Gemini platform : entraînement, modèles, endpoints"
 subgroup: IA
 type: syntax
 ---
 
-Deux paquets Python couvrent [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) hors appels à Gemini. `google-cloud-aiplatform` (version 2.13, `from google.cloud import aiplatform`) porte l'entraînement, le registre de modèles, les endpoints, les pipelines et Experiments. `google-cloud-agentplatform` (version 2.13, `import agentplatform`) porte Agent Runtime et le service d'évaluation, par un client `agentplatform.Client`. `vertexai.Client` et `client.agent_engines` [!DECONSEILLE], du paquet `google-cloud-aiplatform`, sont dépréciés au profit de ce client. Gemini lui-même s'appelle par le SDK `google-genai` (voir [SDK google-genai](#sdk-google-genai)).
+Deux paquets Python couvrent [Gemini platform](#gemini-enterprise-agent-platform) hors appels à Gemini. `google-cloud-aiplatform` (version 2.13, `from google.cloud import aiplatform`) porte l'entraînement, le registre de modèles, les endpoints, les pipelines et Experiments. `google-cloud-agentplatform` (version 2.13, `import agentplatform`) porte Agent runtime et le service d'évaluation, par un client `agentplatform.Client`. `vertexai.Client` et `client.agent_engines` [!DECONSEILLE], du paquet `google-cloud-aiplatform`, sont dépréciés au profit de ce client. Gemini lui-même s'appelle par le SDK `google-genai` (voir [SDK google-genai](#sdk-google-genai)).
 
 ### Initialisation
 
@@ -23,7 +23,7 @@ Deux paquets Python couvrent [Gemini Enterprise Agent Platform](#gemini-enterpri
 | Job depuis une image maison | `aiplatform.CustomJob(display_name="train", worker_pool_specs=[{"machine_spec": {"machine_type": "n2-standard-8"}, "replica_count": 1, "container_spec": {"image_uri": "REGION-docker.pkg.dev/PROJECT_ID/ml/train:1.0", "args": ["--epochs=10"]}}])` | Contrôle total du conteneur ; plusieurs pools pour le distribué |
 | Lancer le job | `job.run(service_account="SA@PROJECT_ID.iam.gserviceaccount.com", timeout=7200, sync=True)` | `sync=False` rend la main tout de suite ; `job.wait()` pour attendre |
 | Lancer en Spot | `job.run(..., scheduling_strategy=custom_job.Scheduling.Strategy.SPOT)` (`from google.cloud.aiplatform.compat.types import custom_job`) | VM préemptibles moins chères ; prévoir des points de contrôle |
-| Ajouter un GPU | `machine_type="g2-standard-8", accelerator_type="NVIDIA_L4", accelerator_count=1` | Quota GPU d'Agent Platform, distinct de celui de Compute Engine |
+| Ajouter un GPU | `machine_type="g2-standard-8", accelerator_type="NVIDIA_L4", accelerator_count=1` | Quota GPU de Gemini platform, distinct de celui de Compute Engine |
 | Entraîner et inscrire au registre | `aiplatform.CustomContainerTrainingJob(display_name=..., container_uri=IMAGE_TRAIN, model_serving_container_image_uri=IMAGE_SERVE).run(model_display_name="churn", machine_type=...)` | Renvoie un `Model` inscrit au registre ; le code écrit dans `$AIP_MODEL_DIR` |
 | [!DECONSEILLE] Variante avec script Python | `aiplatform.CustomTrainingJob(display_name=..., script_path="train.py", container_uri=..., model_serving_container_image_uri=...)` | N'accepte que les conteneurs prédéfinis d'entraînement, tous après leur [fin de disponibilité](https://docs.cloud.google.com/gemini/platform/machine-learning/framework-support-policy) : utiliser `CustomContainerTrainingJob` |
 | Recherche d'hyperparamètres | `aiplatform.HyperparameterTuningJob(display_name=..., custom_job=job, metric_spec={"auc": "maximize"}, parameter_spec={"lr": hpt.DoubleParameterSpec(min=1e-4, max=1e-1, scale="log")}, max_trial_count=20, parallel_trial_count=4).run()` | `from google.cloud.aiplatform import hyperparameter_tuning as hpt` ; le code rapporte la métrique par `cloudml-hypertune` |
@@ -75,7 +75,7 @@ Deux paquets Python couvrent [Gemini Enterprise Agent Platform](#gemini-enterpri
 | Journalisation automatique | `aiplatform.autolog()` | Capte paramètres et métriques de scikit-learn, XGBoost, Keras… |
 | Clore le run, comparer | `aiplatform.end_run()`, `aiplatform.get_experiment_df("churn")` | DataFrame pandas, une ligne par run |
 
-### Agent Runtime et évaluation (`agentplatform`)
+### Agent runtime et évaluation (`agentplatform`)
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|

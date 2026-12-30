@@ -6,7 +6,7 @@ Un modèle en production se dégrade sans que son code change : les données qu'
 
 ![Boucle MLOps : du dépôt Git au réentraînement](../../svg/boucle-mlops.svg)
 
-Toutes les briques appartiennent à [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform), sous des noms de la forme « Agent Platform Pipelines » (ex-Vertex AI Pipelines), « Experiments », « Feature Store ». Le SDK reste `google-cloud-aiplatform` (`from google.cloud import aiplatform`) ; les pipelines s'écrivent avec le SDK Kubeflow Pipelines, `kfp`. L'entraînement et le service sont détaillés dans [Entraîner et servir un modèle](#entrainer-et-servir).
+Toutes les briques appartiennent à [Gemini platform](#gemini-enterprise-agent-platform), sous des noms de la forme « Pipelines de Gemini platform » (ex-Vertex AI Pipelines), « Experiments », « Feature Store ». Le SDK reste `google-cloud-aiplatform` (`from google.cloud import aiplatform`) ; les pipelines s'écrivent avec le SDK Kubeflow Pipelines, `kfp`. L'entraînement et le service sont détaillés dans [Entraîner et servir un modèle](#entrainer-et-servir).
 
 > [!TIP]
 > **Ailleurs sur tekio.org** — les concepts : [MemorIA ▸ Data Drift vs Concept Drift](https://tekio.org/memoria/#infra-drift), [MemorIA ▸ Tracking d'expériences](https://tekio.org/memoria/#mlops-experiment-tracking) · registre et alias en pratique : [ExemplIA ▸ Tri de tickets](https://tekio.org/exemplia/tri-tickets.html)
@@ -34,18 +34,18 @@ Passer du niveau 0 au niveau 1 apporte l'essentiel : un entraînement rejouable,
 | **Model Registry** | Versions et alias (`candidat`, `prod`) | L'alias est le point de décision : la promotion déplace un alias, le déploiement suit |
 | **Model Evaluation** | Compare les sorties d'un job par lots à une vérité terrain (précision, rappel, AuPRC, matrice de confusion) | Composant de pipeline ou console ; les résultats s'attachent à la version du modèle |
 | **Feature Store** | Couche de métadonnées au-dessus de tables BigQuery : les données hors ligne restent dans BigQuery, le service en ligne passe par un *online store* | Choisir le service en ligne **Bigtable** : le service « Optimized » [!DECONSEILLE] est déprécié, arrêté le 17 février 2027. Tarif au nœud-heure pour le service en ligne |
-| **Model Monitoring** | Détecte le biais entraînement-service (*training-serving skew*) et la dérive (*drift*) des entrées et des sorties | v1 (GA) configurée sur un endpoint, alertes par e-mail ou canal Cloud Monitoring, facturée au Go analysé (la grille de Google compte ce service en Go, et le stockage des métadonnées en Gio) ; v2 [!PREVERSION] (sans frais propres) attachée à une version du modèle, y compris un modèle servi hors d'Agent Platform (GKE…) et inscrit sans artefact, divergence de Jensen-Shannon ou L-infini, attributions, alertes par e-mail ou canal Cloud Monitoring |
+| **Model Monitoring** | Détecte le biais entraînement-service (*training-serving skew*) et la dérive (*drift*) des entrées et des sorties | v1 (GA) configurée sur un endpoint, alertes par e-mail ou canal Cloud Monitoring, facturée au Go analysé (la grille de Google compte ce service en Go, et le stockage des métadonnées en Gio) ; v2 [!PREVERSION] (sans frais propres) attachée à une version du modèle, y compris un modèle servi hors de Gemini platform (GKE…) et inscrit sans artefact, divergence de Jensen-Shannon ou L-infini, attributions, alertes par e-mail ou canal Cloud Monitoring |
 
 > [!TIP]
 > Le biais entraînement-service vient souvent de deux calculs des caractéristiques : un en SQL pour l'entraînement, un autre dans l'application au moment de la requête. Les calculer une fois dans BigQuery et les servir par Feature Store supprime cet écart à la source.
 
 ## Qui orchestre
 
-Agent Platform Pipelines n'est pas un orchestrateur généraliste : il connaît les artefacts, le lignage et le cache des étapes ML, mais n'a ni capteurs de fichiers ni rejeu d'une plage de dates antérieure à la planification (à la reprise d'une planification en pause, `catch_up` rattrape les seuls runs manqués) (voir [Orchestrer les pipelines](#orchestration)).
+Pipelines de Gemini platform n'est pas un orchestrateur généraliste : il connaît les artefacts, le lignage et le cache des étapes ML, mais n'a ni capteurs de fichiers ni rejeu d'une plage de dates antérieure à la planification (à la reprise d'une planification en pause, `catch_up` rattrape les seuls runs manqués) (voir [Orchestrer les pipelines](#orchestration)).
 
 - **Pipelines seul** quand l'entraînement se suffit à lui-même : planification intégrée (`create_schedule`, format cron avec fuseau), ou déclenchement par Pub/Sub à travers une fonction [Cloud Run](#cloud-run).
 - **[Managed Service for Apache Airflow](#managed-service-for-apache-airflow) au-dessus** quand le réentraînement est une étape d'une chaîne data plus large : le DAG attend la fin des chargements, puis lance le pipeline avec `RunPipelineJobOperator`.
-- **[Workflows](#workflows)** pour un enchaînement court d'appels d'API (déclencher un run, attendre, notifier), par son connecteur Agent Platform.
+- **[Workflows](#workflows)** pour un enchaînement court d'appels d'API (déclencher un run, attendre, notifier), par son connecteur Gemini platform.
 - **[BigQuery ML](#bigquery-ml)** avec des requêtes planifiées ou Dataform, quand le modèle vit dans l'entrepôt : aucun pipeline à écrire.
 
 ## CI/CD pour le ML

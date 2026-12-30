@@ -1,8 +1,8 @@
 ---
-title: Model Garden
+title: Model garden
 subgroup: Plateforme et modèles
 icon: produits/vertex-ai
-aka: Vertex AI Model Garden
+aka: Model Garden, Vertex AI Model Garden
 schema:
   size: [760, 300]
   zones:
@@ -10,7 +10,7 @@ schema:
   nodes:
     dev: {label: Développeur, sub: "console, SDK", external: true, x: 10, y: 120, w: 130}
     gcs: {label: Cloud Storage, sub: "jeu de réglage", icon: produits/cloud-storage, x: 180, y: 30, w: 200}
-    mg: {label: Model Garden, sub: "catalogue de modèles", icon: produits/vertex-ai, focus: true, x: 180, y: 112, w: 200, h: 64}
+    mg: {label: Model garden, sub: "catalogue de modèles", icon: produits/vertex-ai, focus: true, x: 180, y: 112, w: 200, h: 64}
     app: {label: Cloud Run, sub: "application", icon: produits/cloud-run, x: 180, y: 226, w: 200}
     tune: {label: Managed Training, sub: "réglage du modèle", icon: produits/vertex-ai, x: 470, y: 30, w: 260}
     ep: {label: Endpoint, sub: "conteneur vLLM, GPU", icon: produits/vertex-ai, x: 470, y: 112, w: 260, h: 64}
@@ -25,7 +25,7 @@ schema:
 captures:
   - image: https://docs.cloud.google.com/static/gemini/platform/images/models/model-garden/try-out-gemma.png
     page: https://docs.cloud.google.com/gemini/platform/models/model-garden/quickstart
-    legende: "Panneau d'essai d'un modèle Gemma depuis sa fiche dans Model Garden"
+    legende: "Panneau d'essai d'un modèle Gemma depuis sa fiche dans Model garden"
 docs:
   Page produit: https://cloud.google.com/model-garden
   Documentation: https://docs.cloud.google.com/gemini/platform/models/model-garden
@@ -43,13 +43,13 @@ docs:
 
 ## Ce que c'est
 
-Catalogue de modèles d'apprentissage automatique de [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) : il sert à découvrir, essayer, personnaliser et déployer des modèles de Google, de ses partenaires et de la communauté, depuis un seul endroit et selon un schéma de déploiement identique d'un modèle à l'autre.
+Catalogue de modèles d'apprentissage automatique de [Gemini platform](#gemini-enterprise-agent-platform) : il sert à découvrir, essayer, personnaliser et déployer des modèles de Google, de ses partenaires et de la communauté, depuis un seul endroit et selon un schéma de déploiement identique d'un modèle à l'autre.
 
 - **Trois familles** : les **modèles de fondation** préentraînés multitâches, appelables tels quels ou personnalisables ; les **modèles réglables**, affinés par un notebook ou un pipeline ; les **solutions par tâche**, prêtes à l'emploi et souvent personnalisables avec ses propres données.
 - **Deux modes de consommation**. Le *modèle en tant que service* : l'appel passe par l'API de la plateforme, sans machine à réserver, facturé à l'usage (aux jetons pour les modèles de langage). C'est le cas des modèles Gemini, de modèles partenaires et d'une sélection de modèles ouverts. Le **déploiement** : le modèle ouvert est servi sur un **endpoint** dédié, avec un conteneur de service fourni (vLLM sur GPU ou TPU, xDiT pour l'image et la vidéo) et le coût des machines et accélérateurs associés.
 - **Recherche** dans le catalogue par tâche, collection (modèles gérés par Google, par un partenaire ou par soi), fournisseur et fonctionnalité ; chaque modèle a une **fiche** qui documente son usage, ses licences et ses options de déploiement.
 - **Analyse de sécurité** : Google teste les conteneurs de service et de réglage qu'il fournit et les analyse en continu ; les points de contrôle (*checkpoints*) des modèles des partenaires mis en avant sont analysés pour en vérifier l'authenticité, ceux du Hub Hugging Face sont analysés par Hugging Face (logiciels malveillants, fichiers *pickle*, secrets). Un modèle jugé dangereux est bloqué au déploiement, un modèle suspect reste signalé mais déployable.
-- **Contrôle d'accès** : une règle d'administration Model Garden, posée au niveau de l'organisation, du dossier ou du projet, restreint les modèles utilisables à une liste validée.
+- **Contrôle d'accès** : une règle d'administration Model garden, posée au niveau de l'organisation, du dossier ou du projet, restreint les modèles utilisables à une liste validée.
 
 > [!TIP]
 > Un modèle ouvert déployé sur un endpoint coûte le prix des machines, qu'il serve ou non des requêtes, sauf avec la mise à l'échelle à zéro réplica d'un endpoint dédié ([!PREVERSION], les requêtes reçues pendant le redémarrage sont rejetées) ; un modèle de langage géré, appelé à la demande, ne coûte que les jetons. Pour un trafic faible ou intermittent, le second gagne presque toujours.
@@ -61,12 +61,12 @@ Catalogue de modèles d'apprentissage automatique de [Gemini Enterprise Agent Pl
 - Régler finement un modèle ouvert sur ses propres données, puis le déployer par le même chemin.
 - Encadrer ce que les équipes ont le droit d'utiliser : catalogue restreint à des modèles validés.
 
-**À éviter** pour héberger un modèle sur une infrastructure que l'on maîtrise ligne à ligne, ou pour mutualiser des GPU déjà réservés entre plusieurs charges : un déploiement vLLM sur GKE donne ce contrôle. À éviter aussi comme registre des modèles maison : c'est le rôle de Model Registry, dans [Agent Platform](#gemini-enterprise-agent-platform).
+**À éviter** pour héberger un modèle sur une infrastructure que l'on maîtrise ligne à ligne, ou pour mutualiser des GPU déjà réservés entre plusieurs charges : un déploiement vLLM sur GKE donne ce contrôle. À éviter aussi comme registre des modèles maison : c'est le rôle de Model Registry, dans [Gemini platform](#gemini-enterprise-agent-platform).
 
 ## Alternatives en logiciel libre
 
 - **`transformers`** et **`huggingface_hub`** (Apache 2.0) : les bibliothèques qui téléchargent et exécutent les modèles du Hugging Face Hub, catalogue public (service hébergé) avec fiches, versions et licences.
-- **vLLM** : serveur d'inférence pour les grands modèles de langage, que Model Garden embarque dans une version adaptée dans ses conteneurs de service.
+- **vLLM** : serveur d'inférence pour les grands modèles de langage, que Model garden embarque dans une version adaptée dans ses conteneurs de service.
 - **Ollama** : récupération et exécution locales de modèles ouverts en une commande, pour le poste de développement et les petits serveurs.
 - **KServe** : sert des modèles sur Kubernetes derrière une API, l'équivalent d'un endpoint.
 - **BentoML** : empaquette un modèle en API d'inférence, déployée en conteneur Docker ou sur Kubernetes.

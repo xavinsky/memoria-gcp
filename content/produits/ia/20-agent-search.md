@@ -1,8 +1,8 @@
 ---
-title: Agent Search
+title: Agent search
 subgroup: Agents
 icon: categories/agents
-aka: Vertex AI Search, AI Applications
+aka: Agent Search, Vertex AI Search, AI Applications
 schema:
   size: [760, 300]
   zones:
@@ -12,7 +12,7 @@ schema:
     agent: {label: Agent, sub: "outil de récupération", icon: produits/vertex-ai, x: 164, y: 26, w: 200}
     gcs: {label: Cloud Storage, sub: "PDF, HTML", icon: produits/cloud-storage, x: 164, y: 101, w: 200}
     bq: {label: BigQuery, sub: "tables structurées", icon: produits/bigquery, x: 164, y: 176, w: 200}
-    as: {label: Agent Search, sub: "data store + app", icon: categories/agents, focus: true, x: 430, y: 100, w: 220, h: 72}
+    as: {label: Agent search, sub: "data store + app", icon: categories/agents, focus: true, x: 430, y: 100, w: 220, h: 72}
     run: {label: Cloud Run, sub: "application web", icon: produits/cloud-run, x: 430, y: 216, w: 220}
   flows:
     - {from: gcs, to: as, text: "Import des documents non structurés : analyse et vectorisation, avec en option OCR, analyse de mise en page et découpage"}
@@ -42,7 +42,7 @@ docs:
 
 Moteur de recherche et de recommandation géré, à brancher sur ses propres données : on déclare des sources, le service les indexe, puis une API renvoie des résultats classés et, si on le demande, une réponse rédigée avec ses citations. C'est la brique de récupération sur laquelle s'appuient les applications RAG et les agents.
 
-- **Data store** : le réservoir indexé, d'un seul type de données. Il accepte un **site web public** (la vérification du domaine n'est exigée que pour l'indexation avancée, et l'application reliée doit être en édition Enterprise, facturée en supplément), des **données non structurées** (TXT, PDF, HTML, DOCX, PPTX, XLSX, XLSM, images) depuis Cloud Storage ou BigQuery, et des **données structurées** (tables BigQuery, JSON dans Cloud Storage). Il s'alimente aussi depuis Google Workspace (Drive, Gmail, Sites, Agenda, Groups), Cloud SQL, Spanner, Firestore, Bigtable et AlloyDB. Les sources tierces ne se connectent pas à Agent Search : elles relèvent de [Gemini Enterprise app](#gemini-enterprise-app).
+- **Data store** : le réservoir indexé, d'un seul type de données. Il accepte un **site web public** (la vérification du domaine n'est exigée que pour l'indexation avancée, et l'application reliée doit être en édition Enterprise, facturée en supplément), des **données non structurées** (TXT, PDF, HTML, DOCX, PPTX, XLSX, XLSM, images) depuis Cloud Storage ou BigQuery, et des **données structurées** (tables BigQuery, JSON dans Cloud Storage). Il s'alimente aussi depuis Google Workspace (Drive, Gmail, Sites, Agenda, Groups), Cloud SQL, Spanner, Firestore, Bigtable et AlloyDB. Les sources tierces ne se connectent pas à Agent search : elles relèvent de [Gemini Enterprise app](#gemini-enterprise-app).
 - **Application** (*app*, appelée *engine* dans l'API) : elle relie un ou plusieurs data stores et porte le réglage du comportement. Plusieurs data stores sur une même application de recherche personnalisée, c'est la **recherche mixte** (*blended search*), qui interroge tout le contenu d'un coup.
 - **Indexation** : extraction de mots-clés, vecteurs d'embeddings pour le sens, traitement des métadonnées, analyse avancée des documents (tableaux, images, graphiques, OCR et analyse de mise en page).
 - **Requête et classement** : compréhension de l'intention en langage naturel, traduction d'une contrainte exprimée en toutes lettres en filtre, désambiguïsation par le graphe de connaissances, correction orthographique et synonymes ; puis un classement qui mêle correspondance de mots-clés, similarité sémantique, signaux web pour les sites, règles de promotion ou de rétrogradation (*boost*, *bury*) et personnalisation apprise des **événements utilisateur**.
@@ -59,7 +59,7 @@ Moteur de recherche et de recommandation géré, à brancher sur ses propres don
 - Outil de récupération d'un agent, pour ancrer ses réponses dans les documents de l'entreprise.
 - Recommandations de contenu à partir des événements utilisateur.
 
-**À éviter** quand on veut maîtriser le découpage, le modèle d'embeddings et la fonction de classement : Vector Search ou une base vectorielle laissent ce contrôle. À éviter aussi pour une recherche par mots-clés sur quelques milliers de lignes déjà stockées en base : un index de recherche plein texte de PostgreSQL suffit (voir [Choisir une base de données](#choisir-une-base)). Pour un assistant prêt à l'emploi destiné aux salariés, avec son interface et ses connecteurs, préférer [Gemini Enterprise app](#gemini-enterprise-app).
+**À éviter** quand on veut maîtriser le découpage, le modèle d'embeddings et la fonction de classement : Vector search ou une base vectorielle laissent ce contrôle. À éviter aussi pour une recherche par mots-clés sur quelques milliers de lignes déjà stockées en base : un index de recherche plein texte de PostgreSQL suffit (voir [Choisir une base de données](#choisir-une-base)). Pour un assistant prêt à l'emploi destiné aux salariés, avec son interface et ses connecteurs, préférer [Gemini Enterprise app](#gemini-enterprise-app).
 
 ## Alternatives en logiciel libre
 

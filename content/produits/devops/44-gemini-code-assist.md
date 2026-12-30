@@ -72,7 +72,7 @@ Assistance au code adossée aux modèles Gemini, vendue par licence nommée dans
 - Confier à l'agent une tâche à plusieurs étapes (corriger une série de `TODO`, appliquer un changement transverse) sous contrôle par plan et par autorisation d'outil.
 - Aligner les suggestions sur les pratiques d'une organisation grâce à la personnalisation sur dépôts privés, en édition Enterprise.
 
-**À éviter** là où l'exactitude prime sur la vitesse (calculs de sécurité, cryptographie, règles métier réglementaires) : la relecture humaine y coûte plus cher que l'écriture. À éviter aussi comme porte d'entrée unique vers les modèles : pour appeler Gemini depuis une application, c'est l'API de [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) qu'il faut, pas une licence de poste. Enfin, l'édition Standard n'indexe pas les dépôts de l'organisation : si l'attente est que l'assistant connaisse le code maison au-delà du projet ouvert, seule l'édition Enterprise y répond.
+**À éviter** là où l'exactitude prime sur la vitesse (calculs de sécurité, cryptographie, règles métier réglementaires) : la relecture humaine y coûte plus cher que l'écriture. À éviter aussi comme porte d'entrée unique vers les modèles : pour appeler Gemini depuis une application, c'est l'API de [Gemini platform](#gemini-enterprise-agent-platform) qu'il faut, pas une licence de poste. Enfin, l'édition Standard n'indexe pas les dépôts de l'organisation : si l'attente est que l'assistant connaisse le code maison au-delà du projet ouvert, seule l'édition Enterprise y répond.
 
 ## Alternatives en logiciel libre
 

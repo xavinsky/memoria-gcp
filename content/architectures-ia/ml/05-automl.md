@@ -2,7 +2,7 @@
 title: "AutoML : entraîner sans code"
 ---
 
-AutoML entraîne un modèle à partir d'un *dataset* étiqueté, sans code d'entraînement : [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) choisit le prétraitement, l'architecture et les hyperparamètres, puis assemble les meilleurs candidats. Il couvre deux familles de données : les **images** (classification, détection d'objets) et les **tableaux** (classification, régression, prévision). Le modèle obtenu entre dans Model Registry comme un modèle maison et se sert de la même façon (voir [Entraîner et servir](#entrainer-et-servir)). La documentation parle d'*AutoML on Gemini Enterprise Agent Platform* ; le SDK et l'API gardent les noms `aiplatform` et `AutoML*TrainingJob`. Pour situer AutoML parmi les autres approches, voir [Choisir une approche ML](#choisir-une-approche-ml).
+AutoML entraîne un modèle à partir d'un *dataset* étiqueté, sans code d'entraînement : [Gemini platform](#gemini-enterprise-agent-platform) choisit le prétraitement, l'architecture et les hyperparamètres, puis assemble les meilleurs candidats. Il couvre deux familles de données : les **images** (classification, détection d'objets) et les **tableaux** (classification, régression, prévision). Le modèle obtenu entre dans Model Registry comme un modèle maison et se sert de la même façon (voir [Entraîner et servir](#entrainer-et-servir)). La documentation parle d'*AutoML on Gemini platform* ; le SDK et l'API gardent les noms `aiplatform` et `AutoML*TrainingJob`. Pour situer AutoML parmi les autres approches, voir [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Ce que couvre AutoML
 
@@ -17,14 +17,14 @@ AutoML entraîne un modèle à partir d'un *dataset* étiqueté, sans code d'ent
 
 Sources : [aperçu d'AutoML](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/automl-training-overview) et [dépréciations](https://docs.cloud.google.com/vertex-ai/docs/deprecations), consultés en décembre 2026.
 
-- **Pour le tabulaire, deux autres chemins.** Les **Tabular Workflows** sont les mêmes algorithmes sous forme de pipelines [Agent Platform Pipelines](#mlops), dont chaque étape se règle : découpage, ingénierie des variables, recherche d'architecture, ensemble, distillation. *End-to-End AutoML* (classification, régression) est en GA et accepte plusieurs To et 1 000 colonnes ; *Forecasting* [!PREVERSION] apporte la prévision en ligne. Et BigQuery ML entraîne le même AutoML en SQL (`AUTOML_CLASSIFIER`, `AUTOML_REGRESSOR`, voir [BigQuery ML](#bigquery-ml)).
-- **Modèles *Cloud* ou *Edge*.** Un modèle d'image *Cloud* (`CLOUD`, `CLOUD_1`, `CLOUD_HIGH_ACCURACY_1`, `CLOUD_LOW_LATENCY_1`) se sert seulement sur Agent Platform. Un modèle *Edge* (`MOBILE_TF_LOW_LATENCY_1`, `MOBILE_TF_VERSATILE_1`, `MOBILE_TF_HIGH_ACCURACY_1`) s'exporte vers un appareil, un navigateur ou un conteneur, mais ne se sert pas sur Agent Platform ; en classification, son budget va de 1 à 100 nœuds-heures. La détection d'objets Edge ne reçoit que les correctifs critiques : Google conseille de passer à un modèle open source.
+- **Pour le tabulaire, deux autres chemins.** Les **Tabular Workflows** sont les mêmes algorithmes sous forme de pipelines [Pipelines de Gemini platform](#mlops), dont chaque étape se règle : découpage, ingénierie des variables, recherche d'architecture, ensemble, distillation. *End-to-End AutoML* (classification, régression) est en GA et accepte plusieurs To et 1 000 colonnes ; *Forecasting* [!PREVERSION] apporte la prévision en ligne. Et BigQuery ML entraîne le même AutoML en SQL (`AUTOML_CLASSIFIER`, `AUTOML_REGRESSOR`, voir [BigQuery ML](#bigquery-ml)).
+- **Modèles *Cloud* ou *Edge*.** Un modèle d'image *Cloud* (`CLOUD`, `CLOUD_1`, `CLOUD_HIGH_ACCURACY_1`, `CLOUD_LOW_LATENCY_1`) se sert seulement sur Gemini platform. Un modèle *Edge* (`MOBILE_TF_LOW_LATENCY_1`, `MOBILE_TF_VERSATILE_1`, `MOBILE_TF_HIGH_ACCURACY_1`) s'exporte vers un appareil, un navigateur ou un conteneur, mais ne se sert pas sur Gemini platform ; en classification, son budget va de 1 à 100 nœuds-heures. La détection d'objets Edge ne reçoit que les correctifs critiques : Google conseille de passer à un modèle open source.
 
 ## Préparer le dataset
 
-Un *dataset* Agent Platform référence les données. Pour une image, un fichier d'import (JSON Lines ou CSV) donne l'URI Cloud Storage, l'étiquette ou les boîtes, et éventuellement le jeu visé (`ml_use`). Pour un tableau, le dataset pointe vers une table BigQuery ou des CSV, sans copie : un instantané est pris au lancement de l'entraînement.
+Un *dataset* Gemini platform référence les données. Pour une image, un fichier d'import (JSON Lines ou CSV) donne l'URI Cloud Storage, l'étiquette ou les boîtes, et éventuellement le jeu visé (`ml_use`). Pour un tableau, le dataset pointe vers une table BigQuery ou des CSV, sans copie : un instantané est pris au lancement de l'entraînement.
 
-- **Images.** Au plus 30 Mo par image à l'entraînement, 1,5 Mo à la prédiction, envoyée en base64. Viser environ 1 000 exemples par étiquette, et au plus 100 fois plus d'images pour l'étiquette la plus fréquente que pour la plus rare. Ajouter une étiquette `None_of_the_above` avec des images hors catégories. En détection, une image dont le petit côté dépasse 1 024 pixels est réduite à ce côté, et les boîtes devenues plus petites que 8 × 8 pixels sont supprimées. Les images doivent ressembler à celles de la production : mêmes angles, même flou, même éclairage. L'agent de service Agent Platform doit lire le bucket (Storage Object Viewer).
+- **Images.** Au plus 30 Mo par image à l'entraînement, 1,5 Mo à la prédiction, envoyée en base64. Viser environ 1 000 exemples par étiquette, et au plus 100 fois plus d'images pour l'étiquette la plus fréquente que pour la plus rare. Ajouter une étiquette `None_of_the_above` avec des images hors catégories. En détection, une image dont le petit côté dépasse 1 024 pixels est réduite à ce côté, et les boîtes devenues plus petites que 8 × 8 pixels sont supprimées. Les images doivent ressembler à celles de la production : mêmes angles, même flou, même éclairage. L'agent de service Gemini platform doit lire le bucket (Storage Object Viewer).
 - **Tableau.** Une ligne par exemple (format large) pour la classification et la régression, une ligne par série et par instant (format long) pour la prévision, à intervalle constant. Noms de colonnes alphanumériques, sans `_` initial. Une **colonne de pondération** (0 à 10 000, 0 exclut la ligne) donne plus de poids à une classe rare ou à des clients importants ; elle ne s'applique pas au jeu de test.
 
 Le **découpage** en entraînement, validation et test se choisit au lancement :
@@ -104,7 +104,7 @@ Les métriques sont calculées sur le jeu de test et visibles dans l'onglet *Eva
 - **En ligne.** Le modèle se déploie sur un endpoint public partagé ; une image se déploie par **nombre de nœuds**, un modèle tabulaire par type de machine (`n1-standard-2` par défaut) et nombre de nœuds, avec autoscaling. Les nœuds sont facturés tant que le modèle est déployé, même sans requête. Détails des endpoints dans [Entraîner et servir](#entrainer-et-servir).
 - **Par lots.** `batch_predict` sans déploiement : JSON Lines d'URI pour les images, table BigQuery ou CSV pour le tableau. Seul mode possible pour la prévision AutoML.
 - **Export tabulaire.** Classification et régression seulement : le modèle s'exporte dans Cloud Storage et se sert dans un conteneur Docker fourni par Google, sur un serveur x86 avec AVX, ailleurs que sur Google Cloud. Pas d'explications sur un modèle exporté.
-- **Export Edge.** `model.export_model(export_format_id="tflite", artifact_destination="gs://BUCKET/export/")` ; autres formats : `tf-saved-model` et `tf-js`, plus `edgetpu-tflite` et `core-ml` pour la classification seulement. L'exécution se fait alors sur l'appareil, hors d'Agent Platform.
+- **Export Edge.** `model.export_model(export_format_id="tflite", artifact_destination="gs://BUCKET/export/")` ; autres formats : `tf-saved-model` et `tf-js`, plus `edgetpu-tflite` et `core-ml` pour la classification seulement. L'exécution se fait alors sur l'appareil, hors de Gemini platform.
 
 ## Coût
 
@@ -124,7 +124,7 @@ Tarifs sur la [page de tarification](https://cloud.google.com/products/gemini-en
 
 | Situation | Choix | Pourquoi |
 |---|---|---|
-| Données dans BigQuery, équipe SQL, besoin de référence rapide | [BigQuery ML](#bigquery-ml), arbres boostés d'abord | Rien à exporter soi-même ; prétraitement au tarif des requêtes, plus le coût d'entraînement d'Agent Platform ; `AUTOML_CLASSIFIER` si la référence ne suffit pas |
+| Données dans BigQuery, équipe SQL, besoin de référence rapide | [BigQuery ML](#bigquery-ml), arbres boostés d'abord | Rien à exporter soi-même ; prétraitement au tarif des requêtes, plus le coût d'entraînement de Gemini platform ; `AUTOML_CLASSIFIER` si la référence ne suffit pas |
 | [!PREVERSION] Prédiction tabulaire ponctuelle, peu de variables, sans entraînement | `AI.PREDICT` (TabFM) | Rien à entraîner ni à servir ; 128 variables et 10 classes au plus |
 | Images étiquetées, équipe sans spécialiste | AutoML image | Meilleur rapport effort-qualité, service géré |
 | Image lue ou décrite, pas de catégorie maison | Gemini ou [Vision AI](#vision-ai) | Aucun entraînement ; voir [Choisir un modèle](#choisir-un-modele) |
@@ -145,7 +145,7 @@ Tarifs sur la [page de tarification](https://cloud.google.com/products/gemini-en
 
 ## Alternatives en logiciel libre
 
-- **AutoGluon** (Apache 2.0, actif) : empilement de modèles automatique sur tableau, images, texte et séries temporelles ; tourne partout, y compris dans un job personnalisé d'Agent Platform.
+- **AutoGluon** (Apache 2.0, actif) : empilement de modèles automatique sur tableau, images, texte et séries temporelles ; tourne partout, y compris dans un job personnalisé de Gemini platform.
 - **FLAML** (MIT, Microsoft, actif) : recherche d'hyperparamètres économe sous budget de temps, sur LightGBM, XGBoost et scikit-learn ; léger, s'intègre à un code existant plutôt que de le remplacer.
 - **H2O-3 AutoML** (Apache 2.0, actif) : AutoML tabulaire distribué sur la JVM, avec classement des modèles et ensembles ; accès en Python, R ou interface web.
 - **mljar-supervised** (MIT, actif) : AutoML tabulaire avec rapports d'explication générés pour chaque modèle.

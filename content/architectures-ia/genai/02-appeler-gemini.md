@@ -2,7 +2,7 @@
 title: Appeler Gemini depuis du code
 ---
 
-En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 3 du SDK (3.12, décembre 2026), dont les changements incompatibles avec la version 2 sont listés dans le README du dépôt ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
+En Python, Gemini s'appelle avec le SDK **`google-genai`** (`pip install google-genai`), le même pour la Gemini Developer API et pour [Gemini platform](#gemini-enterprise-agent-platform). Les modules `vertexai.generative_models` [!DECONSEILLE] de `google-cloud-aiplatform` sont dépréciés : tout code neuf part de `google-genai`. Les exemples ci-dessous suivent la version 3 du SDK (3.12, décembre 2026), dont les changements incompatibles avec la version 2 sont listés dans le README du dépôt ; le choix du modèle est traité dans [Choisir un modèle génératif](#choisir-un-modele).
 
 ## Le client
 
@@ -17,7 +17,7 @@ MODELE = "gemini-3.8-flash"
 MODELE_LEGER = "gemini-3.5-flash-lite"
 ```
 
-- `enterprise=True` envoie les requêtes vers Agent Platform (`aiplatform.googleapis.com`) au lieu de la Developer API. Le SDK accepte aussi `vertexai=True`, la forme qu'emploie une bonne partie de la documentation.
+- `enterprise=True` envoie les requêtes vers Gemini platform (`aiplatform.googleapis.com`) au lieu de la Developer API. Le SDK accepte aussi `vertexai=True`, la forme qu'emploie une bonne partie de la documentation.
 - Sans argument, `genai.Client()` lit les variables `GOOGLE_GENAI_USE_ENTERPRISE=true` (ou `GOOGLE_GENAI_USE_VERTEXAI=true`), `GOOGLE_CLOUD_PROJECT` et `GOOGLE_CLOUD_LOCATION`. C'est la forme à préférer dans un conteneur : la configuration vient de l'environnement.
 - `location` vaut `global`, une multirégion (`us`, `eu`) ou une région (`europe-west3`). Le SDK choisit l'hôte correspondant ; ce choix fixe la résidence du traitement.
 - **Authentification** : le client utilise les *Application Default Credentials* (ADC) du poste ou du compte de service attaché (voir [Authentifier un appel à une API](#authentifier-un-appel)). Le principal a besoin de `roles/aiplatform.user`. Une clé API est acceptée pour un essai, pas pour la production.

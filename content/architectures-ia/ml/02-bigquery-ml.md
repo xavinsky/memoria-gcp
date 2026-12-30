@@ -2,7 +2,7 @@
 title: BigQuery ML
 ---
 
-BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir les données de l'entrepôt. Un modèle est un objet de dataset, comme une table ou une vue : il porte la région du dataset et ses droits. Trois usages se partagent la même syntaxe : les **modèles entraînés** sur une table (régression, classification, segmentation, recommandation, séries temporelles), les **modèles importés** entraînés ailleurs, et les **modèles distants** qui délèguent l'inférence à [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) ou à une API ML. Pour savoir si BigQuery ML est la bonne approche, voir [Choisir une approche ML](#choisir-une-approche-ml).
+BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir les données de l'entrepôt. Un modèle est un objet de dataset, comme une table ou une vue : il porte la région du dataset et ses droits. Trois usages se partagent la même syntaxe : les **modèles entraînés** sur une table (régression, classification, segmentation, recommandation, séries temporelles), les **modèles importés** entraînés ailleurs, et les **modèles distants** qui délèguent l'inférence à [Gemini platform](#gemini-enterprise-agent-platform) ou à une API ML. Pour savoir si BigQuery ML est la bonne approche, voir [Choisir une approche ML](#choisir-une-approche-ml).
 
 ## Quel type de modèle
 
@@ -10,20 +10,20 @@ BigQuery ML entraîne, évalue et appelle des modèles en **SQL**, sans sortir l
 |---|---|---|---|
 | Prédire une valeur numérique | `LINEAR_REG` | BigQuery | Référence rapide et explicable (`ML.WEIGHTS`) |
 | Classer en 2 à 50 classes | `LOGISTIC_REG` | BigQuery | `AUTO_CLASS_WEIGHTS` pour des classes déséquilibrées |
-| Classification ou régression plus précise sur tableau | `BOOSTED_TREE_CLASSIFIER` / `_REGRESSOR` (XGBoost), `RANDOM_FOREST_*` | Agent Platform | Souvent le meilleur rapport qualité-effort sur des données tabulaires |
-| Variables creuses, nombreuses catégories | `DNN_*`, `DNN_LINEAR_COMBINED_*` (*Wide & Deep*) | Agent Platform | Réseaux TensorFlow ; `ML.WEIGHTS` ne s'y applique pas, le réseau s'inspecte après `EXPORT MODEL` |
-| Meilleur modèle tabulaire sans réglage | `AUTOML_CLASSIFIER` / `_REGRESSOR` | Agent Platform (AutoML) | Ingénierie des variables et hyperparamètres automatiques ; jusqu'à 1 000 classes en classification |
+| Classification ou régression plus précise sur tableau | `BOOSTED_TREE_CLASSIFIER` / `_REGRESSOR` (XGBoost), `RANDOM_FOREST_*` | Gemini platform | Souvent le meilleur rapport qualité-effort sur des données tabulaires |
+| Variables creuses, nombreuses catégories | `DNN_*`, `DNN_LINEAR_COMBINED_*` (*Wide & Deep*) | Gemini platform | Réseaux TensorFlow ; `ML.WEIGHTS` ne s'y applique pas, le réseau s'inspecte après `EXPORT MODEL` |
+| Meilleur modèle tabulaire sans réglage | `AUTOML_CLASSIFIER` / `_REGRESSOR` | Gemini platform (AutoML) | Ingénierie des variables et hyperparamètres automatiques ; jusqu'à 1 000 classes en classification |
 | Segmenter des clients, des appareils | `KMEANS` | BigQuery | Sans étiquette ; `ML.DETECT_ANOMALIES` repère les points éloignés des centroïdes |
 | Recommander des produits | `MATRIX_FACTORIZATION` | BigQuery | Retours explicites (notes) ou implicites (clics) ; **éditions uniquement**, pas à la demande |
-| Réduire les dimensions, détecter des anomalies | `PCA`, `AUTOENCODER` | BigQuery, Agent Platform | Leur sortie sert aussi d'*embedding* (`AI.GENERATE_EMBEDDING`) |
+| Réduire les dimensions, détecter des anomalies | `PCA`, `AUTOENCODER` | BigQuery, Gemini platform | Leur sortie sert aussi d'*embedding* (`AI.GENERATE_EMBEDDING`) |
 | Prévoir une série temporelle | `ARIMA_PLUS`, `ARIMA_PLUS_XREG` (avec covariables) | BigQuery | Saisonnalité, jours fériés (`HOLIDAY_REGION`), anomalies ; des milliers de séries par `TIME_SERIES_ID_COL` |
 | Prévoir sans entraîner | `AI.FORECAST` (TimesFM) | Aucun | Modèle de fondation préentraîné pour séries temporelles |
 | [!PREVERSION] Classer ou régresser sans entraîner | `AI.PREDICT` (TabFM) | Aucun | 128 variables, 10 classes et 80 000 lignes d'exemples échantillonnées au plus |
 | Expliquer la variation d'un indicateur | `CONTRIBUTION_ANALYSIS` | BigQuery | Quelles dimensions expliquent l'écart d'un indicateur entre des données de test et de contrôle (deux périodes, par exemple) |
 | Réutiliser un modèle entraîné ailleurs | `ONNX`, `TENSORFLOW`, `TENSORFLOW_LITE`, `XGBOOST` | Hors BigQuery | Chargé depuis Cloud Storage ; prédiction dans BigQuery ; 450 Mo au plus pour ONNX |
-| Appeler un modèle servi ailleurs | Modèle distant (`REMOTE WITH CONNECTION`) | Hors BigQuery | Gemini, modèles partenaires et ouverts, endpoint Agent Platform, API ML |
+| Appeler un modèle servi ailleurs | Modèle distant (`REMOTE WITH CONNECTION`) | Hors BigQuery | Gemini, modèles partenaires et ouverts, endpoint Gemini platform, API ML |
 
-Les modèles marqués « Agent Platform » sont préparés par BigQuery puis entraînés sur l'infrastructure d'Agent Platform : ils ne se simulent pas à blanc (*dry run*) et leur coût d'entraînement s'ajoute à celui de BigQuery.
+Les modèles marqués « Gemini platform » sont préparés par BigQuery puis entraînés sur l'infrastructure de Gemini platform : ils ne se simulent pas à blanc (*dry run*) et leur coût d'entraînement s'ajoute à celui de BigQuery.
 
 ## Le cycle en SQL
 
@@ -75,7 +75,7 @@ SELECT * FROM ML.FORECAST(MODEL `PROJECT_ID.DATASET.ventes_prev`,
 
 ## IA générative en SQL
 
-Les fonctions `AI.*` appellent des modèles depuis une requête ; `AI.GENERATE`, par exemple, envoie chaque ligne à un modèle Gemini d'Agent Platform et rend la réponse comme une colonne. Sans connexion précisée, `AI.GENERATE` et les fonctions gérées utilisent les identifiants de l'utilisateur, qui doit avoir le rôle Agent Platform User (`roles/aiplatform.user`).
+Les fonctions `AI.*` appellent des modèles depuis une requête ; `AI.GENERATE`, par exemple, envoie chaque ligne à un modèle Gemini de Gemini platform et rend la réponse comme une colonne. Sans connexion précisée, `AI.GENERATE` et les fonctions gérées utilisent les identifiants de l'utilisateur, qui doit avoir le rôle Agent Platform User (`roles/aiplatform.user`).
 
 | Fonction | Usage |
 |---|---|
@@ -137,13 +137,13 @@ Sans index, `VECTOR_SEARCH` compare la requête à toutes les lignes : résultat
 | Opération | À la demande | Éditions |
 |---|---|---|
 | `CREATE MODEL` interne (linéaire, logistique, k-means, PCA, ARIMA, contribution) | Tio lu, à un tarif plus élevé que celui d'une requête ordinaire | Slots de l'affectation `QUERY` |
-| `CREATE MODEL` externe (arbres, DNN, AutoML) | Tio lu pour le prétraitement, au tarif des requêtes, plus le coût d'entraînement d'Agent Platform | Slots d'une affectation `ML_EXTERNAL`, non préemptibles |
+| `CREATE MODEL` externe (arbres, DNN, AutoML) | Tio lu pour le prétraitement, au tarif des requêtes, plus le coût d'entraînement de Gemini platform | Slots d'une affectation `ML_EXTERNAL`, non préemptibles |
 | Évaluation, inspection, prédiction | Tarif des requêtes, au Tio lu ; couvertes par le palier gratuit mensuel de la requête | Slots |
-| Modèles distants et fonctions `AI.*` | Octets lus, plus les jetons ou unités facturés par Agent Platform ou l'API appelée | Idem |
+| Modèles distants et fonctions `AI.*` | Octets lus, plus les jetons ou unités facturés par Gemini platform ou l'API appelée | Idem |
 
 Pour chiffrer un cas, utiliser le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
-BigQuery ML n'est pas disponible dans une réservation Standard : Enterprise, Enterprise Plus ou la tarification à la demande. La factorisation de matrices exige une réservation. L'entraînement s'arrête à 50 itérations pour les modèles itératifs. Les coûts Agent Platform d'une requête se retrouvent dans Cloud Billing par le libellé `bigquery_job_id_prefix`.
+BigQuery ML n'est pas disponible dans une réservation Standard : Enterprise, Enterprise Plus ou la tarification à la demande. La factorisation de matrices exige une réservation. L'entraînement s'arrête à 50 itérations pour les modèles itératifs. Les coûts Gemini platform d'une requête se retrouvent dans Cloud Billing par le libellé `bigquery_job_id_prefix`.
 
 ## Pièges
 

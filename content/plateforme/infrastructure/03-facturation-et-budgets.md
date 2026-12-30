@@ -105,7 +105,7 @@ L'identité qui exécute Pulumi doit pouvoir modifier la stratégie IAM du sujet
 | **Prévenir** | Pub/Sub → fonction → Slack, ticket (voir [Notifications et tickets](#notifications-tickets)) | Rien ne s'arrête | Tous les budgets |
 | **Réduire** | La fonction arrête des VM, abaisse le nombre maximal d'instances, vide un pool de nœuds | Service dégradé, données conservées | Développement, recette, lots |
 | **Couper la facturation** | La fonction délie le projet de son compte | Tous les services du projet s'arrêtent, gratuits compris ; des ressources peuvent être supprimées sans retour possible | Bac à sable, formation, projet jetable |
-| **Plafond de dépense** | Budget de type *Spend cap enforcement*, un projet et un service éligible, période mensuelle | Alertes à 50, 80 et 100 % ; nouvel usage du service mis en pause jusqu'à la levée manuelle ou à la période suivante ; ressources et données conservées ; coûts fixes toujours facturés | Gemini API, [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform), [Cloud Run](#cloud-run), Cloud Run functions |
+| **Plafond de dépense** | Budget de type *Spend cap enforcement*, un projet et un service éligible, période mensuelle | Alertes à 50, 80 et 100 % ; nouvel usage du service mis en pause jusqu'à la levée manuelle ou à la période suivante ; ressources et données conservées ; coûts fixes toujours facturés | Gemini API, [Gemini platform](#gemini-enterprise-agent-platform), [Cloud Run](#cloud-run), Cloud Run functions |
 
 La documentation de Cloud Billing publie l'exemple « couper la facturation » en Node.js et en Python. Version réduite, avec un mode simulation à garder tant que le budget n'a pas été testé :
 

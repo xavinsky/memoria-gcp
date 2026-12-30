@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" role="img" aria-label="Architecture de production d'un agent : utilisateurs, Gemini Enterprise ou interface sur Cloud Run, Agent Runtime, puis modèle, sessions, Agent Gateway, réseau privé et observabilité ; déploiement par la CI/CD">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" role="img" aria-label="Architecture de production d'un agent : utilisateurs, Gemini Enterprise ou interface sur Cloud Run, Agent runtime, puis modèle, sessions, Agent Gateway, réseau privé et observabilité ; déploiement par la CI/CD">
   <!-- Liaisons -->
   <path class="flow-line" d="M135 84 H165 M135 194 H165"/>
   <path class="flow-line" d="M315 84 H345 M315 194 H345"/>
@@ -35,7 +35,7 @@
 
   <!-- Runtime -->
   <rect class="flow-box q" x="345" y="70" width="160" height="150"/>
-  <text class="flow-label q-label" x="425" y="108" text-anchor="middle">Agent Runtime</text>
+  <text class="flow-label q-label" x="425" y="108" text-anchor="middle">Agent runtime</text>
   <text class="edge-text" x="425" y="134">agent ADK</text>
   <text class="edge-text" x="425" y="154">identité d'agent</text>
   <text class="edge-text" x="425" y="174">Model Armor (plugin)</text>

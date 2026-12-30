@@ -2,7 +2,7 @@
 title: Conformité d'une application générative
 ---
 
-Où vont les données, combien de temps elles restent, et ce que la réglementation demande : cette page rassemble les réponses pour une application bâtie sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Ce n'est pas un avis juridique. Les règles elles-mêmes sont résumées dans [MemorIA ▸ AI Act et RGPD](https://tekio.org/memoria/#aisec-ai-act-rgpd).
+Où vont les données, combien de temps elles restent, et ce que la réglementation demande : cette page rassemble les réponses pour une application bâtie sur [Gemini platform](#gemini-enterprise-agent-platform). Ce n'est pas un avis juridique. Les règles elles-mêmes sont résumées dans [MemorIA ▸ AI Act et RGPD](https://tekio.org/memoria/#aisec-ai-act-rgpd).
 
 ## Les décisions à prendre
 

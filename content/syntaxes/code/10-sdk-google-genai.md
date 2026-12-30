@@ -4,13 +4,13 @@ subgroup: IA
 type: syntax
 ---
 
-Appels du SDK `google-genai` (`pip install google-genai`, version 3.12) vers Gemini sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
+Appels du SDK `google-genai` (`pip install google-genai`, version 3.12) vers Gemini sur [Gemini platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
 
 ### Client
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Client Agent Platform explicite | `client = genai.Client(enterprise=True, project="PROJECT_ID", location="global")` | Requêtes vers `aiplatform.googleapis.com`, authentification par ADC ; `vertexai=True` est accepté aussi |
+| Client Gemini platform explicite | `client = genai.Client(enterprise=True, project="PROJECT_ID", location="global")` | Requêtes vers `aiplatform.googleapis.com`, authentification par ADC ; `vertexai=True` est accepté aussi |
 | Client configuré par l'environnement | `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT=PROJECT_ID`, `GOOGLE_CLOUD_LOCATION=global`, puis `genai.Client()` | Forme à préférer dans un conteneur |
 | Choisir la résidence | `location="eu"` (ou `us`) | Traitement dans cette juridiction, si le modèle y est servi ; `global` n'en garantit aucune |
 | Rester sur l'API stable | `http_options=types.HttpOptions(api_version="v1")` | Le SDK appelle `v1beta1` par défaut |

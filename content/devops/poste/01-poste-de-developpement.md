@@ -45,7 +45,7 @@ $(gcloud beta emulators pubsub env-init)   # exporte PUBSUB_EMULATOR_HOST
 python publier.py                          # le client Python parle à l'émulateur
 ```
 
-BigQuery, Cloud Storage et Agent Platform n'ont pas d'émulateur Google : ils se testent dans un **projet de dev**, avec un dataset ou un bucket par développeur. Un pipeline Beam tourne en local sur le *DirectRunner* avant d'aller sur [Dataflow](#dataflow).
+BigQuery, Cloud Storage et Gemini platform n'ont pas d'émulateur Google : ils se testent dans un **projet de dev**, avec un dataset ou un bucket par développeur. Un pipeline Beam tourne en local sur le *DirectRunner* avant d'aller sur [Dataflow](#dataflow).
 
 ## Tester un service Cloud Run
 

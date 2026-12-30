@@ -17,7 +17,7 @@ Le *Runner* pilote la boucle : il transmet le message à l'agent, fait appeler l
 |---|---|---|
 | **Agent LLM** | `Agent` (alias de `LlmAgent`) : `model`, `instruction`, `description`, `tools`, `sub_agents` | L'unité de base. `output_key` range la réponse finale dans l'état de la session ; `output_schema` impose une réponse JSON |
 | **Outil fonction** | Une fonction Python ; `FunctionTool(f, require_confirmation=True)` pour exiger une validation | Nom, *docstring* et annotations de type deviennent le schéma que lit le modèle ; `LongRunningFunctionTool` met l'agent en pause le temps d'une opération longue |
-| **Outils intégrés** | `google_search`, `BuiltInCodeExecutor` (paramètre `code_executor`), outil Agent Search | Recherche web, exécution de code et recherche d'entreprise ([Agent Search](#agent-search)) exécutées côté modèle |
+| **Outils intégrés** | `google_search`, `BuiltInCodeExecutor` (paramètre `code_executor`), outil Agent search | Recherche web, exécution de code et recherche d'entreprise ([Agent search](#agent-search)) exécutées côté modèle |
 | **API REST** | `OpenAPIToolset(spec_str=..., spec_str_type="yaml")` | Un outil par opération de la spécification OpenAPI 3 |
 | **Serveur MCP** | `McpToolset` (extra `google-adk[mcp]`), `ToolboxToolset` pour MCP Toolbox | Les outils d'un serveur MCP, local ou distant (voir [MCP et A2A](#protocoles-mcp-a2a)) |
 | **Agent comme outil** | `AgentTool(agent)` | Le parent appelle l'agent comme une fonction et garde la main ; en Python, la documentation conseille plutôt un sous-agent en `single_turn` |
@@ -69,7 +69,7 @@ root_agent = Agent(
 ```
 
 ```ini
-# assistant_stock/.env : Gemini par Agent Platform plutôt que par une clé API
+# assistant_stock/.env : Gemini par Gemini platform plutôt que par une clé API
 GOOGLE_GENAI_USE_ENTERPRISE=TRUE     # GOOGLE_GENAI_USE_VERTEXAI : ancien nom, déprécié
 GOOGLE_CLOUD_PROJECT=PROJECT_ID
 GOOGLE_CLOUD_LOCATION=global         # Gemini 3.8 Flash à la demande : global, us ou eu
@@ -108,7 +108,7 @@ Le coordinateur choisit un sous-agent sur sa `description` : deux descriptions v
 | Demande ouverte, outils choisis selon la question, dialogue | `Agent` avec outils | C'est le cas d'usage de la boucle |
 | Plusieurs domaines, plusieurs équipes | Coordinateur et sous-agents, puis A2A entre services | Un agent par domaine garde des instructions courtes et testables |
 
-**Autres cadres.** Agent Runtime, le service de déploiement d'[Agent Platform](#gemini-enterprise-agent-platform), intègre ADK complètement ; LangChain, LangGraph, AG2 et LlamaIndex [!PREVERSION] (LlamaIndex seul) y ont des modèles prêts à l'emploi dans le SDK ; CrewAI et tout autre cadre passent par un conteneur qui respecte le contrat d'exécution (HTTP sur le port 8080). Sans code, Agent Studio sur Agent Platform et [Customer Experience Agent Studio](#customer-experience-agent-studio), construit sur ADK, couvrent le même terrain. Le déploiement est traité dans [Déployer un agent](#deployer-un-agent).
+**Autres cadres.** Agent runtime, le service de déploiement de [Gemini platform](#gemini-enterprise-agent-platform), intègre ADK complètement ; LangChain, LangGraph, AG2 et LlamaIndex [!PREVERSION] (LlamaIndex seul) y ont des modèles prêts à l'emploi dans le SDK ; CrewAI et tout autre cadre passent par un conteneur qui respecte le contrat d'exécution (HTTP sur le port 8080). Sans code, Studio de Gemini platform et [Customer Experience Agent Studio](#customer-experience-agent-studio), construit sur ADK, couvrent le même terrain. Le déploiement est traité dans [Déployer un agent](#deployer-un-agent).
 
 ## Pièges
 

@@ -2,11 +2,11 @@
 title: Entraîner et servir un modèle
 ---
 
-Un modèle maison passe par trois étapes sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform) : un **job d'entraînement** exécute un conteneur sur des machines louées le temps du job, **Model Registry** garde les versions du modèle produit, puis le modèle répond soit **en ligne** depuis un *endpoint*, soit **par lots** dans un job asynchrone. Deux décisions pèsent sur le coût : comment obtenir les accélérateurs à l'entraînement, et combien de nœuds restent allumés pour servir.
+Un modèle maison passe par trois étapes sur [Gemini platform](#gemini-enterprise-agent-platform) : un **job d'entraînement** exécute un conteneur sur des machines louées le temps du job, **Model Registry** garde les versions du modèle produit, puis le modèle répond soit **en ligne** depuis un *endpoint*, soit **par lots** dans un job asynchrone. Deux décisions pèsent sur le coût : comment obtenir les accélérateurs à l'entraînement, et combien de nœuds restent allumés pour servir.
 
 ![Architecture de référence : entraîner, enregistrer, servir](../../svg/entrainer-servir.svg)
 
-Les noms changent selon l'interface. La documentation parle de **Managed Training** et de *serverless training* (ex-Vertex AI Training, *custom training*), la console d'**Agent Platform** ; le SDK Python reste le paquet `google-cloud-aiplatform`, importé en `from google.cloud import aiplatform`, et l'API se nomme `aiplatform.googleapis.com`. Pour des données déjà dans BigQuery et un modèle classique, [BigQuery ML](#bigquery-ml) évite tout ce circuit (voir [Choisir une approche ML](#choisir-une-approche-ml)).
+Les noms changent selon l'interface. La documentation parle de **Managed Training** et de *serverless training* (ex-Vertex AI Training, *custom training*), la console de **Gemini platform** ; le SDK Python reste le paquet `google-cloud-aiplatform`, importé en `from google.cloud import aiplatform`, et l'API se nomme `aiplatform.googleapis.com`. Pour des données déjà dans BigQuery et un modèle classique, [BigQuery ML](#bigquery-ml) évite tout ce circuit (voir [Choisir une approche ML](#choisir-une-approche-ml)).
 
 ## Où entraîner
 
@@ -15,7 +15,7 @@ Les noms changent selon l'interface. La documentation parle de **Managed Trainin
 | **Job serverless** (`CustomJob`) | Image personnalisée avec le code d'entraînement (conteneurs prédéfinis en fin de vie) | Machines créées au lancement, supprimées à la fin | Durée du job, par machine et accélérateur, plus frais de gestion | Cas général : expérimentation, réentraînement périodique |
 | **Ressource persistante** | Les mêmes jobs, envoyés sur un pool gardé allumé | Garantie tant que le pool existe, démarrage sans provisionnement | Tout le temps où le pool tourne, job ou pas | Beaucoup de jobs courts, capacité critique en période de pointe |
 | **Managed Training Clusters** | Jobs Slurm, recettes Llama et Gemma | Cluster réservé (A3, A4…), réparation automatique des nœuds | Capacité réservée | Pré-entraînement et réglage à grande échelle ; accès par l'équipe commerciale |
-| **Ray on Agent Platform** | Code Ray existant | Cluster Ray gardé jusqu'à sa suppression | Nœuds du cluster | Équipe déjà sur Ray, calcul distribué Python |
+| **Ray on Gemini platform** | Code Ray existant | Cluster Ray gardé jusqu'à sa suppression | Nœuds du cluster | Équipe déjà sur Ray, calcul distribué Python |
 | **[GKE](#gke)** | Manifestes, Kueue, JobSet | Pools de nœuds GPU ou TPU que l'on gère | Nœuds (Spot possible) | Parc d'accélérateurs mutualisé entre équipes, portabilité Kubernetes |
 | **[Batch](#batch)** ou VM [Compute Engine](#compute-engine), [Cloud TPU](#cloud-tpu) | Script ou conteneur, tout le reste à la main | Instances que l'on obtient soi-même | Ressources Compute Engine seules | Entraînement ponctuel sans outillage ML, contrôle complet de la VM |
 
@@ -35,7 +35,7 @@ Le job serverless couvre la plupart des besoins. Il se décline en trois ressour
 | Réservation Compute Engine | Capacité réservée consommée par le job | Propriétés identiques à la réservation (type de machine exact) ; réservation facturée qu'on l'utilise ou non |
 
 > [!WARNING]
-> Les quotas GPU d'Agent Platform sont distincts de ceux de Compute Engine, par région et par modèle, séparés entre entraînement et service. Sur H100, le quota d'entraînement par défaut vaut 0 dans toutes les régions qui en proposent (celui de service varie selon la région), et le modèle n'existe pas dans la plupart des autres. Demander l'augmentation avant d'écrire le pipeline, et choisir la région d'après la [disponibilité des accélérateurs](#cloud-gpus).
+> Les quotas GPU de Gemini platform sont distincts de ceux de Compute Engine, par région et par modèle, séparés entre entraînement et service. Sur H100, le quota d'entraînement par défaut vaut 0 dans toutes les régions qui en proposent (celui de service varie selon la région), et le modèle n'existe pas dans la plupart des autres. Demander l'augmentation avant d'écrire le pipeline, et choisir la région d'après la [disponibilité des accélérateurs](#cloud-gpus).
 
 À accélérateurs et contraintes de résidence égaux, une région à forte part d'énergie décarbonée ([CFE publiée par région](https://cloud.google.com/sustainability/region-carbon)) réduit l'empreinte d'un entraînement ; un job par lots peut aussi être lancé aux heures où cette part est la plus haute ([Well-Architected Framework, efficacité énergétique de l'IA](https://docs.cloud.google.com/architecture/framework/sustainability/ai-ml-energy-efficiency)). Le rapport [Carbon Footprint](#carbon-footprint) mesure ensuite les émissions par projet et par service.
 
@@ -53,7 +53,7 @@ Un modèle se **déploie** sur un endpoint : la plateforme lui attache des nœud
 
 | Type d'endpoint | Réseau | Délai max | Charge utile | Autres différences |
 |---|---|---|---|---|
-| **Public dédié** (recommandé) | Internet, plan réseau isolé | Jusqu'à 1 h | 10 Mo | gRPC, *streaming* SSE, API Chat Completions pour Model Garden ; pas de VPC Service Controls |
+| **Public dédié** (recommandé) | Internet, plan réseau isolé | Jusqu'à 1 h | 10 Mo | gRPC, *streaming* SSE, API Chat Completions pour Model garden ; pas de VPC Service Controls |
 | **Public partagé** | Internet, plan partagé | 60 s | 1,5 Mo | 30 000 requêtes par minute ; seul type accepté pour Gemini réglé et AutoML |
 | **Privé dédié par [Private Service Connect](#private-service-connect)** (recommandé) | Règle de transfert dans le VPC client, plusieurs projets consommateurs | Jusqu'à 1 h | 10 Mo | gRPC, *streaming*, VPC Service Controls |
 | **Privé** (accès aux services privés) | Appairage VPC | 60 s | 10 Mo | HTTP seul, pas de répartition de trafic ni de journaux d'accès |
@@ -69,11 +69,11 @@ Un `BatchPredictionJob` s'adresse au modèle **sans le déployer** : il lit des 
 
 ## Modèles ouverts et alternatives
 
-Un modèle ouvert de [Model Garden](#model-garden) (Gemma, Llama, Qwen, Hub Hugging Face) se déploie sur un endpoint dédié avec un conteneur de service fourni, vLLM le plus souvent. Deux autres hôtes se présentent, et pour Gemini ou un modèle partenaire l'appel à l'API gérée évite toute infrastructure (voir [Choisir un modèle](#choisir-un-modele)).
+Un modèle ouvert de [Model garden](#model-garden) (Gemma, Llama, Qwen, Hub Hugging Face) se déploie sur un endpoint dédié avec un conteneur de service fourni, vLLM le plus souvent. Deux autres hôtes se présentent, et pour Gemini ou un modèle partenaire l'appel à l'API gérée évite toute infrastructure (voir [Choisir un modèle](#choisir-un-modele)).
 
 | Solution | Latence | Trafic adapté | Coût au repos | Contrôle |
 |---|---|---|---|---|
-| **Endpoint Agent Platform** | Millisecondes, nœuds chauds | Continu | Au moins un nœud en permanence | Conteneur prédéfini ou personnalisé, répartition du trafic, journaux, surveillance intégrée |
+| **Endpoint Gemini platform** | Millisecondes, nœuds chauds | Continu | Au moins un nœud en permanence | Conteneur prédéfini ou personnalisé, répartition du trafic, journaux, surveillance intégrée |
 | [!PREVERSION] **Endpoint avec mise à zéro** | Premier appel refusé (429) le temps de la remontée | Heures ouvrées, longues pauses | Nul | Risque de pénurie au redémarrage sans réservation |
 | **Inférence par lots** | Minutes à heures | Volumes accumulés | Nul | Nœuds fixés au lancement |
 | **[Cloud Run](#cloud-run) avec GPU** | Démarrage d'environ 5 s, plus le chargement du modèle | Intermittent, par pics | Nul (montée à zéro) | Un GPU par instance, L4 (24 Go) ou RTX PRO 6000 (96 Go), dans quelques régions ; conteneur à écrire |
@@ -134,7 +134,7 @@ Pour un GPU, ajouter `accelerator_type="NVIDIA_L4", accelerator_count=1` avec `m
 
 - **Kubeflow Trainer** (Apache 2.0) : jobs d'entraînement distribués PyTorch, JAX ou DeepSpeed sur Kubernetes, l'équivalent de `CustomJob` et de ses *worker pools* ; son API *OptimizationJob* (en alpha) règle les hyperparamètres ; **Katib** [!DECONSEILLE] est déprécié au profit de celle-ci.
 - **Kueue** (Apache 2.0) : files d'attente et quotas d'accélérateurs partagés entre équipes, qui n'admettent un job que si le quota couvre toutes ses ressources ; son option « tout ou rien » se rapproche de `FLEX_START`.
-- **Ray** (Apache 2.0) avec l'opérateur **KubeRay** (Apache 2.0) : Ray Train, Tune et Serve sur son propre cluster Kubernetes, à la place de Ray on Agent Platform.
+- **Ray** (Apache 2.0) avec l'opérateur **KubeRay** (Apache 2.0) : Ray Train, Tune et Serve sur son propre cluster Kubernetes, à la place de Ray on Gemini platform.
 - **Slurm** (GPL v2) : l'ordonnanceur des Managed Training Clusters, à installer sur ses propres nœuds GPU.
 - **SkyPilot** (Apache 2.0) : lance un entraînement ou un service là où des GPU sont disponibles, cloud ou cluster, avec instances Spot et reprise automatique après préemption.
 - **MLflow** (Apache 2.0) : registre de modèles avec versions et alias, l'équivalent de Model Registry.
