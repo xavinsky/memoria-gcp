@@ -30,7 +30,7 @@ Lier un projet demande **Billing Account User** sur le compte et **Project Billi
 
 - **Étiquettes** (*labels*) : paires clé-valeur posées sur les projets et les ressources. L'export les restitue dans `labels` (ressource) et `project.labels` (projet) ; GKE ajoute des étiquettes système (`goog-k8s-cluster-name`, `k8s-namespace`) quand la répartition des coûts GKE est activée dans l'export détaillé.
 - **Balises** (*tags*) : définies au niveau de l'organisation ou d'un projet, avec des valeurs contrôlées et **héritées** dans la hiérarchie. L'export les restitue dans `tags`, avec un indicateur `inherited`.
-- Rapports et export regroupent ou filtrent sur ces clés. Un budget ne filtre que sur **une** paire clé-valeur d'étiquette de ressource, et seulement s'il est géré au niveau du compte : ni balises, ni étiquettes de projet.
+- Les rapports regroupent et filtrent sur les étiquettes de ressource ; les étiquettes de projet et les balises ne se lisent que dans l'export. Un budget ne filtre que sur **une** paire clé-valeur d'étiquette de ressource, et seulement s'il est géré au niveau du compte : ni balises, ni étiquettes de projet.
 - Rien n'est rétroactif : une dépense passée sans étiquette le reste. Fixer les clés obligatoires (`equipe`, `env`, `produit`) et les poser dans le code d'infrastructure dès la création (voir [Fondations en code](#fondations-en-code)).
 
 ## Export vers BigQuery
