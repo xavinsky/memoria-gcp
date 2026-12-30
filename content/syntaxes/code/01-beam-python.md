@@ -4,22 +4,22 @@ subgroup: Données
 type: syntax
 ---
 
-Appels du SDK Apache Beam (`pip install "apache-beam[gcp]"`, version 2.76), exécutés en local par le *DirectRunner* ou sur [Dataflow](#dataflow). Imports supposés : `import apache_beam as beam`, `from apache_beam.transforms import window, trigger`.
+Appels du SDK Apache Beam (`pip install "apache-beam[gcp]"`, version 2.79), exécutés en local par le *DirectRunner* ou sur [Dataflow](#dataflow). Imports supposés : `import apache_beam as beam`, `from apache_beam.transforms import window, trigger`, `import json`.
 
 ### Options du pipeline
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Construire les options depuis la ligne de commande | `options = PipelineOptions(argv)` (`from apache_beam.options.pipeline_options import PipelineOptions`) | Chaque `--option=valeur` est lue ; une option inconnue est ignorée avec un simple avertissement : une faute de frappe passe inaperçue |
-| Lancer sur Dataflow | `--runner=DataflowRunner --project=PROJECT_ID --region=REGION --temp_location=gs://BUCKET/tmp` | Job Dataflow ; sans `--temp_location`, le lancement échoue |
+| Lancer sur Dataflow | `--runner=DataflowRunner --project=PROJECT_ID --region=REGION --temp_location=gs://BUCKET/tmp` | Job Dataflow ; sans `--temp_location` ni `--staging_location`, le SDK utilise un bucket par défaut du projet, qu'il crée au besoin |
 | Exécuter en local | `--runner=DirectRunner` (valeur par défaut) | Exécution sur le poste, pour les tests ; le DirectRunner confie le pipeline au runner local *Prism* quand il le prend en charge ; lent sur gros volumes |
-| Mode flux | `--streaming` | Obligatoire pour une source non bornée comme Pub/Sub |
+| Mode flux | `--streaming` | Pour une source non bornée comme Pub/Sub ; le DataflowRunner l'active de lui-même quand il en détecte une |
 | Compte de service des workers | `--service_account_email=SERVICE_ACCOUNT@PROJECT_ID.iam.gserviceaccount.com` | Remplace le compte Compute Engine par défaut ; il lui faut `roles/dataflow.worker` |
 | Sous-réseau des workers | `--subnetwork=regions/REGION/subnetworks/SUBNET` | Ajouter l'URL complète du projet hôte pour un VPC partagé |
 | Workers sans IP publique | `--no_use_public_ips` ; en argument Python, `PipelineOptions(use_public_ips=False)` | Il faut alors l'accès privé à Google, et Cloud NAT pour sortir vers Internet. `no_use_public_ips=True` en argument Python est ignoré sans erreur |
 | Plafonner l'autoscaling | `--max_num_workers=20` (`--num_workers=` pour le départ) | Borne le coût ; aussi un quota à prévoir |
 | Dépendances Python | `--requirements_file=requirements.txt` ou `--setup_file=./setup.py` | Installées sur chaque worker au démarrage ; une image personnalisée (`--sdk_container_image=`) démarre plus vite |
-| Garder les imports globaux | `--save_main_session` | Les imports du module principal sont disponibles dans les `DoFn` |
+| Garder les imports globaux | `--save_main_session` (avec `--pickle_library=dill`) | Inutile avec le sérialiseur par défaut, *cloudpickle* ; avec *dill*, rend les imports du module principal disponibles dans les `DoFn` |
 | Option expérimentale | `--experiments=OPTION` (répétable) | Ex. `--experiments=no_use_multiple_sdk_containers` |
 | Option de service Dataflow | `--dataflow_service_options=OPTION` | Ex. `enable_hot_key_logging`, `streaming_mode_at_least_once`, `enable_google_cloud_profiler` |
 | Remplacer un job de flux en cours | `--update --job_name=NOM_EXISTANT` (`--transform_name_mapping='{"Ancien":"Nouveau"}'`) | Job de remplacement qui reprend l'état ; noms d'étapes stables exigés |
@@ -34,7 +34,7 @@ options = PipelineOptions(
     temp_location="gs://BUCKET/tmp", job_name="ventes-quotidiennes",
     service_account_email="dataflow@PROJECT_ID.iam.gserviceaccount.com",
     subnetwork="regions/REGION/subnetworks/SUBNET", use_public_ips=False,
-    max_num_workers=10, save_main_session=True,
+    max_num_workers=10,
 )
 with beam.Pipeline(options=options) as p:   # la sortie du bloc lance le pipeline et attend sa fin
     (p | beam.io.ReadFromText("gs://BUCKET/in/*.csv", skip_header_lines=1)
@@ -53,7 +53,7 @@ with beam.Pipeline(options=options) as p:   # la sortie du bloc lance le pipelin
 | Filtrer | `\| beam.Filter(lambda x: x["montant"] > 0)` | Garde les éléments pour lesquels la fonction est vraie |
 | Nommer une étape | `\| "Nettoyer" >> beam.Map(fn)` | Nom visible dans le graphe Dataflow ; unique, et stable pour `--update` |
 | Regrouper par clé | `\| beam.GroupByKey()` | `(clé, itérable de valeurs)` ; en flux, exige une fenêtre ou un déclencheur |
-| Agréger par clé | `\| beam.CombinePerKey(sum)` | `(clé, total)`, avec pré-agrégation sur chaque worker, bien moins de données échangées que `GroupByKey` |
+| Agréger par clé | `\| beam.CombinePerKey(sum)` | `(clé, total)` ; en lot, pré-agrégation sur chaque worker, bien moins de données échangées que `GroupByKey` |
 | Agréger toute la collection | `\| beam.CombineGlobally(sum)` | Un seul élément ; en flux fenêtré, ajouter `.without_defaults()` |
 | Agrégats prêts à l'emploi | `beam.combiners.Count.PerKey()`, `Mean.PerKey()`, `Top.Of(10)`, `Count.Globally()` | Module `beam.combiners` |
 | Dédoublonner | `\| beam.Distinct()` | Éléments uniques (par fenêtre) |
@@ -160,7 +160,7 @@ comptes = (
 | Lancer un modèle Flex | `gcloud dataflow flex-template run JOB_NAME --template-file-gcs-location=gs://BUCKET/modeles/job.json --region=REGION --parameters=input=gs://BUCKET/in/*.csv` | Job lancé sans environnement Python local |
 | Remplacer un job de flux par un modèle | `gcloud dataflow flex-template run JOB_NAME ... --update --transform-name-mappings=Ancien=Nouveau` | Même nom de job et même région ; `--additional-experiments=graph_validate_only` vérifie sans remplacer |
 | Arrêter un job de flux proprement | `gcloud dataflow jobs drain JOB_ID --region=REGION` | Finit les fenêtres en cours sans lire de nouveaux messages |
-| Arrêter immédiatement | `gcloud dataflow jobs cancel JOB_ID --region=REGION` | Données en vol perdues |
+| Arrêter immédiatement | `gcloud dataflow jobs cancel JOB_ID --region=REGION` | Les données en vol peuvent être perdues |
 
 > [!TIP]
 > Tester les transformations avec `TestPipeline` et `assert_that(sortie, equal_to([...]))` (`apache_beam.testing`) sur le DirectRunner : aucun job, aucun coût, et les erreurs de sérialisation apparaissent avant le déploiement.
