@@ -9,11 +9,11 @@ Le code reste en général chez son hébergeur (GitHub, GitLab, Bitbucket) : on 
 | Option | Forges | Déclencheurs Cloud Build | Automatisation | Qui d'autre l'utilise | Coût |
 |---|---|---|---|---|---|
 | **Developer Connect** | GitHub, GitHub Enterprise (Cloud et Server), GitLab, GitLab Enterprise, Bitbucket Cloud, Bitbucket Data Center ; instances sur réseau privé | Poussée de branche ou de tag, *pull request* | `gcloud developer-connect`, API, ressource Terraform `google_developer_connect_connection` | Cloud Run, Dataform, Firebase App Hosting, Gemini Code Assist, Agent Platform, App Lifecycle Manager | Gratuit ; seul le trafic du proxy Git est facturé |
-| **Dépôts Cloud Build (2ᵉ gén.)** | Les mêmes six | Les mêmes, plus **manuel**, **Pub/Sub** et **webhook** | `gcloud builds connections`, API, Terraform | Cloud Build seulement | Gratuit |
+| **Dépôts Cloud Build (2ᵉ gén.)** | Les mêmes six | Les mêmes, plus **manuel**, **Pub/Sub** et **webhook** | `gcloud builds connections`, API, Terraform | Cloud Build, et les outils qui passent par ses déclencheurs ([Infrastructure Manager](https://docs.cloud.google.com/infrastructure-manager/docs/automate-git)) | Cloud Build facture les minutes de build, pas la connexion |
 | **Secure Source Manager** | Forge hébergée par Google | Fichier `.cloudbuild/triggers.yaml` dans le dépôt ; webhooks vers Jenkins ou autre | `gcloud source-manager`, API | Developer Connect (proxy Git), Cloud Build | Forfait fixe par instance et par mois ([calculateur de prix Google Cloud](https://cloud.google.com/products/calculator)) |
-| **Déclencheur webhook** seul | Toute forge capable d'appeler une URL (Gitea, Forgejo, Azure Repos…) | Webhook, filtré sur la charge utile | `gcloud builds triggers create webhook` | Cloud Build | Gratuit |
+| **Déclencheur webhook** seul | Toute forge capable d'appeler une URL (Gitea, Forgejo, Azure Repos…) | Webhook, filtré sur la charge utile | `gcloud builds triggers create webhook` | Cloud Build | Minutes de build seulement |
 
-- **Developer Connect par défaut.** Une seule connexion sert plusieurs produits et plusieurs projets, et son proxy Git ramène l'accès au dépôt à une autorisation IAM, sans jeton manipulé par l'appelant. Le proxy sert la lecture ; les écritures (`git push`) demandent le rôle `roles/developerconnect.gitProxyUser` sur une connexion système, et ne passent pas pour un dépôt Secure Source Manager.
+- **Developer Connect par défaut.** Une seule connexion sert plusieurs produits, son autorisation se réutilise pour en créer d'autres, et son proxy Git ramène l'accès au dépôt à une autorisation IAM, sans jeton manipulé par l'appelant. Le proxy sert la lecture ; les écritures (`git push`) demandent le rôle `roles/developerconnect.gitProxyUser` sur une connexion système, et ne passent pas pour un dépôt Secure Source Manager.
 - **2ᵉ génération** quand Cloud Build doit être déclenché par autre chose qu'un événement de dépôt (appel manuel, message Pub/Sub, webhook d'un outil tiers).
 - **Webhook seul** pour une forge qu'aucun des deux mécanismes ne connaît : Cloud Build reçoit l'événement sur une URL authentifiée par un secret de Secret Manager, et clone le dépôt dans une étape, avec une clé SSH elle aussi rangée dans Secret Manager.
 
@@ -89,17 +89,17 @@ Le compte de build reçoit `roles/securesourcemanager.instanceAccessor` sur l'in
 Un miroir garde une copie en lecture d'un dépôt qui continue de vivre ailleurs : copie de continuité dans Google Cloud, étape d'une migration, ou source d'un build qui doit tourner à l'intérieur d'un périmètre. Il se monte du côté de la forge source :
 
 - **Depuis GitLab** : le *push mirroring*, disponible dès l'offre gratuite, pousse chaque commit vers le dépôt aval en cinq minutes (une minute si seules les branches protégées sont copiées). Vers Secure Source Manager, passer par SSH : la clé publique du miroir est enregistrée pour un compte de service de l'instance, qui a le rôle d'écriture sur le dépôt.
-- **Depuis GitHub** : un job qui s'authentifie par fédération d'identité (voir [Déployer sans clé](#deployer-sans-cle)) puis fait `git push --mirror` vers l'instance en HTTPS, avec l'assistant d'authentification `gcloud.sh`.
+- **Depuis GitHub** : un job GitHub Actions qui emprunte un compte de service par fédération d'identité (voir [Déployer sans clé](#deployer-sans-cle)), puis fait `git push --mirror` vers l'instance en HTTPS, avec l'assistant d'authentification `gcloud.sh`.
 - **Sens unique.** Personne ne pousse dans le miroir : les commits et les revues restent du côté de la source, seuls les déclencheurs peuvent vivre du côté du miroir.
 
 ## Pièges
 
 - **Région.** Une connexion et ses liens sont régionaux, jamais globaux : le déclencheur doit être créé dans la même région, sans quoi le dépôt n'apparaît pas.
-- **Jeton personnel d'un salarié.** Son départ ou la révocation de son compte coupe tous les déclencheurs. Autoriser l'application avec un compte robot ou un compte d'équipe.
+- **Compte personnel d'un salarié.** En 2ᵉ génération, le jeton qui autorise l'application GitHub est rattaché à ce compte et sert à valider son accès à l'installation et aux dépôts liés. Autoriser l'application avec un compte robot ou un compte d'équipe.
 - **Jetons GitLab à durée de vie limitée.** 365 jours au plus par défaut : à leur expiration, la connexion est suspendue et les builds s'arrêtent, ce que signale la page de détail de la connexion. Les renouveler avant l'échéance avec **Update access tokens** sur cette page : ajouter une version au secret ne change rien à une connexion qui pointe une version numérotée.
 - **Pull requests d'un dépôt public.** Toute personne ayant accès en lecture peut ouvrir une PR qui exécute le `cloudbuild.yaml` modifié : garder `--comment-control` actif et donner au déclencheur de PR un compte de service sans droit de publication ni de déploiement.
 - **Résidence des données.** Une connexion GitHub de Developer Connect n'est conforme aux exigences de résidence que créée dans la console avec l'option dédiée ; créée par `gcloud`, elle ne l'est pas.
-- **Deux mécanismes sur le même dépôt.** Chaque connexion pose son propre webhook : un dépôt branché à la fois par Developer Connect et par la 2ᵉ génération, avec un déclencheur de chaque côté, construit deux fois chaque commit.
+- **Deux mécanismes sur le même dépôt.** Un lien Developer Connect active ses webhooks et chaque déclencheur réagit à tout événement qu'il filtre : avec un déclencheur par mécanisme sur la même branche, un commit lance les deux builds. N'en garder qu'un par événement.
 
 ## Alternatives en logiciel libre
 
@@ -107,6 +107,6 @@ Hors de Google Cloud, le raccordement d'un dépôt se répartit entre la forge, 
 
 - **Forgejo** (GPL v3+) et **Gitea** (MIT) : forges auto-hébergées, avec webhooks, clés de déploiement et moteur d'actions intégré ; l'équivalent d'une instance Secure Source Manager.
 - **GitLab CE** (MIT) : forge et intégration continue réunies, sans connexion à déclarer entre les deux ; miroir *push* vers un autre dépôt (le miroir *pull* est réservé aux offres payantes).
-- **Gerrit** (Apache 2.0) : serveur Git à revue commit par commit, dont les événements déclenchent Jenkins ou Tekton.
+- **Gerrit** (Apache 2.0) : serveur Git à revue commit par commit, dont les événements déclenchent Jenkins (plugin Gerrit Trigger) ou, relayés en HTTP par le plugin *webhooks*, Tekton Triggers.
 - **Tekton Triggers** et **Argo Events** (Apache 2.0) : réception d'un webhook, filtrage de la charge utile, puis lancement d'un pipeline, soit le chemin webhook → déclencheur.
-- **OpenBao** (MPL 2.0) avec **External Secrets Operator** (Apache 2.0) : stockage et rotation des jetons d'accès aux dépôts, projetés dans les pipelines qui les consomment.
+- **OpenBao** (MPL 2.0) avec **External Secrets Operator** (Apache 2.0) : stockage des jetons d'accès aux dépôts, projetés dans les pipelines qui les consomment ; External Secrets Operator sait aussi générer et renouveler des jetons d'application GitHub.
