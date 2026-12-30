@@ -7,7 +7,7 @@ schema:
   zones:
     - {label: "Installation de colocation ou autre cloud", x: 10, y: 16, w: 250, h: 310}
     - {label: "Réseau Google", x: 296, y: 16, w: 190, h: 310}
-    - {label: "Projet GCP — réseau VPC", x: 522, y: 16, w: 228, h: 310}
+    - {label: "Projet GCP : réseau VPC", x: 522, y: 16, w: 228, h: 310}
   nodes:
     onprem: {label: "Routeur sur site", sub: "circuits 10 à 400 G", external: true, x: 30, y: 70, w: 210}
     other: {label: "Autre cloud", sub: "AWS, Azure, OCI", external: true, x: 30, y: 190, w: 210}
@@ -43,7 +43,7 @@ docs:
 
 Liaisons physiques privées entre le réseau de Google et un autre réseau : un centre de données d'entreprise, ou celui d'un autre fournisseur de cloud. Le trafic ne passe pas par l'Internet public, les adresses internes du VPC sont directement joignables, et le tarif de sortie est réduit par rapport à Internet.
 
-- **Dedicated Interconnect.** Une connexion physique directe. L'équipement du client rencontre celui de Google dans une **installation de colocation**, en fibre monomode : circuits de 10 Gbit/s (10GBASE-LR), 100 Gbit/s (100GBASE-LR4) ou 400 Gbit/s (400GBASE-LR4), jusqu'à huit circuits par connexion — donc 80, 800 ou 3 200 Gbit/s. L'équipement doit gérer LACP, même sur un seul circuit, le VLAN 802.1Q, l'adressage IPv4 lien-local et eBGP multisaut. Le type de lien est figé à la commande.
+- **Dedicated Interconnect.** Une connexion physique directe. L'équipement du client rencontre celui de Google dans une **installation de colocation**, en fibre monomode : circuits de 10 Gbit/s (10GBASE-LR), 100 Gbit/s (100GBASE-LR4) ou 400 Gbit/s (400GBASE-LR4), jusqu'à huit circuits par connexion, donc 80, 800 ou 3 200 Gbit/s. L'équipement doit gérer LACP, même sur un seul circuit, le VLAN 802.1Q, l'adressage IPv4 lien-local et eBGP multisaut. Le type de lien est figé à la commande.
 - **Partner Interconnect.** Le raccordement passe par un **opérateur partenaire** déjà présent chez Google : pas de présence en colocation à monter, et des rattachements de **50 Mbit/s à 50 Gbit/s**, selon ce que le partenaire propose à l'emplacement choisi. C'est la porte d'entrée pour les sites qui n'ont ni le volume ni l'équipement d'une liaison dédiée.
 - **Cross-Cloud Interconnect.** Google pose et exploite une liaison dédiée entre son réseau et celui d'un autre fournisseur de cloud, sans routeur à déployer en colocation ni contrat tiers à négocier. La variante **Partner Cross-Cloud Interconnect**, pour AWS, OCI et Azure (en préversion), s'appuie sur des liaisons mutualisées déjà construites entre les deux fournisseurs. Google ne garantit rien au-delà du point où la liaison atteint le réseau de l'autre fournisseur.
 - **Cross-Site Interconnect** relie entre eux deux sites du client à travers le réseau de Google, sans passer par un VPC ; le MTU y monte à 9 000 octets.
@@ -53,17 +53,17 @@ Liaisons physiques privées entre le réseau de Google et un autre réseau : un 
 - **Facturation.** Un tarif horaire par connexion (liaisons dédiées), un tarif horaire par rattachement VLAN selon sa capacité, et le trafic sortant à un tarif réduit. Dedicated et Cross-Cloud Interconnect proposent aussi une **tarification fixe au port** pour le trafic sortant, avec une facture mensuelle prévisible, distincte selon que le rattachement et la région de destination sont dans la même métropole ou non.
 
 > [!WARNING]
-> Le délai de mise en service n'est pas celui d'une ressource cloud : il faut commander la connexion, recevoir la lettre d'autorisation (LOA-CFA), la transmettre à l'opérateur, faire poser les liaisons, puis tester. Compter des semaines, et prévoir [Cloud VPN](#cloud-vpn) comme raccordement d'attente.
+> Le délai de mise en service n'est pas celui d'une ressource cloud : pour une liaison dédiée, il faut commander la connexion, recevoir la lettre d'autorisation (LOA-CFA), la transmettre à l'opérateur, faire poser les liaisons, puis tester ; Cross-Cloud Interconnect demande 1 à 4 semaines. [Cloud VPN](#cloud-vpn), en libre-service, peut raccorder le site pendant ce temps.
 
 ## À quoi ça sert
 
 - Étendre le réseau d'entreprise vers Google Cloud avec une capacité et une latence stables, pour des applications sensibles au temps de réponse.
-- Transférer de gros volumes de façon régulière — sauvegardes, entrepôt de données, flux vidéo — là où le tarif de sortie Internet deviendrait le premier poste de dépense.
+- Transférer de gros volumes de façon régulière (sauvegardes, entrepôt de données, flux vidéo), là où le tarif de sortie Internet deviendrait le premier poste de dépense.
 - Répondre à une exigence de non-exposition : le trafic ne traverse aucun réseau public, et MACsec ou IPsec s'ajoutent si le chiffrement est exigé.
 - Bâtir une architecture multicloud où la donnée vit d'un côté et les traitements de l'autre, par Cross-Cloud Interconnect.
 - Utiliser le réseau de Google comme réseau étendu entre sites, avec Cross-Site Interconnect ou le transfert site à site de [Network Connectivity Center](#network-connectivity-center).
 
-**À éviter** pour un besoin ponctuel, modeste ou urgent : [Cloud VPN](#cloud-vpn) se monte dans la journée, sans commande ni intervention physique, et suffit jusqu'à quelques gigabits par seconde. À éviter aussi de commander une liaison dédiée quand personne n'a de présence en colocation ni d'équipement conforme : Partner Interconnect existe pour cela. [Private Service Connect](#private-service-connect) ne remplace pas ce raccordement : un réseau distant n'atteint ses endpoints qu'à travers Cloud VPN ou Cloud Interconnect.
+**À éviter** pour un besoin modeste, à moindre coût, ou pour expérimenter une migration : [Cloud VPN](#cloud-vpn) se met en place en libre-service, sans intervention physique, avec des tunnels actifs une fois le côté pair configuré et 1 à 3 Gbit/s par tunnel. À éviter aussi de commander une liaison dédiée quand personne n'a de présence en colocation ni d'équipement conforme : Partner Interconnect existe pour cela. [Private Service Connect](#private-service-connect) ne remplace pas ce raccordement : un réseau distant n'atteint ses endpoints qu'à travers Cloud VPN ou Cloud Interconnect.
 
 ## Alternatives en logiciel libre
 
@@ -71,6 +71,6 @@ Il n'y a pas d'équivalent libre à la pose d'une fibre : la partie matérielle 
 
 - **FRRouting** et **BIRD** : les piles BGP qui tiennent la session face au Cloud Router, annoncent les préfixes du site et filtrent ce qui est accepté.
 - **Open vSwitch** : découpage en VLAN 802.1Q et agrégation LACP sur un routeur ou un commutateur logiciel, l'équivalent côté client d'un rattachement VLAN.
-- **VyOS** : routeur logiciel complet — BGP, VLAN, LACP, MACsec, pare-feu — pour tenir l'extrémité d'une connexion sans assembler les briques.
+- **VyOS** : routeur logiciel complet (BGP, VLAN, LACP, MACsec, pare-feu) pour tenir l'extrémité d'une connexion sans assembler les briques.
 - **wpa_supplicant** (`macsec`) et le sous-système MACsec du noyau Linux : chiffrement de niveau 2 sur le segment physique, en face de MACsec pour Cloud Interconnect.
 - **strongSwan** : les tunnels IPsec quand la liaison doit être chiffrée de bout en bout plutôt que sur le seul segment physique.
