@@ -15,12 +15,12 @@ schema:
     bq: {label: BigQuery, sub: "export planifié", icon: produits/bigquery, x: 290, y: 236, w: 160}
     ops: {label: Équipe plateforme, sub: "applique ou ignore", external: true, x: 608, y: 120, w: 150}
   flows:
-    - {from: gce, to: aa, text: "Les moteurs observent la consommation réelle sur plusieurs semaines avant de proposer la suppression ou le redimensionnement d'une ressource."}
+    - {from: gce, to: aa, text: "Les moteurs observent la consommation réelle sur une période de quelques jours à quelques semaines avant de proposer la suppression ou le redimensionnement d'une ressource."}
     - {from: iam, to: aa, text: "Le moteur de stratégies IAM compare les droits accordés aux droits réellement exercés et propose des rôles plus étroits."}
     - {from: sql, to: aa, text: "Chaque produit a ses propres moteurs : inactivité, surdimensionnement, réglages de sécurité et de performance."}
     - {from: aa, to: hub, text: "Les propositions remontent dans la page Active Assist, dans le FinOps hub côté facturation et en contexte dans chaque produit."}
     - {from: aa, to: bq, text: "Un transfert planifié copie recommandations et insights dans BigQuery, pour les suivre dans le temps et les répartir par équipe."}
-    - {from: aa, to: ops, text: "Une recommandation reste une proposition : elle est appliquée, reportée ou refusée par une personne ; rien n'est modifié tout seul."}
+    - {from: aa, to: ops, text: "Une recommandation reste une proposition : elle est appliquée ou écartée par une personne, ou par une automatisation que l'on met soi-même en place."}
 captures:
   - image: https://docs.cloud.google.com/static/recommender/docs/images/rec-hub-apply.png
     page: https://docs.cloud.google.com/recommender/docs/active-assist/apply-dismiss-restore-recommendations
@@ -43,22 +43,22 @@ docs:
 
 ## Ce que c'est
 
-Nom de l'ensemble des outils de recommandation de Google Cloud. Le service qui les porte s'appelle **Recommender** : il analyse l'usage réel des ressources et produit deux types d'objets, les **insights** (un constat mesuré, « cette VM n'a pas dépassé 3 % de CPU depuis 14 jours ») et les **recommandations** (l'action proposée, avec son gain estimé et son niveau de risque).
+Nom de l'ensemble des outils de recommandation de Google Cloud. Le service qui les porte s'appelle **Recommender** : il analyse l'usage réel des ressources et produit deux types d'objets, les **insights** (un constat mesuré, « cette VM n'a presque pas consommé de CPU ni de réseau depuis 14 jours ») et les **recommandations** (l'action proposée, avec son impact estimé et sa priorité).
 
 - **Six axes.** Les propositions sont classées par coût, sécurité, performance, fiabilité, facilité d'exploitation et durabilité. Un même moteur peut alimenter plusieurs axes.
-- **Un moteur par produit et par sujet.** Chacun porte un identifiant stable, utilisé par l'API et par les rôles IAM : `google.compute.instance.IdleResourceRecommender` (VM inactives), `google.compute.instance.MachineTypeRecommender` (redimensionnement), `google.compute.disk.IdleResourceRecommender` (disques oubliés), `google.compute.address.IdleResourceRecommender` (adresses IP réservées inutilisées), `google.compute.commitment.UsageCommitmentRecommender` (engagements d'usage à souscrire), `google.iam.policy.Recommender` (droits excédentaires), `google.cloudsql.instance.*` (inactivité, surdimensionnement, sécurité, performance de [Cloud SQL](#cloud-sql)), `google.resourcemanager.projectUtilization.Recommender` (projets délaissés), `google.bigquery.table.PartitionClusterRecommender` (partitionnement et *clustering* de tables [BigQuery](#bigquery)), `google.container.DiagnosisRecommender` ([GKE](#gke)), `google.storage.bucket.SoftDeleteRecommender` ([Cloud Storage](#cloud-storage)).
+- **Un moteur par produit et par sujet.** Chacun porte un identifiant stable, utilisé par l'API et par `gcloud` : `google.compute.instance.IdleResourceRecommender` (VM inactives), `google.compute.instance.MachineTypeRecommender` (redimensionnement), `google.compute.disk.IdleResourceRecommender` (disques oubliés), `google.compute.address.IdleResourceRecommender` (adresses IP réservées inutilisées), `google.compute.commitment.UsageCommitmentRecommender` (engagements d'usage à souscrire), `google.iam.policy.Recommender` (droits excédentaires), `google.cloudsql.instance.*` (inactivité, surdimensionnement, sécurité, performance de [Cloud SQL](#cloud-sql)), `google.resourcemanager.projectUtilization.Recommender` (projets délaissés), `google.bigquery.table.PartitionClusterRecommender` (partitionnement et *clustering* de tables [BigQuery](#bigquery)), `google.container.DiagnosisRecommender` ([GKE](#gke)), `google.storage.bucket.SoftDeleteRecommender` ([Cloud Storage](#cloud-storage)).
 - **Où on les voit.** Page **Active Assist** de la console, **FinOps hub** du compte de facturation, page d'optimisation de Cloud Hub, et surtout en contexte : la liste des VM signale elle-même celles qui dorment.
-- **État.** Une recommandation est active, revendiquée, appliquée, ignorée ou échue. L'état se met à jour par l'API, ce qui permet de suivre un plan d'optimisation sans tableur.
+- **État.** Une recommandation est active, revendiquée, appliquée, ignorée ou en échec. L'état se met à jour par l'API, ce qui permet de suivre un plan d'optimisation sans tableur.
 - **Export.** Un transfert planifié par BigQuery Data Transfer Service copie recommandations et insights dans un jeu de données, pour les historiser, les croiser avec les coûts et les répartir par équipe.
-- **Accès.** Chaque moteur a ses propres permissions (`recommender.<type>.get`, `.list`, `.update`), ce qui permet de donner la lecture des recommandations de coût sans ouvrir celles de sécurité. Les actions sont tracées dans les journaux d'audit.
-- **Facturation.** Le service n'est pas facturé ; seul l'export vers [BigQuery](#bigquery) consomme du stockage et des requêtes.
+- **Accès.** Chaque moteur a ses propres permissions (`recommender.<type>.get`, `.list`, `.update`), ce qui permet de donner la lecture des recommandations de coût sans ouvrir celles de sécurité. Le marquage d'une recommandation (revendiquée, appliquée, ignorée) ne produit pas de journal d'audit : seuls les changements de configuration des moteurs et, côté produit concerné, les modifications de ressources en laissent une trace.
+- **Facturation.** La plupart des recommandations sont gratuites. Font exception *Firewall Insights* et, pour l'IAM, les recommandations hors rôles de base, réservées à [Security Command Center](#security-command-center) Premium ou Enterprise. Sans offre d'assistance Standard ou supérieure, l'API est limitée à 100 lectures par jour et par organisation, et l'export BigQuery se réduit aux recommandations d'engagement. L'export consomme du stockage et des requêtes [BigQuery](#bigquery).
 
 > [!WARNING]
 > Une recommandation se juge, elle ne s'applique pas en lot. Une VM « inactive » peut être un secours de reprise, un droit IAM « inutilisé » peut ne servir qu'une fois l'an à la clôture, et un engagement proposé sur trois ans se fonde sur la consommation passée. Le gain affiché est une estimation, pas un engagement.
 
 ## À quoi ça sert
 
-- Récupérer la dépense évidente : VM éteintes mais facturées, disques non attachés, adresses IP réservées, instances surdimensionnées.
+- Récupérer la dépense évidente : VM inactives, disques non attachés, adresses IP réservées, instances surdimensionnées.
 - Resserrer les droits IAM sur la base de l'usage observé plutôt que d'un audit déclaratif, avec un rôle de remplacement proposé.
 - Décider d'un engagement d'usage sur des bases chiffrées, et voir si les engagements déjà souscrits sont consommés.
 - Repérer les projets que plus personne n'utilise avant qu'ils ne deviennent des zones d'ombre.
@@ -74,5 +74,5 @@ Nom de l'ensemble des outils de recommandation de Google Cloud. Le service qui l
 - **Robusta KRR** (MIT) : recommandations de `requests` et `limits` pour les charges Kubernetes, calculées à partir des métriques Prometheus.
 - **Goldilocks** (Apache 2.0) : exploitation de l'autoscaler vertical de Kubernetes pour proposer les bons dimensionnements de pods.
 - **Polaris** (Apache 2.0) et **kube-score** (MIT) : contrôles de bonnes pratiques sur les manifestes et les ressources d'un cluster, l'équivalent des axes fiabilité et exploitabilité.
-- **Steampipe** (AGPL v3) : requêtes SQL sur l'inventaire d'un compte cloud, avec des jeux de contrôles prêts à l'emploi pour la sécurité et le gaspillage.
+- **Steampipe** (AGPL v3) : requêtes SQL sur l'inventaire d'un compte cloud, complétées par Powerpipe (AGPL v3) pour des jeux de contrôles prêts à l'emploi sur la sécurité et le gaspillage.
 - **Prowler** (Apache 2.0) : audit de configuration de sécurité multi-cloud, proche des recommandations de l'axe sécurité.
