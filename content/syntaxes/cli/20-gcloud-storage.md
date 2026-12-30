@@ -4,7 +4,7 @@ subgroup: gcloud storage
 type: syntax
 ---
 
-`gcloud storage` est la CLI de Cloud Storage. `gsutil` [!DECONSEILLE] est un outil hérité, à ne pas utiliser : `gcloud storage` couvre les mêmes commandes et parallélise seul les transferts. Joker `*` : un niveau de dossier ; `**` : tous les niveaux.
+`gcloud storage` est la CLI de Cloud Storage. `gsutil` [!DECONSEILLE] est un outil hérité, à ne pas utiliser : `gcloud storage` couvre les mêmes commandes, à quelques exceptions près, et parallélise seul les transferts. Joker `*` : un niveau de dossier ; `**` : tous les niveaux.
 
 ### Buckets
 
@@ -27,19 +27,19 @@ type: syntax
 | Envoyer un dossier | `gcloud storage cp --recursive ./dossier gs://BUCKET/rep/` | Arborescence recopiée sous `rep/dossier/` |
 | Télécharger par motif | `gcloud storage cp 'gs://BUCKET/rep/*.csv' ./local/` | Apostrophes pour que le shell ne développe pas le joker |
 | Ne pas écraser | `gcloud storage cp -n ./f.csv gs://BUCKET/rep/` | Objets déjà présents ignorés et signalés |
-| Fixer classe et métadonnées à l'envoi | `gcloud storage cp --storage-class=NEARLINE --content-type=application/json --cache-control="no-cache" ./f.json gs://BUCKET/rep/` | Évite une réécriture après coup |
+| Fixer classe et métadonnées à l'envoi | `gcloud storage cp --storage-class=NEARLINE --content-type=application/json --cache-control="no-cache" ./f.json gs://BUCKET/rep/` | Évite une retouche après coup ; changer la classe impose une réécriture |
 | Écrire depuis un flux | `mysqldump BASE \| gzip \| gcloud storage cp - gs://BUCKET/dumps/base.sql.gz` | `-` lit l'entrée standard, sans fichier local intermédiaire |
 | Copier entre buckets | `gcloud storage cp --recursive gs://SRC/rep gs://DEST/` | Copie côté serveur, sans passer par la machine locale |
-| Renommer un préfixe | `gcloud storage mv gs://BUCKET/ancien gs://BUCKET/nouveau` | Copie puis suppression de chaque objet, facturées comme telles : pas de renommage atomique |
+| Renommer un préfixe | `gcloud storage mv gs://BUCKET/ancien gs://BUCKET/nouveau` | Dans un même bucket, chaque objet est renommé atomiquement, sans frais de suppression anticipée, mais pas le préfixe entier (sauf dossier d'un espace de noms hiérarchique) ; entre deux buckets, copie puis suppression |
 | Synchroniser, à blanc | `gcloud storage rsync --recursive --dry-run ./site gs://BUCKET/site` | Liste des copies qui seraient faites, sans rien écrire |
 | Synchroniser en miroir | `gcloud storage rsync --recursive --delete-unmatched-destination-objects ./site gs://BUCKET/site` | Destination identique à la source : les objets absents de la source sont **supprimés** |
 | Exclure des fichiers | `gcloud storage rsync --recursive --exclude='.*\.tmp$' ./data gs://BUCKET/data` | Expression régulière Python, relative à la racine synchronisée |
-| Accélérer les gros envois | `gcloud config set storage/parallel_composite_upload_enabled True` | Fichiers de plus de 150 Mio découpés, envoyés en parallèle puis recomposés ; objet sans MD5, contrôlé par CRC32C |
+| Accélérer les gros envois | `gcloud config set storage/parallel_composite_upload_enabled True` | Actif par défaut, avec un avertissement que `True` fait taire : fichiers d'au moins 150 Mio découpés, envoyés en parallèle puis recomposés ; objet sans MD5, contrôlé par CRC32C |
 | Lire un objet | `gcloud storage cat gs://BUCKET/rep/f.csv \| head` | Contenu sur la sortie standard ; `-r 0-999` pour une plage d'octets |
 | Supprimer par motif | `gcloud storage rm 'gs://BUCKET/rep/**'` | Tous les objets sous `rep/`, à tous les niveaux |
 
 > [!WARNING]
-> Un envoi composite parallèle laisse des objets temporaires qu'un bucket soumis à une politique de conservation ou à une retenue par défaut ne peut pas effacer. La vérification de compatibilité, active par défaut, l'évite en ne l'appliquant qu'aux objets `STANDARD`.
+> Un envoi composite parallèle laisse des objets temporaires qu'un bucket soumis à une politique de conservation ou à une retenue par défaut ne peut pas effacer. La vérification de compatibilité, active par défaut, l'évite : pas d'envoi composite vers un tel bucket, ni pour une autre classe que `STANDARD`.
 
 ### Objets et métadonnées
 
@@ -76,9 +76,9 @@ type: syntax
 | Verrouiller la politique | `gcloud storage buckets update gs://BUCKET --lock-retention-period` | **Irréversible** : la durée ne peut plus qu'augmenter, le bucket ne se supprime qu'une fois tous ses objets arrivés au terme de leur conservation |
 | Retenue temporaire sur un objet | `gcloud storage objects update gs://BUCKET/rep/f.pdf --temporary-hold` | Objet non supprimable jusqu'à `--no-temporary-hold` |
 | Retenue sur événement | `gcloud storage objects update gs://BUCKET/rep/f.pdf --event-based-hold` | À la levée (`--no-event-based-hold`), la durée de conservation du bucket repart de zéro |
-| Conservation propre à un objet | `gcloud storage objects update gs://BUCKET/rep/f.pdf --retain-until=2031-01-01T00:00:00Z --retention-mode=Unlocked` | Demande un bucket créé avec `--enable-per-object-retention` ; `Locked` rend la date impossible à avancer |
+| Conservation propre à un objet | `gcloud storage objects update gs://BUCKET/rep/f.pdf --retain-until=2031-01-01T00:00:00Z --retention-mode=Unlocked` | Demande un bucket où la fonction est activée (`--enable-per-object-retention` à la création, ou la console ensuite) ; `Locked` rend la date impossible à avancer |
 
-Fichier `cycle.json` : passage en Coldline à 90 jours, suppression à 3 ans, deux versions non courantes au plus.
+Fichier `cycle.json` : passage en Coldline à 90 jours, suppression à 3 ans, à côté de la version en cours, deux versions non courantes au plus.
 
 ```json
 {
@@ -86,7 +86,7 @@ Fichier `cycle.json` : passage en Coldline à 90 jours, suppression à 3 ans, de
     {"action": {"type": "SetStorageClass", "storageClass": "COLDLINE"},
      "condition": {"age": 90, "matchesStorageClass": ["STANDARD"]}},
     {"action": {"type": "Delete"}, "condition": {"age": 1095}},
-    {"action": {"type": "Delete"}, "condition": {"numNewerVersions": 2, "isLive": false}}
+    {"action": {"type": "Delete"}, "condition": {"numNewerVersions": 3, "isLive": false}}
   ]
 }
 ```
@@ -95,7 +95,7 @@ Fichier `cycle.json` : passage en Coldline à 90 jours, suppression à 3 ans, de
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Notifier les nouveaux objets | `gcloud storage buckets notifications create gs://BUCKET --topic=TOPIC --event-types=OBJECT_FINALIZE --object-prefix=entrant/` | Un message par objet écrit sous `entrant/` ; sujet créé et droit de publication donné à l'agent de service si besoin |
+| Notifier les nouveaux objets | `gcloud storage buckets notifications create gs://BUCKET --topic=TOPIC --event-types=OBJECT_FINALIZE --object-prefix=entrant/` | Au moins un message par objet écrit sous `entrant/` ; sujet créé et droit de publication donné à l'agent de service si besoin |
 | Sujet déjà configuré | `gcloud storage buckets notifications create gs://BUCKET --topic=projects/PROJECT_ID/topics/TOPIC --skip-topic-setup` | Ni création de sujet ni modification IAM : l'agent de service doit déjà avoir `roles/pubsub.publisher` |
 | Lister les notifications | `gcloud storage buckets notifications list gs://BUCKET` | ID, sujet, filtres de chaque configuration |
 | Supprimer une notification | `gcloud storage buckets notifications delete projects/_/buckets/BUCKET/notificationConfigs/NOTIFICATION_ID` | Configuration supprimée, sujet conservé |
