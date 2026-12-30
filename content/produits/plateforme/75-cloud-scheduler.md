@@ -13,11 +13,11 @@ schema:
     wf: {label: Workflows, sub: enchaînement d'appels, icon: categories/integration-services, x: 300, y: 214, w: 200}
     sub: {label: Service abonné, sub: Cloud Run, icon: produits/cloud-run, x: 560, y: 118, w: 180}
   flows:
-    - {from: sch, to: job, control: true, text: "À l'heure prévue, le planificateur appelle l'API d'administration de Cloud Run, muni d'un jeton OIDC, pour lancer un job."}
+    - {from: sch, to: job, control: true, text: "À l'heure prévue, le planificateur appelle l'API d'administration de Cloud Run, muni d'un jeton OAuth, pour lancer un job."}
     - {from: sch, to: ps, text: "Une autre tâche se contente de publier un message sur un sujet Pub/Sub, avec une charge utile fixe."}
     - {from: ps, to: sub, text: "Le service abonné consomme le message et fait le travail, sans rien savoir de l'horloge."}
     - {from: sch, to: wf, control: true, text: "Une troisième tâche crée une exécution de workflow, quand le traitement demande plusieurs appels enchaînés."}
-    - {from: job, to: sch, from_side: bottom, to_side: top, control: true, text: "Une exécution qui ne renvoie pas de succès est réessayée selon la politique de la tâche : nombre de tentatives et délai exponentiel."}
+    - {from: job, to: sch, from_side: bottom, to_side: top, control: true, text: "Si l'appel ne reçoit pas de réponse de succès, il est réessayé quand la tâche le prévoit : nombre de tentatives et délai exponentiel."}
 docs:
   Documentation: https://docs.cloud.google.com/scheduler/docs
   Vue d'ensemble: https://docs.cloud.google.com/scheduler/docs/overview
@@ -36,12 +36,12 @@ docs:
 
 ## Ce que c'est
 
-Planificateur managé : l'équivalent de `cron`, mais sans machine à maintenir et avec des réessais. Une **tâche** associe un horaire à une cible ; à chaque échéance, Cloud Scheduler déclenche une **exécution**.
+Planificateur managé : l'équivalent de `cron`, mais sans machine à maintenir et avec des réessais configurables. Une **tâche** associe un horaire à une cible ; à chaque échéance, Cloud Scheduler déclenche une **exécution**.
 
-- **Horaire.** Format `unix-cron` à cinq champs — minute, heure, jour du mois, mois, jour de la semaine — avec un fuseau horaire explicite, donc un passage à l'heure d'été correctement géré. Une syntaxe plus lisible (*every 5 minutes*, *every monday 09:00*) est également acceptée.
-- **Trois types de cible.** Un **point d'entrée HTTP ou HTTPS**, avec méthode, en-têtes et corps de requête ; un **sujet [Pub/Sub](#pubsub)**, où la tâche publie un message fixe ; une **application [App Engine](#app-engine)** du même projet. Pour une cible HTTP, le planificateur joint un jeton OIDC ou OAuth émis par un compte de service, ce qui suffit à appeler un service [Cloud Run](#cloud-run) privé ou une API Google Cloud. Pour une cible Pub/Sub, à partir du 19 janvier 2027 (déploiement progressif par région), la publication s'authentifie uniquement avec l'agent de service Cloud Scheduler, qui doit garder le rôle `roles/cloudscheduler.serviceAgent`.
-- **Réessais.** Une exécution sans acquittement est réessayée selon la politique de la tâche : nombre maximal de tentatives, durée maximale de réessai, délai minimal et maximal, nombre de doublements. La livraison est **au moins une fois** — une même échéance peut donner deux exécutions, donc la cible doit être idempotente. L'en-tête `X-CloudScheduler-ScheduleTime`, constant d'une tentative à l'autre, sert justement à dédupliquer.
-- **Limites.** 5 000 tâches par région, charge utile de 1 Mo, et 30 minutes au plus pour une exécution à cible HTTP, au-delà desquelles la tentative est considérée en échec puis réessayée.
+- **Horaire.** Format `unix-cron` à cinq champs — minute, heure, jour du mois, mois, jour de la semaine — évalués dans le fuseau horaire de la tâche (UTC par défaut). Dans un fuseau à heure d'été, les changements d'heure peuvent perturber les exécutions : la documentation recommande UTC. Une syntaxe plus lisible (*every 5 minutes*, *every monday 09:00*) est également acceptée, par `gcloud` et par l'API.
+- **Trois types de cible.** Un **point d'entrée HTTP ou HTTPS**, avec méthode, en-têtes et corps de requête ; un **sujet [Pub/Sub](#pubsub)**, où la tâche publie un message fixe ; une **application [App Engine](#app-engine)** du même projet. Pour une cible HTTP, le planificateur peut joindre un jeton émis par un compte de service : OIDC pour appeler un service [Cloud Run](#cloud-run) privé, OAuth pour une API Google en `*.googleapis.com`. Pour une cible Pub/Sub, à partir du 19 janvier 2027 (déploiement progressif par région), la publication s'authentifie uniquement avec l'agent de service Cloud Scheduler, qui doit garder le rôle `roles/cloudscheduler.serviceAgent`.
+- **Réessais.** Une exécution sans acquittement est réessayée selon la politique de la tâche : nombre de tentatives (0 par défaut, 5 au plus), durée maximale de réessai, délai minimal et maximal, nombre de doublements. La livraison est **au moins une fois** — une même échéance peut donner deux exécutions, donc la cible doit être idempotente. Pour une cible HTTP ou App Engine à horaire `unix-cron`, l'en-tête `X-CloudScheduler-ScheduleTime`, constant d'une tentative à l'autre, sert justement à dédupliquer.
+- **Limites.** 5 000 tâches par région, charge utile de 1 Mo, et, pour une cible HTTP, un délai de réponse de 3 minutes par défaut, réglable jusqu'à 30 minutes, au-delà duquel la tentative est considérée en échec.
 - **Facturation** à la tâche et non à l'exécution : par tâche et par tranche de 31 jours, au prorata des jours. Chaque compte de facturation dispose de quelques tâches gratuites par mois, mesurées au niveau du compte, pas du projet. Une tâche en pause reste comptée. Estimation dans le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
 > [!TIP]
@@ -58,8 +58,8 @@ Planificateur managé : l'équivalent de `cron`, mais sans machine à maintenir 
 
 ## Alternatives en logiciel libre
 
-- **cron** et **anacron** : l'original, sur n'importe quelle machine Unix ; même syntaxe d'horaire, mais aucun réessai ni journal centralisé.
+- **cron** et **anacron** : les originaux, sur une machine Unix, sans réessai ni journal centralisé. cron a la même syntaxe d'horaire ; anacron, qui compte en jours, rattrape les exécutions manquées pendant un arrêt de la machine.
 - **Timers systemd** (LGPL 2.1) : planification intégrée à la gestion des services, avec horaires calendaires, rattrapage des occurrences manquées et journal.
 - **CronJob Kubernetes** (Apache 2.0) : le même modèle dans un cluster, chaque occurrence créant un *Job* isolé, avec politique de réessai et historique.
-- **Cronicle** (MIT) : ordonnanceur distribué avec interface web, catalogue de tâches, journaux et alertes.
+- **xyOps** (BSD 3 clauses), successeur de Cronicle : ordonnanceur distribué avec interface web, *workflows* visuels, supervision des serveurs et alertes.
 - **Apache Airflow** (Apache 2.0) : quand la planification s'accompagne de dépendances entre traitements et de rattrapage.
