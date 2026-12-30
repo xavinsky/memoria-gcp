@@ -3,7 +3,7 @@ title: "Construire les fondations en code (Pulumi)"
 subgroup: Fondations
 ---
 
-Les fondations décrites dans [Organiser l'environnement](#hierarchie-des-ressources) — dossiers, règles d'administration, groupes, réseau partagé, projets — se construisent en [IaC](#lexterm-iac-infrastructure-as-code), jamais à la main. L'[enterprise foundations blueprint](https://docs.cloud.google.com/architecture/blueprints/security-foundations/deployment-methodology) de Google va plus loin : les ressources de la fondation ne sont modifiées **que** par un pipeline, et les humains n'ont que des droits de lecture sur elles. Ce site recommande [Pulumi](#lexterm-pulumi) en Python pour l'écrire (voir [Choisir un outil d'IaC](#choisir-un-outil-iac)) ; l'équivalent Terraform, et les modules de Google qui le servent, sont dans [Terraform sur Google Cloud](#terraform-sur-gcp).
+Les fondations décrites dans [Organiser l'environnement](#hierarchie-des-ressources) (dossiers, règles d'administration, groupes, réseau partagé, projets) se construisent en [IaC](#lexterm-iac-infrastructure-as-code), jamais à la main. L'[enterprise foundations blueprint](https://docs.cloud.google.com/architecture/blueprints/security-foundations/deployment-methodology) de Google va plus loin : les ressources de la fondation ne sont modifiées **que** par un pipeline, et les humains n'ont que des droits de lecture sur elles. Ce site recommande [Pulumi](#lexterm-pulumi) en Python pour l'écrire (voir [Choisir un outil d'IaC](#choisir-un-outil-iac)) ; l'équivalent Terraform, et les modules de Google qui le servent, sont dans [Terraform sur Google Cloud](#terraform-sur-gcp).
 
 ![Fondations en couches : chaque couche lit les sorties de la précédente](../../svg/fondations-en-couches.svg)
 
@@ -13,7 +13,7 @@ Les fondations décrites dans [Organiser l'environnement](#hierarchie-des-ressou
 - **Revue.** Une règle d'administration ou un rôle sur un dossier touche des centaines de projets. En code, le changement passe par une *pull request* et un `pulumi preview` relu avant d'être appliqué.
 - **Dérive.** `pulumi preview --refresh` compare l'état réel à l'état voulu et révèle ce qui a été modifié dans la console.
 - **Audit.** L'historique Git dit qui a demandé quoi et pourquoi ; les journaux d'audit ne disent que qui a appliqué.
-- **[*Project factory*](#lexterm-project-factory).** Une équipe demande un projet en ajoutant quelques lignes de configuration ; le pipeline le crée avec son dossier, sa facturation, ses API, ses étiquettes et ses groupes, toujours de la même façon.
+- **[*Project factory*](#lexterm-project-factory).** Une équipe demande un projet en ajoutant quelques lignes de configuration ; le pipeline le crée dans le dossier de son environnement, avec sa facturation, ses API, ses étiquettes et ses groupes, toujours de la même façon.
 
 ## Pourquoi Pulumi en Python
 
@@ -33,7 +33,7 @@ Un **projet Pulumi** (un dossier avec son `Pulumi.yaml`) par couche, et une **st
 | **Organisation** | une seule | Dossiers, règles d'administration de l'organisation, IAM des groupes, puits agrégé, contacts essentiels | `sa-org` | ID des dossiers |
 | **Réseau** | `dev`, `nonprod`, `prod` | Projet hôte et Shared VPC, sous-réseaux, DNS, connectivité hybride (voir [Concevoir le réseau](#concevoir-le-reseau)) | `sa-reseau` | Réseau, sous-réseaux |
 | **Projets** | `dev`, `nonprod`, `prod` | *Project factory* : projets, API, rattachement au Shared VPC, budgets | `sa-projets` | ID des projets |
-| **Applications** | une par application et environnement | Cloud Run, bases, buckets, IAM de l'application | Compte de service de l'application | — |
+| **Applications** | une par application et environnement | Cloud Run, bases, buckets, IAM de l'application | Compte de service de l'application | Rien |
 
 ```python
 # Couche projets : lire les sorties de la couche organisation (état dans Cloud Storage)
@@ -88,30 +88,46 @@ pulumi config set --secret motDePasseBase VALEUR   # chiffré par la clé KMS, v
 
 ## Une *project factory* en Python
 
+La couche Organisation, sous `sa-org`, crée les dossiers d'environnement, leur pose leurs règles et publie leurs ID :
+
+```python
+import pulumi
+import pulumi_gcp as gcp
+
+org_id = pulumi.Config().require("orgId")
+dossiers = {}
+for env in ("dev", "nonprod", "prod"):
+    dossier = gcp.organizations.Folder(
+        f"fldr-{env}",
+        display_name=f"fldr-{env}",
+        parent=f"organizations/{org_id}",
+        opts=pulumi.ResourceOptions(protect=True),
+    )
+    gcp.orgpolicy.Policy(                      # règle propre à l'environnement
+        f"lieux-{env}",
+        name=dossier.name.apply(lambda n: f"{n}/policies/gcp.resourceLocations"),
+        parent=dossier.name,
+        spec={"rules": [{"values": {"allowed_values": ["in:europe-locations"]}}]},
+    )
+    dossiers[env] = dossier.name
+
+pulumi.export("dossiers", dossiers)
+```
+
+La *project factory*, couche Projets sous `sa-projets`, lit le dossier de son environnement et y crée les projets :
+
 ```python
 import pulumi
 import pulumi_gcp as gcp
 
 cfg = pulumi.Config()
-org_id = cfg.require("orgId")
 billing = cfg.require("billingAccount")
 suffixe = cfg.require("suffixe")               # 4 caractères aléatoires, fixés une fois
 env = pulumi.get_stack()                       # dev, nonprod, prod
 code = {"dev": "d", "nonprod": "n", "prod": "p"}[env]
 
-dossier = gcp.organizations.Folder(
-    f"fldr-{env}",
-    display_name=f"fldr-{env}",
-    parent=f"organizations/{org_id}",
-    opts=pulumi.ResourceOptions(protect=True),
-)
-
-gcp.orgpolicy.Policy(                          # règle propre à l'environnement
-    f"lieux-{env}",
-    name=dossier.name.apply(lambda n: f"{n}/policies/gcp.resourceLocations"),
-    parent=dossier.name,
-    spec={"rules": [{"values": {"allowed_values": ["in:europe-locations"]}}]},
-)
+org = pulumi.StackReference("organization/org/org")
+dossier = org.require_output("dossiers")[env]  # "folders/…"
 
 APPLIS = {
     "facturation": ["run.googleapis.com", "sqladmin.googleapis.com"],
@@ -123,7 +139,7 @@ for appli, apis in APPLIS.items():
         f"prj-{code}-{appli}",
         project_id=f"prj-{code}-{appli}-{suffixe}",
         name=f"{appli}-{env}",
-        folder_id=dossier.name,
+        folder_id=dossier,
         billing_account=billing,               # liaison au compte de facturation
         labels={"application": appli, "environment": env, "envcode": code},
         deletion_policy="PREVENT",             # valeur par défaut, écrite pour la relecture
@@ -137,7 +153,6 @@ for appli, apis in APPLIS.items():
         )
     projets[appli] = projet.project_id
 
-pulumi.export("dossier", dossier.name)
 pulumi.export("projets", projets)
 ```
 
@@ -149,7 +164,7 @@ pulumi.export("projets", projets)
 Pulumi Policies (aussi appelé CrossGuard, paquet Python `pulumi_policy`) évalue chaque ressource pendant `preview` et `up`, avant tout changement chez Google Cloud. Un pack écrit en Python s'applique à des programmes écrits dans n'importe quel langage.
 
 ```python
-# politiques/__main__.py — pulumi preview --policy-pack ./politiques
+# politiques/__main__.py : pulumi preview --policy-pack ./politiques
 from pulumi_policy import EnforcementLevel, PolicyPack, ResourceValidationPolicy
 
 def etiquettes(args, report_violation):
@@ -187,7 +202,7 @@ jobs:
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER
-          service_account: sa-projets@prj-b-seed-XXXX.iam.gserviceaccount.com
+          service_account: ${{ github.event_name == 'pull_request' && 'sa-projets-lecture' || 'sa-projets' }}@prj-b-seed-XXXX.iam.gserviceaccount.com
       - uses: actions/setup-python@v7
         with: { python-version: "3.13" }
       - run: pip install -r requirements.txt
@@ -202,7 +217,7 @@ jobs:
 ```
 
 - **Preview sur la pull request, up à la fusion**, sur une branche protégée ; jamais de `pulumi up` depuis un poste pour les couches de la fondation. Pour la production, un environnement GitHub avec approbation obligatoire devant l'étape `up`.
-- **Deux identités.** Un compte de service limité à la lecture des ressources pour les `preview`, celui qui a les droits d'écriture réservé à l'`up` de la branche principale.
+- **Deux identités.** Les `preview` des *pull requests* tournent sous un compte en lecture (`sa-projets-lecture` : lecture des ressources, `roles/storage.objectViewer` sur le bucket d'état, déchiffrement avec la clé KMS), l'`up` sous le compte qui écrit. Le workflow ne suffit pas à protéger ce dernier, puisqu'une *pull request* peut le modifier : sa liaison IAM n'accepte que les jetons de la branche principale (`principalSet` sur l'attribut `ref`, mappé depuis `assertion.ref`).
 - **Dérive.** Un job planifié lance `pulumi preview --refresh` avec `expect-no-changes: true` et échoue dès que le `preview` propose un changement, donc quand le réel s'écarte du code.
 - **Sur Google Cloud**, le même enchaînement tourne dans [Cloud Build](#cloud-build), sous le compte de service du déclencheur, sans fédération d'identité.
 
@@ -218,7 +233,7 @@ jobs:
 
 ## Alternatives en logiciel libre
 
-- **OpenTofu** (MPL 2.0) avec **terraform-example-foundation** (Apache 2.0) : la fondation de référence de Google, en étapes numérotées (`0-bootstrap` à `5-app-infra`), à déployer telle quelle plutôt qu'à réécrire en Pulumi.
+- **OpenTofu** (MPL 2.0) avec **terraform-example-foundation** (Apache 2.0) : la fondation de référence de Google, en étapes numérotées (`0-bootstrap` à `5-app-infra`), à reprendre plutôt qu'à réécrire en Pulumi. Elle est écrite et documentée pour Terraform (version 1.5.7), pas pour OpenTofu : valider chaque étape avant de l'appliquer.
 - **Cloud Foundation Fabric** et sa fondation **FAST** (Apache 2.0) : modules HCL minces et étapes d'organisation, de réseau et de *project factory* pilotées par des fichiers YAML, à cloner dans ses propres dépôts.
 - **Crossplane** (Apache 2.0) : décrit la fondation en ressources Kubernetes réconciliées en continu, et offre aux équipes des « projets » maison par ses compositions.
 - **SOPS** (MPL 2.0) : chiffre des fichiers de configuration YAML ou JSON avec une clé Cloud KMS, pour versionner les secrets d'une IaC qui n'a pas de fournisseur de secrets intégré.
