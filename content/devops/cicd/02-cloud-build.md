@@ -123,7 +123,7 @@ gcloud builds worker-pools create pool-ci --region=europe-west1 \
   --worker-machine-type=e2-standard-8 --no-public-egress
 ```
 
-Le build choisit ensuite le pool par `options.pool.name: projects/PROJECT_ID/locations/europe-west1/workerPools/pool-ci`, et le déclencheur doit être créé dans la région du pool.
+Le build choisit ensuite le pool par `options.pool.name: projects/PROJECT_ID/locations/europe-west1/workerPools/pool-ci`, et le déclencheur doit être dans la région du pool, ou en `global`.
 
 > [!WARNING]
 > Un pool privé contrôle ses adresses **internes**, pas son adresse publique de sortie. Pour qu'un service externe voie une IP fixe dans sa liste d'autorisation, le trafic doit passer par une VM proxy du VPC ; `--no-public-egress` coupe, lui, tout accès à internet, y compris Docker Hub et PyPI, sauf route exportée vers une telle VM.
