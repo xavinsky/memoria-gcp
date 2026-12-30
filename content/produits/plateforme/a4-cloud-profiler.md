@@ -65,7 +65,7 @@ Profileur continu de **Google Cloud Observability**, le nom d'ensemble qui réun
 - Vérifier après coup qu'une optimisation a produit l'effet attendu, en comparant deux versions du même service.
 - Profiler une application qui tourne sur site ou chez un autre fournisseur, en écrivant dans un projet Google Cloud.
 
-**À éviter** pour comprendre une latence répartie sur plusieurs services : Profiler regarde l'intérieur d'un processus, pas le chemin d'une requête — c'est le rôle de [Cloud Trace](#cloud-trace). À éviter aussi comme outil de mesure continue : il n'émet ni métrique ni alerte, il ne répond qu'à la question « où passe le temps ». Enfin, il ne couvre pas les langages hors de la liste ci-dessus ni le code natif appelé depuis ces langages ; pour du C++, du Rust ou du profilage à l'échelle de la machine, il faut un profileur système.
+**À éviter** pour comprendre une latence répartie sur plusieurs services : Profiler regarde l'intérieur d'un processus, pas le chemin d'une requête — c'est le rôle de [Cloud Trace](#cloud-trace). À éviter aussi comme outil de mesure continue : il n'émet ni métrique ni alerte, il ne répond qu'à la question « où passe le temps ». Enfin, il ne couvre pas les langages hors de la liste ci-dessus, et les agents Python et Java (ce dernier par défaut) ne détaillent pas la pile du code natif appelé par l'application ; pour du C++, du Rust, ce code natif ou un profilage à l'échelle de la machine, il faut un profileur système.
 
 ## Alternatives en logiciel libre
 
