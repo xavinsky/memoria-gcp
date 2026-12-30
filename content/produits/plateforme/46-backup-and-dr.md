@@ -20,13 +20,6 @@ schema:
     - {from: job, to: mon, control: true, text: "Chaque exécution remonte son état dans Cloud Logging et Cloud Monitoring, avec jusqu'à trois nouvelles tentatives si un job planifié échoue"}
     - {from: vault, to: restore, from_side: bottom, to_side: right, text: "Une restauration remonte un volume, recrée l'instance ou extrait quelques fichiers depuis un point de reprise"}
     - {from: restore, to: work, text: "La cible peut être la ressource d'origine, un clone de recette ou un autre projet, voire une autre région"}
-captures:
-  - image: https://docs.cloud.google.com/static/bare-metal/docs/solutions/oracle/images/backup-and-dr-timeline-ramp-view.png
-    page: https://docs.cloud.google.com/bare-metal/docs/solutions/oracle/bms-oracle-backup-and-dr
-    legende: "Backup and DR : choix d'une image à restaurer sur la frise des snapshots et des copies OnVault d'une base Oracle, dans la console d'appliance, vouée à l'arrêt"
-  - image: https://docs.cloud.google.com/static/bare-metal/docs/solutions/oracle/images/backup-and-dr-apply-backup-plan.png
-    page: https://docs.cloud.google.com/bare-metal/docs/solutions/oracle/bms-oracle-backup-and-dr
-    legende: "Backup and DR : application d'un modèle et d'un profil de plan de sauvegarde à une base Oracle, avec ses règles snapshot et OnVault, dans la console d'appliance, vouée à l'arrêt"
 docs:
   Page produit: https://cloud.google.com/backup-disaster-recovery
   Documentation: https://docs.cloud.google.com/backup-disaster-recovery/docs
