@@ -2028,7 +2028,7 @@ Requête BigQuery sur toutes les tables d'un préfixe commun (`events_*`), filtr
 
 ## DML modifiante (mutating DML)
 
-Instruction `UPDATE`, `DELETE` ou `MERGE`, par opposition à `INSERT`. BigQuery en exécute au plus deux à la fois par table et met les suivantes en file ; elles réécrivent les partitions qu'elles touchent. Voir [GoogleSQL : DML et transactions](#googlesql-dml).
+Instruction `UPDATE`, `DELETE` ou `MERGE`, par opposition à `INSERT`. BigQuery en exécute au plus deux à la fois par table et met les suivantes en file ; à la demande, elles sont facturées sur les partitions entières qu'elles modifient, en plus des octets lus. Voir [GoogleSQL : DML et transactions](#googlesql-dml).
 
 ## Requête multi-instructions (multi-statement query)
 

@@ -12,7 +12,7 @@ type: syntax
 |---|---|---|
 | Insérer des lignes littérales | `INSERT INTO DATASET.TABLE (col1, col2) VALUES ('a', 1), ('b', 2)` | Lignes ajoutées ; les colonnes omises prennent leur valeur par défaut ou `NULL` |
 | Insérer le résultat d'une requête | `INSERT INTO DATASET.TABLE (col1, col2) SELECT a, b FROM DATASET.SOURCE WHERE ...` | Chargement ensembliste, la forme la plus courante en ELT |
-| Utiliser la valeur par défaut d'une colonne | `INSERT INTO DATASET.TABLE (id, statut) VALUES (1, DEFAULT)` | Valeur définie par `DEFAULT` dans le schéma, ou identifiant généré pour une colonne d'identité |
+| Utiliser la valeur par défaut d'une colonne | `INSERT INTO DATASET.TABLE (id, statut) VALUES (1, DEFAULT)` | Valeur définie par `DEFAULT` dans le schéma, ou identifiant généré pour une colonne d'identité [!PREVERSION] |
 | Insérer dans une partition d'ingestion précise | `INSERT INTO DATASET.TABLE (_PARTITIONTIME, col1) SELECT TIMESTAMP('2026-05-01'), 1` | Ligne rangée dans la partition du 1er mai ; la liste des colonnes est obligatoire et l'horodatage doit tomber pile sur une borne |
 | Mettre à jour des lignes | `UPDATE DATASET.TABLE SET qte = qte - 10, maj = CURRENT_TIMESTAMP() WHERE produit LIKE '%lait%'` | `WHERE` est obligatoire |
 | Mettre à jour toute la table | `UPDATE DATASET.TABLE SET actif = FALSE WHERE TRUE` | Réécrit toute la table : facturé sur sa taille entière |
@@ -44,10 +44,10 @@ type: syntax
 |---|---|---|
 | Supprimer des partitions entières sans rien lire | `DELETE FROM DATASET.TABLE WHERE _PARTITIONDATE IN ('2026-01-01', '2026-01-02')` | Partitions retirées sans octet traité ni slot ; le vérifier par un *dry run* à 0 octet |
 | Supprimer dans une table partitionnée par colonne | `DELETE FROM DATASET.TABLE WHERE DATE(ts) = '2026-06-01' AND client_id = 21` | Le filtre sur la colonne de partition limite la lecture à la partition visée |
-| Élaguer la cible d'un `MERGE` | Filtre sur la colonne de partition dans la sous-requête `USING`, dans chaque condition `WHEN ... AND` ou dans `ON` | Une clause `WHEN NOT MATCHED BY SOURCE` sans filtre force la lecture de toute la cible |
+| Élaguer la cible d'un `MERGE` | Filtre sur la colonne de partition de la cible dans chaque condition `WHEN ... AND` qui la vise ou dans `ON` | Une clause `WHEN NOT MATCHED BY SOURCE` sans filtre force la lecture de toute la cible ; un filtre dans la sous-requête `USING` élague la source |
 | Déplacer des lignes d'une partition à l'autre | `UPDATE DATASET.TABLE SET ts = '2026-06-01' WHERE DATE(ts) = '2026-05-01' AND id = 21` | Les lignes changent de partition avec leur valeur de partitionnement |
 | Estimer le volume d'une DML | `bq query --use_legacy_sql=false --dry_run 'UPDATE ...'` | Octets estimés, sans exécution |
-| Calcul du volume facturé (à la demande) | `INSERT` : octets lus par la requête ; `UPDATE`, `DELETE`, `MERGE` avec mise à jour ou suppression : octets lus **plus** taille des tables ou partitions modifiées | Une mise à jour d'une seule ligne réécrit toute sa partition : partitionner réduit la facture |
+| Calcul du volume facturé (à la demande) | `INSERT` : octets lus par la requête ; `UPDATE`, `DELETE`, `MERGE` avec mise à jour ou suppression : octets lus **plus** taille des tables ou partitions modifiées | Une mise à jour d'une seule ligne est facturée sur toute sa partition : partitionner réduit la facture |
 
 > [!WARNING]
 > Au plus **2** DML modifiantes (`UPDATE`, `DELETE`, `MERGE`) s'exécutent en même temps sur une table ; **20** autres attendent en file, au-delà elles échouent. Deux instructions qui modifient la même partition entrent en conflit, et BigQuery réessaie jusqu'à trois fois. Les `INSERT` ne sont pas en conflit, mais au-delà de 1 500 par table et par jour leur concurrence tombe à 10, avec 100 en file. Plafond commun : 25 DML toutes les 10 secondes par table. Pour de nombreuses petites écritures, la *Storage Write API* (voir [Streaming](#streaming)) convient mieux que des `INSERT` répétés.
@@ -78,7 +78,7 @@ type: syntax
 | Transaction multi-instructions | `BEGIN TRANSACTION; DELETE ...; INSERT ...; COMMIT TRANSACTION;` | Tout ou rien, sur une ou plusieurs tables, même dans des datasets ou projets différents |
 | Annuler | `ROLLBACK TRANSACTION;` | Changements abandonnés ; un script qui se termine sans `COMMIT` est annulé automatiquement |
 | Annuler sur erreur | `BEGIN BEGIN TRANSACTION; ...; COMMIT TRANSACTION; EXCEPTION WHEN ERROR THEN ROLLBACK TRANSACTION; RAISE; END;` | Libère les verrous tout de suite et remonte l'erreur |
-| Retrouver les transactions validées | `` SELECT transaction_id, parent_job_id, query FROM `region-REGION`.INFORMATION_SCHEMA.JOBS_BY_PROJECT WHERE statement_type = 'COMMIT_TRANSACTION' `` | Chaque instruction d'une transaction porte le même `transaction_id` |
+| Retrouver les transactions validées | `` SELECT transaction_id, parent_job_id, query FROM `region-REGION`.INFORMATION_SCHEMA.JOBS_BY_PROJECT WHERE statement_type = 'COMMIT_TRANSACTION' AND error_result IS NULL `` | Chaque instruction d'une transaction porte le même `transaction_id` |
 
 ```sql
 -- Remplacer la partition du jour depuis une table de préparation, atomiquement
@@ -86,7 +86,7 @@ DECLARE v_jour DATE DEFAULT (SELECT MAX(jour) FROM DATASET.ventes_staging);
 
 BEGIN
   BEGIN TRANSACTION;
-  DELETE FROM DATASET.ventes WHERE jour = v_jour;   -- partition entière : 0 octet lu
+  DELETE FROM DATASET.ventes WHERE jour = v_jour;   -- ventes partitionnée sur jour : 0 octet lu
   INSERT INTO DATASET.ventes
     SELECT * FROM DATASET.ventes_staging WHERE jour = v_jour;
   COMMIT TRANSACTION;
