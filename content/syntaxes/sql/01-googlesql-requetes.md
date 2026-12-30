@@ -15,7 +15,7 @@ GoogleSQL est le dialecte SQL de BigQuery. Les noms de table s'écrivent `` `PRO
 | Filtrer sur une fonction de fenêtre | `SELECT ... FROM t QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY maj DESC) = 1` | Filtre appliqué après le calcul des fenêtres, sans sous-requête ; cf. [fonctions de fenêtre](#googlesql-fenetres) |
 | Découper une requête en étapes | `WITH a AS (SELECT ...), b AS (SELECT ... FROM a) SELECT * FROM b` | CTE (*common table expression*) : sous-requête nommée, visible dans la suite de la requête |
 | Parcourir une hiérarchie | `WITH RECURSIVE h AS (SELECT id, parent, 0 AS niv FROM t WHERE parent IS NULL UNION ALL SELECT t.id, t.parent, h.niv + 1 FROM t JOIN h ON t.parent = h.id) SELECT * FROM h` | Terme de base, puis terme récursif en `UNION ALL` ; échec au-delà de 500 itérations |
-| Échantillonner une grosse table | `SELECT * FROM DATASET.TABLE TABLESAMPLE SYSTEM (1 PERCENT)` | Environ 1 % des blocs de données lus et facturés ; une table de moins d'environ 1 Go tient souvent en un bloc et est lue entière ; résultat différent à chaque exécution, jamais mis en cache |
+| [!PREVERSION] Échantillonner une grosse table | `SELECT * FROM DATASET.TABLE TABLESAMPLE SYSTEM (1 PERCENT)` | Environ 1 % des blocs de données lus et facturés ; une table de moins d'environ 1 Go tient souvent en un bloc et est lue entière ; résultat jamais mis en cache, qui peut changer à chaque exécution |
 
 ### Agrégation
 
@@ -30,7 +30,7 @@ GoogleSQL est le dialecte SQL de BigQuery. Les noms de table s'écrivent `` `PRO
 | Tous / au moins un | `LOGICAL_AND(paye)`, `LOGICAL_OR(en_retard)` | Booléen par groupe |
 | Valeur associée au max | `MAX_BY(produit, ca)` | Produit du meilleur chiffre d'affaires ; `MIN_BY` pour le min |
 | N'importe quelle valeur du groupe | `ANY_VALUE(libelle)` | Évite de grouper sur une colonne fonctionnellement dépendante |
-| Distincts approchés | `APPROX_COUNT_DISTINCT(user_id)` | Estimation HyperLogLog++, bien moins coûteuse que `COUNT(DISTINCT ...)` sur des milliards de lignes |
+| Distincts approchés | `APPROX_COUNT_DISTINCT(user_id)` | Estimation statistique, moins gourmande en ressources que `COUNT(DISTINCT ...)` sur de très gros volumes |
 | Quantiles approchés | `APPROX_QUANTILES(latence, 100)[OFFSET(95)]` | 95e centile approché |
 | Valeurs les plus fréquentes | `APPROX_TOP_COUNT(page, 10)` | Tableau de STRUCT `{value, count}` |
 | Lignes en colonnes | `SELECT * FROM t PIVOT (SUM(ca) FOR trimestre IN ('T1', 'T2', 'T3', 'T4'))` | Une colonne par valeur listée ; les colonnes non citées servent de clés |
@@ -80,7 +80,7 @@ GoogleSQL est le dialecte SQL de BigQuery. Les noms de table s'écrivent `` `PRO
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Tester une expression régulière | `REGEXP_CONTAINS(email, r'@exemple\.fr$')` | Booléen ; préfixe `r` pour une chaîne brute |
-| Extraire un groupe | `REGEXP_EXTRACT(url, r'utm_source=([^&]+)')` | Premier groupe capturant, `NULL` si absent ; `REGEXP_EXTRACT_ALL` rend un tableau |
+| Extraire un groupe | `REGEXP_EXTRACT(url, r'utm_source=([^&]+)')` | Contenu du groupe capturant (un seul admis), `NULL` sans correspondance ; `REGEXP_EXTRACT_ALL` rend un tableau |
 | Remplacer par motif | `REGEXP_REPLACE(tel, r'[^0-9]', '')` | Chiffres seuls ; `\\1` dans le remplacement pour un groupe |
 | Découper | `SPLIT(tags, ',')` | `ARRAY<STRING>` ; `SPLIT(...)[SAFE_OFFSET(1)]` pour un élément |
 | Concaténer un groupe | `STRING_AGG(nom, ', ' ORDER BY nom)` | Une chaîne par groupe, dans l'ordre donné |
@@ -125,11 +125,11 @@ FROM `PROJECT_ID.DATASET.ventes`
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Lire moins d'octets | `SELECT col_a, col_b FROM ...` plutôt que `SELECT *` | Stockage en colonnes : seules les colonnes citées sont facturées ; `LIMIT` ne réduit pas les octets lus sur une table non clusterisée |
-| Élaguer les partitions | `WHERE jour BETWEEN '2025-01-01' AND '2025-01-31'` sur la colonne de partitionnement | Seules les partitions concernées sont lues ; le filtre doit porter directement sur la colonne, avec des constantes |
+| Élaguer les partitions | `WHERE jour BETWEEN '2025-01-01' AND '2025-01-31'` sur la colonne de partitionnement | Seules les partitions concernées sont lues ; comparer à des constantes ; un filtre `_PARTITIONTIME` qui le mêle à d'autres colonnes, ou un calcul sur une colonne partitionnée par plage d'entiers, lit tout |
 | Filtrer sur l'ingestion | `WHERE _PARTITIONTIME >= TIMESTAMP('2025-01-01')` | Table partitionnée par date d'ingestion |
 | Estimer avant d'exécuter | `bq query --dry_run --use_legacy_sql=false 'SELECT ...'` | Octets qui seraient lus, sans rien facturer |
 
 > [!TIP]
-> Le validateur de l'éditeur BigQuery Studio affiche aussi le volume estimé avant exécution. Un filtre sur une colonne de *clustering* réduit les octets lus, mais l'estimation préalable n'en tient pas compte.
+> Le validateur de l'éditeur BigQuery Studio affiche aussi le volume estimé avant exécution. Un filtre sur une colonne de *clustering* réduit les octets lus, mais l'estimation préalable ne peut pas prévoir cette réduction avec précision.
 
 Contexte : [BigQuery](#bigquery), [Organiser BigQuery](#organiser-bigquery), [bq : requêtes et jobs](#bq-requetes-jobs), [fonctions de fenêtre](#googlesql-fenetres), [ARRAY, STRUCT et JSON](#googlesql-tableaux-struct-json).
