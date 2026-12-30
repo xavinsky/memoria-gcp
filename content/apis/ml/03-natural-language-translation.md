@@ -15,10 +15,10 @@ Un modèle Gemini couvre les mêmes tâches avec plus de souplesse. L'API garde 
 | Classification | `classify_text` | oui | oui | Taxonomie de 1 091 catégories ; en v1, `classification_model_options` choisit le modèle |
 | Modération | `moderate_text` | oui | oui | 16 catégories ; en v2, `model_version=MODEL_VERSION_2` ajoute la `severity` |
 | Plusieurs fonctions en un appel | `annotate_text` | oui | oui | Facturé comme la somme des fonctions demandées |
-| Sentiment par entité | `analyze_entity_sentiment` | — | oui | |
-| Syntaxe (jetons, nature, dépendances) | `analyze_syntax` | — | oui | |
+| Sentiment par entité | `analyze_entity_sentiment` | non | oui | |
+| Syntaxe (jetons, nature, dépendances) | `analyze_syntax` | non | oui | |
 
-La v2 s'appuie sur des modèles plus récents pour le sentiment et les entités, et chaque réponse porte `language_code` et `language_supported` : une langue non prise en charge officiellement est traitée au mieux au lieu d'échouer. Seule la v1 fournit la syntaxe et le sentiment par entité. Rien n'empêche de mêler les deux modules dans un même programme.
+La v2 s'appuie sur des modèles plus récents pour le sentiment et les entités, et chaque réponse porte `language_code` et `language_supported`, qui dit si la langue est officiellement prise en charge. Pour une langue hors de ce périmètre, la référence annonce à la fois une réponse au mieux et une erreur `INVALID_ARGUMENT` : prévoir les deux cas. Seule la v1 fournit la syntaxe et le sentiment par entité. Rien n'empêche de mêler les deux modules dans un même programme.
 
 ```python
 from google.cloud import language_v2
@@ -137,10 +137,10 @@ La frontière est tracée dans [Choisir une approche ML](#choisir-une-approche-m
 - **Glossaire introuvable.** Un glossaire vit dans `us-central1` et ne s'utilise qu'avec un `parent` dans cette même région. Une requête en `global` qui le cite échoue.
 - **Réponse vide avec un glossaire contextuel.** Avec `contextual_translation_enabled=True`, la traduction est dans `glossary_translations` et `translations` est vide.
 - **Requête trop longue.** 30 000 points de code par requête en v3 (erreur 400 au-delà), 5 000 recommandés pour la latence. Découper le texte côté client, par paragraphes plutôt qu'au caractère près. Le quota est de 6 000 requêtes par minute en v3, 900 pour le Translation LLM.
-- **Texte brut lu comme du HTML.** Sans `mime_type`, `translate_text` suppose `text/html` : les sauts de ligne sont perdus et un `<` ou un `&` du texte est interprété comme du balisage. Passer `mime_type="text/plain"` pour du texte brut. Le XML et les autres balisages ne sont pas pris en charge : le résultat est indéfini.
+- **Texte brut lu comme du HTML.** Sans `mime_type`, `translate_text` suppose `text/html` et lit le texte comme du balisage. Passer `mime_type="text/plain"` pour du texte brut. Le XML et les autres balisages ne sont pas pris en charge : le résultat est indéfini.
 - **Traduction adaptative en parallèle.** `adaptive_mt_translate` a son propre quota (900 requêtes par minute et par projet) : ce n'est pas un chemin pour le volume.
 - **Lot mal placé.** `batch_translate_text` et `batch_translate_document` refusent la *location* `global` ; la documentation prend `us-central1` pour `parent`. Le préfixe de sortie doit être vide, et un lot annulé laisse dans la destination les fichiers déjà traduits.
 
 ## Alternatives en logiciel libre
 
-Les équivalents libres — spaCy et Stanza pour l'analyse de texte, OPUS-MT, Argos Translate et LibreTranslate pour la traduction — sont décrits sur les fiches [Natural Language AI](#natural-language-ai) et [Translation AI](#translation-ai).
+Les équivalents libres (spaCy et Stanza pour l'analyse de texte ; OPUS-MT, Argos Translate et LibreTranslate pour la traduction) sont décrits sur les fiches [Natural Language AI](#natural-language-ai) et [Translation AI](#translation-ai).
