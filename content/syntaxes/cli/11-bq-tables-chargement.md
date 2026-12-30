@@ -12,7 +12,7 @@ Les tables se désignent `DATASET.TABLE`, ou `PROJECT_ID:DATASET.TABLE` hors du 
 |---|---|---|
 | Créer un dataset | `bq --location=REGION mk --dataset --description="..." --label=equipe:finance PROJECT_ID:DATASET` | L'emplacement est définitif ; sans `--location`, c'est l'emplacement par défaut du projet, à défaut la multirégion `US` |
 | Expiration par défaut des tables | `bq --location=REGION mk --dataset --default_table_expiration=604800 DATASET` | Toute nouvelle table expire 7 jours après sa création ; `--default_partition_expiration` pour les partitions |
-| Fenêtre de *time travel* réduite | `bq --location=REGION mk --dataset --max_time_travel_hours=48 DATASET` | 48 à 168 heures (7 jours par défaut) ; moins de stockage facturé en modèle physique |
+| Fenêtre de *time travel* réduite | `bq --location=REGION mk --dataset --max_time_travel_hours=48 DATASET` | 48 à 168 heures, par pas de 24 (7 jours par défaut) ; moins de stockage facturé en modèle physique |
 | Facturer le stockage physique | `bq update --storage_billing_model=PHYSICAL DATASET` | Octets compressés facturés, time travel et fail-safe compris |
 | Lister les datasets | `bq ls` puis `bq ls --filter='labels.equipe:finance'` | Datasets du projet courant, filtrés par libellé |
 | Afficher un dataset et ses accès | `bq show --format=prettyjson DATASET` | Emplacement, expirations, liste `access` |
@@ -32,7 +32,7 @@ Les tables se désignent `DATASET.TABLE`, ou `PROJECT_ID:DATASET.TABLE` hors du 
 | Partitionnement par plage d'entiers | `bq mk --table --schema=schema.json --range_partitioning=client_id,0,100000,1000 DATASET.TABLE` | Forme `colonne,début,fin,pas` : 100 partitions de 1 000 identifiants |
 | Table partitionnée par date d'ingestion | `bq mk --table --schema=schema.json --time_partitioning_type=DAY DATASET.TABLE` | Sans `--time_partitioning_field` : pseudo-colonne `_PARTITIONTIME` |
 | Table qui expire | `bq mk --table --expiration=3600 --schema=schema.json DATASET.TMP` | Supprimée une heure après sa création |
-| Créer une vue | `bq mk --use_legacy_sql=false --view='SELECT ... FROM DATASET.TABLE' DATASET.VUE` | Sans `--use_legacy_sql=false`, la vue est créée en SQL historique |
+| Créer une vue | `bq mk --use_legacy_sql=false --view='SELECT ... FROM DATASET.TABLE' DATASET.VUE` | Sans `--use_legacy_sql=false` ni réglage par défaut, la vue est créée en SQL historique, fermé aux organisations qui ne l'utilisaient pas |
 | Voir le schéma | `bq show --schema --format=prettyjson DATASET.TABLE > schema.json` | Fichier réutilisable par `bq mk` et `bq update` |
 | Ajouter une colonne | `bq update DATASET.TABLE schema.json` | Le fichier contient le schéma complet, nouvelle colonne en fin, `NULLABLE` ou `REPEATED` ; supprimer ou retyper une colonne passe par `ALTER TABLE` |
 | Changer expiration, description, libellés | `bq update --expiration=0 --description="..." --set_label=env:prod DATASET.TABLE` | `--expiration=0` retire l'expiration |
@@ -86,6 +86,6 @@ Les tables se désignent `DATASET.TABLE`, ou `PROJECT_ID:DATASET.TABLE` hors du 
 | Restaurer une table supprimée ou abîmée | `bq cp 'DATASET.TABLE@1767225600000' DATASET.TABLE_RESTAUREE` | État à cet horodatage en millisecondes (`date -d '2026-01-01 00:00:00Z' +%s000`), dans la fenêtre de time travel |
 
 > [!TIP]
-> Au-delà de la fenêtre de time travel, le *fail-safe* garde encore 7 jours les données supprimées, mais on ne peut ni les interroger ni les restaurer soi-même : la récupération passe par Cloud Customer Care. Il ne remplace pas un instantané.
+> Au-delà de la fenêtre de time travel, le *fail-safe* garde encore 7 jours les données supprimées, mais on ne peut ni les interroger ni les copier sans un accès de récupération temporaire, accordé sur le dataset par Cloud Customer Care ; la restauration se fait ensuite par `bq cp` avec un décorateur temporel. Il ne remplace pas un instantané.
 
 Contexte : [BigQuery](#bigquery), [organiser les tables](#organiser-bigquery), [requêtes et jobs](#bq-requetes-jobs), [DDL BigQuery](#bigquery-ddl), [Cloud Storage](#cloud-storage), [batch, ETL et ELT](#batch-etl-elt).
