@@ -15,7 +15,7 @@ schema:
     bq: {label: BigQuery, sub: table de résultats, icon: produits/bigquery, x: 470, y: 214, w: 200}
   flows:
     - {from: sched, to: wf, control: true, text: "Cloud Scheduler crée chaque nuit une exécution du workflow, avec ses arguments d'entrée."}
-    - {from: wf, to: docai, text: "La première étape appelle Document AI par son connecteur, qui attend seul la fin de l'opération longue."}
+    - {from: wf, to: docai, text: "La première étape appelle Document AI par son connecteur en traitement par lots, qui attend seul la fin de l'opération longue."}
     - {from: wf, to: run, text: "L'étape suivante passe le résultat à un service Cloud Run, authentifiée par un jeton d'identité."}
     - {from: wf, to: bq, text: "Une étape d'écriture insère les lignes produites dans BigQuery, là encore par connecteur."}
     - {from: wf, to: ext, text: "Un appel HTTP vers une API partenaire compte comme étape externe ; la réponse est rangée dans une variable."}
@@ -49,14 +49,14 @@ docs:
 Orchestrateur sans serveur : un **workflow** décrit en YAML ou JSON une suite d'étapes qui appellent des services et enchaînent leurs résultats. Il n'y a ni code ni dépendance à maintenir, donc rien à corriger en sécurité ; une exécution qui n'a pas lieu ne coûte rien.
 
 - **Définition et exécution.** On écrit la définition, on la **déploie**, puis on crée des **exécutions** indépendantes les unes des autres. Une exécution se lance depuis la console, `gcloud`, les bibliothèques clientes, une requête HTTP sur l'URL d'invocation, [Cloud Scheduler](#cloud-scheduler) ou un déclencheur [Eventarc](#eventarc). Le workflow est une ressource régionale et s'exécute dans sa région.
-- **Structure.** Étapes séquentielles par défaut, blocs `switch` pour les conditions, boucles `for`, **sous-workflows** qui jouent le rôle de fonctions, et **étapes parallèles** — jusqu'à 10 branches, 2 niveaux d'imbrication et 20 branches ou itérations simultanées. Les erreurs se traitent par `try`/`retry`, avec des politiques de réessai prédéfinies ou une fonction de délai maison.
-- **Appels.** Une étape peut émettre une requête HTTP ou HTTPS vers n'importe quelle API, avec authentification OAuth 2.0 ou OIDC gérée par le service. Les **connecteurs** encapsulent les APIs Google Cloud : ils construisent la requête, gèrent la pagination et, pour les opérations longues, font l'attente active à la place du workflow. Un point d'entrée privé s'atteint par le registre de Service Directory, et un point protégé par Identity-Aware Proxy est également accessible.
+- **Structure.** Étapes séquentielles par défaut, blocs `switch` pour les conditions, boucles `for`, **sous-workflows** qui jouent le rôle de fonctions, et **étapes parallèles** — jusqu'à 10 branches, 2 niveaux d'imbrication et 20 branches ou itérations simultanées. Les erreurs se traitent par `try`/`retry`, avec des politiques de réessai prédéfinies ou une politique maison (prédicat, nombre d'essais, délai exponentiel).
+- **Appels.** Une étape peut émettre une requête HTTP ou HTTPS vers n'importe quelle API, avec authentification OAuth 2.0 ou OIDC gérée par le service. Les **connecteurs** encapsulent les APIs Google Cloud : ils construisent la requête, appliquent une politique de réessai et, pour les opérations longues, font l'attente active à la place du workflow. Un point d'entrée privé s'atteint par le registre de Service Directory, et un point protégé par Identity-Aware Proxy est également accessible.
 - **Attente.** Un workflow peut dormir, sonder une ressource ou attendre un **rappel** (*callback*) : il publie une URL, suspend l'exécution et reprend quand quelqu'un l'appelle — le mécanisme des validations humaines. La durée maximale d'une exécution est d'**un an**.
-- **Limites.** Définition de 128 Kio, 100 000 étapes par exécution, 512 Kio cumulés pour les variables, les arguments et l'événement déclencheur, 2 Mio pour une réponse HTTP, 10 000 exécutions simultanées par région avec mise en file d'attente au-delà, historique conservé 90 jours.
-- **Facturation** au nombre d'étapes exécutées, réessais compris. Une étape **interne** reste dans Google Cloud (appel à `*.googleapis.com`, à un service `run.app`, affectation de variable, évaluation de condition, appel de connecteur) : facturée par tranche de 1 000 étapes, avec un volume mensuel gratuit. Une étape **externe** sort de Google Cloud ou attend un rappel : facturée aussi par tranche de 1 000, à un tarif plus élevé que l'étape interne. Estimation dans le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
+- **Limites.** Définition de 128 Kio, 100 000 étapes par exécution, 512 Kio cumulés pour les variables, les arguments et l'événement déclencheur, 2 Mio pour une réponse HTTP, 10 000 exécutions simultanées par région (quota ajustable) avec mise en file d'attente au-delà, historique conservé 90 jours.
+- **Facturation** au nombre d'étapes exécutées, réessais compris. Une étape **interne** reste dans Google Cloud (appel à `*.googleapis.com`, à un service `run.app`, affectation de variable, évaluation de condition, appel de connecteur) : facturée par tranche de 1 000 étapes, avec un volume mensuel gratuit. Une étape **externe** sort de Google Cloud ou attend un rappel : facturée aussi par tranche de 1 000, à un tarif plus élevé que l'étape interne, avec son propre volume mensuel gratuit. Estimation dans le [calculateur de prix Google Cloud](https://cloud.google.com/products/calculator).
 
 > [!TIP]
-> Un service Cloud Run atteint par son domaine personnalisé compte comme étape externe, deux fois et demie plus chère qu'un appel à la même révision par son URL `run.app`.
+> Un service Cloud Run atteint par son domaine personnalisé compte comme étape externe, deux fois et demie plus chère qu'un appel au même service par son URL `run.app`.
 
 ## À quoi ça sert
 
@@ -74,5 +74,4 @@ Orchestrateur sans serveur : un **workflow** décrit en YAML ou JSON une suite d
 - **Argo Workflows** (Apache 2.0) : enchaînements d'étapes en conteneurs sur Kubernetes, avec DAG, parallélisme et reprise.
 - **Apache Airflow** (Apache 2.0) : orchestration par DAG planifiés, plus orientée données que services, avec un large catalogue d'opérateurs.
 - **Conductor OSS** (Apache 2.0) : orchestration de microservices par définitions JSON, très proche du modèle « étapes qui appellent des APIs ».
-- **SonataFlow** (Apache 2.0) : implémentation de la spécification CNCF Serverless Workflow, dont la description déclarative ressemble beaucoup à celle de Workflows.
 - **Apache Camel** (Apache 2.0) : routes d'intégration entre systèmes, pour les enchaînements qui tiennent surtout de la médiation.
