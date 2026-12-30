@@ -12,7 +12,7 @@ schema:
     cd: {label: Cloud Deploy, sub: pipeline de livraison, icon: categories/devops, focus: true, x: 388, y: 120, w: 182, h: 60}
     dev: {label: Cible dev, sub: GKE, icon: produits/gke, x: 584, y: 36, w: 150}
     stg: {label: Cible staging, sub: GKE, icon: produits/gke, x: 584, y: 124, w: 150}
-    prod: {label: Cible prod, sub: Cloud Run, icon: produits/cloud-run, x: 584, y: 212, w: 150}
+    prod: {label: Cible prod, sub: GKE, icon: produits/gke, x: 584, y: 212, w: 150}
   flows:
     - {from: cb, to: ar, text: "Le build publie l'image de l'application dans Artifact Registry"}
     - {from: cb, to: cd, from_side: right, to_side: top, control: true, text: "En fin de build, gcloud deploy releases create crée une release sur le pipeline"}
