@@ -141,7 +141,7 @@ L'audience du jeton (`aud`) doit être l'une de celles qu'accepte le fournisseur
 
 ## Sécurité
 
-- **Condition d'attribut obligatoire.** GitHub et GitLab.com n'ont qu'un émetteur pour tous leurs clients : un fournisseur sans condition accepte le jeton de n'importe quel dépôt de la plateforme, y compris ceux d'inconnus. La condition porte sur un identifiant numérique (`repository_owner_id`, `namespace_id`), le mappage seul ne filtre rien.
+- **Condition d'attribut obligatoire.** GitHub et GitLab.com n'ont qu'un émetteur pour tous leurs clients : un fournisseur sans condition accepterait le jeton de n'importe quel dépôt de la plateforme, y compris ceux d'inconnus. La condition porte sur un identifiant numérique (`repository_owner_id`, `namespace_id`), le mappage seul ne filtre rien.
 - **Lier au plus étroit.** Un compte de production empruntable par un seul `sub` (environnement `production`, ou branche `main`), jamais par tout le pool (`principalSet://…/workloadIdentityPools/POOL_ID/*`).
 - **Protéger l'environnement côté forge.** Sur GitHub, des règles de protection d'environnement (branches autorisées, relecteurs requis) décident qui peut obtenir un `sub` en `environment:production` ; sur GitLab, branches et environnements protégés, que `ref_protected` et `environment_protected` reflètent dans le jeton.
 - **Un compte par environnement.** Développement, préproduction et production ont chacun leur compte de service et leurs rôles ; un job de *pull request* n'en emprunte aucun qui puisse déployer.
