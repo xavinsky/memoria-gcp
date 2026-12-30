@@ -89,6 +89,6 @@ BigQuery stocke volontiers les données dénormalisées : un `ARRAY` de `STRUCT`
 > Le type `JSON` n'a ni égalité ni comparaison : pas de `GROUP BY`, `ORDER BY`, `DISTINCT` ni de partitionnement ou de clustering sur une colonne `JSON`. Extraire le champ en scalaire avec `JSON_VALUE` ou un convertisseur. `JSON_EXTRACT`, `JSON_EXTRACT_SCALAR` et `JSON_EXTRACT_ARRAY` [!DECONSEILLE] sont dépréciées : utiliser `JSON_QUERY`, `JSON_VALUE` et `JSON_QUERY_ARRAY`.
 
 > [!TIP]
-> Un champ de colonne `JSON` souvent filtré mérite sa propre colonne typée : il devient partitionnable, clusterisable, et la requête n'a plus à convertir.
+> Un champ de colonne `JSON` souvent filtré mérite sa propre colonne typée : il peut alors servir au clustering (types `STRING`, `INT64`, `DATE`, `TIMESTAMP`…) et, s'il est entier, date ou horodatage, au partitionnement ; la requête n'a plus à convertir.
 
 Contexte : [requêtes GoogleSQL](#googlesql-requetes), [fonctions de fenêtre](#googlesql-fenetres), [DDL BigQuery](#bigquery-ddl), [Organiser BigQuery](#organiser-bigquery), [BigQuery](#bigquery).
