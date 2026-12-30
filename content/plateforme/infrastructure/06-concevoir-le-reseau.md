@@ -84,14 +84,14 @@ Un projet est hôte ou de service, jamais les deux, et un projet de service n'a 
 
 | Liaison | Débit | SLA | Mise en service | Chiffrement |
 |---|---|---|---|---|
-| **HA VPN** | Environ 250 000 paquets/s par tunnel, soit 1 à 3 Gbit/s ; plus de tunnels pour plus de débit | 99,99 % avec deux tunnels depuis les deux interfaces | Quelques heures | IPsec, sur Internet |
+| **HA VPN** | Environ 250 000 paquets/s par tunnel, soit 1 à 3 Gbit/s ; plus de tunnels pour plus de débit | 99,99 % avec deux tunnels depuis les deux interfaces | En libre-service ; tunnels actifs une fois le côté pair configuré | IPsec, sur Internet |
 | **Partner Interconnect** | Rattachements de 50 Mbit/s à 50 Gbit/s | Google jusqu'au partenaire ; de bout en bout selon le partenaire | Selon l'opérateur | Aucun ; HA VPN par-dessus |
-| **Dedicated Interconnect** | Circuits de 10, 100 ou 400 Gbit/s, jusqu'à 8 par connexion | 99,99 % (production critique) ou 99,9 % selon la topologie | Semaines : colocation, lettre d'autorisation, pose | MACsec ou HA VPN par-dessus |
+| **Dedicated Interconnect** | Circuits de 10, 100 ou 400 Gbit/s, jusqu'à 8 par connexion | 99,99 % (production critique) ou 99,9 % selon la topologie | Commande, lettre d'autorisation, brassage en colocation, tests | MACsec ou HA VPN par-dessus |
 | **Cross-Cloud Interconnect** | 10 ou 100 Gbit/s ; 400 Gbit/s vers AWS et OCI | 99,99 % (production critique) ou 99,9 % selon la topologie | 1 à 4 semaines | MACsec |
 
 Sans liaison physique à poser, **Partner Cross-Cloud Interconnect** relie AWS (Azure en préversion) en quelques minutes, à un débit de 1 à 100 Gbit/s ajustable à la demande.
 
-Toutes ces liaisons échangent leurs routes en BGP par un **[Cloud Router](#lexterm-cloud-router)**. Le **mode de routage dynamique global** du réseau rend les routes apprises dans une région valables dans toutes les autres, avec une pénalité pour préférer la liaison locale. Avec Interconnect, deux liaisons dans deux zones de périphérie d'une métropole donnent 99,9 % ; 99,99 % en demande quatre ; [Cloud VPN](#cloud-vpn) sert de secours à un Interconnect ou de raccordement d'attente pendant sa livraison.
+Toutes ces liaisons échangent leurs routes en BGP par un **[Cloud Router](#lexterm-cloud-router)**. Le **mode de routage dynamique global** du réseau rend les routes apprises dans une région valables dans toutes les autres, avec une pénalité pour préférer la liaison locale. Avec Interconnect, deux liaisons dans deux zones de périphérie d'une métropole donnent 99,9 % ; 99,99 % en demande quatre ; Pour le transfert de site à site par NCC, une paire de tunnels HA VPN ([Cloud VPN](#cloud-vpn)) peut remplacer l'une des liaisons Interconnect : un secours moins cher, au débit plus faible.
 
 ## DNS
 
