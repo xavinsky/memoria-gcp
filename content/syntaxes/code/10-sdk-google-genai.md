@@ -4,7 +4,7 @@ subgroup: IA
 type: syntax
 ---
 
-Appels du SDK `google-genai` (`pip install google-genai`, version 3.6) vers Gemini sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
+Appels du SDK `google-genai` (`pip install google-genai`, version 3.12) vers Gemini sur [Gemini Enterprise Agent Platform](#gemini-enterprise-agent-platform). Imports supposés : `from google import genai`, `from google.genai import types`. Identifiants de modèle : voir [Choisir un modèle génératif](#choisir-un-modele).
 
 ### Client
 
@@ -12,7 +12,7 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 3.6) vers Gemi
 |---|---|---|
 | Client Agent Platform explicite | `client = genai.Client(enterprise=True, project="PROJECT_ID", location="global")` | Requêtes vers `aiplatform.googleapis.com`, authentification par ADC ; `vertexai=True` est accepté aussi |
 | Client configuré par l'environnement | `GOOGLE_GENAI_USE_ENTERPRISE=true`, `GOOGLE_CLOUD_PROJECT=PROJECT_ID`, `GOOGLE_CLOUD_LOCATION=global`, puis `genai.Client()` | Forme à préférer dans un conteneur |
-| Choisir la résidence | `location="eu"` (ou `us`, `europe-west3`) | Traitement dans cette juridiction ; `global` n'en garantit aucune |
+| Choisir la résidence | `location="eu"` (ou `us`) | Traitement dans cette juridiction, si le modèle y est servi ; `global` n'en garantit aucune |
 | Rester sur l'API stable | `http_options=types.HttpOptions(api_version="v1")` | Le SDK appelle `v1beta1` par défaut |
 | Relancer sur 408, 429 et 5xx | `http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=5, initial_delay=1.0, max_delay=60.0), timeout=120_000)` | Délai exponentiel ; `timeout` en **millisecondes** ; sans `retry_options`, aucune relance |
 | Fermer le client | `client.close()`, ou `with genai.Client(...) as client:` | Libère le pool de connexions ; créer un seul client par processus |
@@ -27,8 +27,8 @@ Appels du SDK `google-genai` (`pip install google-genai`, version 3.6) vers Gemi
 | Consommation de jetons | `r.usage_metadata.prompt_token_count`, `.candidates_token_count`, `.thoughts_token_count`, `.total_token_count` | Base de la facture ; `.traffic_type` dit PayGo ou débit provisionné |
 | Motif d'arrêt | `r.candidates[0].finish_reason`, `r.prompt_feedback` | `STOP`, `MAX_TOKENS`, `SAFETY`… à lire avant de conclure à un bug |
 | Instructions système | `config=types.GenerateContentConfig(system_instruction="...")` | Rôle et règles, hors du fil de conversation |
-| Paramètres d'échantillonnage | `GenerateContentConfig(temperature=0.2, top_p=0.95, max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion ; `temperature`, `top_p` et `top_k` sont déconseillés sur Gemini 3 et ignorés par Gemini 4 |
-| Niveau de réflexion | `GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW"))` | `MINIMAL`, `LOW`, `MEDIUM`, `HIGH` selon le modèle ; 3.8 Flash et Gemini 4 refusent `MINIMAL` |
+| Paramètres de génération | `GenerateContentConfig(max_output_tokens=2048, stop_sequences=["FIN"], seed=42)` | `max_output_tokens` inclut les jetons de réflexion ; `temperature`, `top_p` et `top_k` sont ignorés depuis Gemini 3.6 Flash, Gemini 4 compris |
+| Niveau de réflexion | `GenerateContentConfig(thinking_config=types.ThinkingConfig(thinking_level="LOW"))` | `MINIMAL`, `LOW`, `MEDIUM`, `HIGH`, `XHIGH` selon le modèle ; 3.7 Flash, 3.8 Flash et Gemini 4 refusent `MINIMAL` |
 | Voir le résumé de réflexion | `ThinkingConfig(include_thoughts=True)` | Parties marquées `part.thought == True` dans la réponse |
 | Sortie JSON validée | `GenerateContentConfig(response_mime_type="application/json", response_schema=Facture)` (classe Pydantic) | `r.parsed` est une instance de `Facture` ; pas de `parsed` en flux |
 | Schéma JSON brut | `response_json_schema={"type": "object", ...}` | Même contrainte, sans Pydantic |
@@ -63,7 +63,7 @@ facture: Facture = r.parsed
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Fichier dans Cloud Storage | `types.Part.from_uri(file_uri="gs://BUCKET/doc.pdf", mime_type="application/pdf")` | Lu avec l'identité de l'agent de service `service-PROJECT_NUMBER@gcp-sa-aiplatform.iam.gserviceaccount.com` |
-| Octets en ligne | `types.Part.from_bytes(data=open("photo.jpg", "rb").read(), mime_type="image/jpeg")` | 7 Mo au plus en ligne ; au-delà, passer par Cloud Storage |
+| Octets en ligne | `types.Part.from_bytes(data=open("photo.jpg", "rb").read(), mime_type="image/jpeg")` | 256 Mo au plus par fichier en ligne sur les modèles Gemini 3 standard, et 500 Mio pour la requête compressée ; au-delà, passer par Cloud Storage |
 | Texte explicite | `types.Part.from_text(text="...")` | Pour construire un `types.Content(role="user", parts=[...])` |
 | API Files | `client.files.upload(file="doc.pdf")` | **Gemini Developer API seulement** : erreur avec `enterprise=True`, utiliser Cloud Storage |
 | Ouvrir une conversation | `chat = client.chats.create(model="gemini-3.8-flash", config=config)` | Historique tenu par le SDK, renvoyé (donc refacturé) à chaque tour |
