@@ -17,8 +17,8 @@ schema:
   flows:
     - {from: app, to: coll, text: "Chaque pod expose ses métriques au format Prometheus ; une ressource PodMonitoring déclare la cible à l'opérateur du cluster."}
     - {from: coll, to: gmp, text: "Le collecteur managé, déployé en DaemonSet, interroge les cibles de son nœud et pousse les échantillons dans le magasin global."}
-    - {from: app, to: gmp, text: "En collecte auto-déployée, le binaire Prometheus de Google remplace celui d'origine et écrit directement, sans opérateur."}
-    - {from: rules, to: gmp, control: true, text: "Les règles d'enregistrement et d'alerte au format Prometheus sont évaluées côté service, sans serveur de règles à exploiter."}
+    - {from: app, to: gmp, text: "En collecte auto-déployée, le binaire Prometheus de Google remplace celui d'origine et écrit directement, sans l'opérateur du service."}
+    - {from: rules, to: gmp, control: true, text: "Un évaluateur de règles, déployé dans le cluster, exécute les règles d'enregistrement et d'alerte sur le magasin global et y écrit leurs résultats."}
     - {from: gmp, to: mon, text: "Les séries deviennent des métriques Cloud Monitoring ordinaires : explorateur, tableaux de bord et règles d'alerte en PromQL."}
     - {from: gmp, to: graf, text: "Grafana interroge l'API compatible Prometheus ; le data source syncer renouvelle le jeton d'accès Google de la source de données."}
 captures:
@@ -48,13 +48,13 @@ docs:
 
 Composant métriques Prometheus de **Google Cloud Observability**, le nom d'ensemble qui réunit [Cloud Monitoring](#cloud-monitoring), [Cloud Logging](#cloud-logging), [Cloud Trace](#cloud-trace), [Error Reporting](#error-reporting) et [Cloud Profiler](#cloud-profiler). Il conserve l'écosystème Prometheus — format d'exposition, PromQL, règles, tableaux de bord — en remplaçant le serveur et son stockage local par **Monarch**, le magasin global de Google.
 
-- **Deux modes de collecte.** La **collecte managée** est la voie recommandée sur Kubernetes : un opérateur est déployé dans le cluster, les cibles se déclarent par des ressources personnalisées **PodMonitoring** (portée espace de noms) et **ClusterPodMonitoring** (portée cluster), et Google prend en charge la mise à l'échelle et les mises à jour des collecteurs. La **collecte auto-déployée** remplace le binaire Prometheus par une version de Google qui écrit dans Monarch : elle convient aux configurations existantes complexes, mais le support technique y est limité.
-- **Hors Kubernetes.** Les VM et les charges hors cluster passent par l'agent Ops, qui sait interroger des points `/metrics`, ou par le collecteur OpenTelemetry construit par Google.
+- **Deux modes de collecte.** La **collecte managée** est la voie recommandée sur Kubernetes : un opérateur est déployé dans le cluster, les cibles se déclarent par des ressources personnalisées **PodMonitoring** (portée espace de noms) et **ClusterPodMonitoring** (portée cluster), qui prend en charge la mise à l'échelle des collecteurs ; sur GKE, Google les met aussi à jour. La **collecte auto-déployée** remplace le binaire Prometheus par une version de Google qui écrit dans Monarch : elle convient aux configurations existantes complexes, mais le support technique y est limité.
+- **Hors Kubernetes.** Les VM Compute Engine passent par l'agent Ops, qui sait interroger des points `/metrics` ; les autres environnements par le collecteur OpenTelemetry construit par Google ; [Cloud Run](#cloud-run) par un *sidecar* dédié.
 - **Stockage.** Rétention de 24 mois sans surcoût, requêtes possibles sur toutes les régions et sur un grand nombre de projets à la fois, sans fédération ni instance à dimensionner.
 - **Interrogation.** PromQL est servi par une API compatible Prometheus (`monitoring.googleapis.com/v1/.../prometheus`), que Grafana interroge avec un jeton Google tenu à jour par le *data source syncer*, la méthode recommandée ; le mandataire d'authentification (*frontend*) reste documenté pour les installations existantes. Les mêmes requêtes s'écrivent dans l'explorateur de métriques de [Cloud Monitoring](#cloud-monitoring) et dans les conditions de règles d'alerte.
-- **Règles.** Les fichiers de règles Prometheus — enregistrement et alerte — s'appliquent soit par des ressources `Rules` évaluées côté service, soit par un **évaluateur de règles autonome**. Les alertes partent vers Cloud Monitoring, ou vers un Alertmanager existant.
-- **Métriques du plan de contrôle et de kube-state.** Le serveur d'API, le planificateur et le contrôleur de GKE, ainsi que `kube-state-metrics` et `node-exporter`, s'activent en une option du cluster, sans déployer les exportateurs soi-même.
-- **Facturation à l'échantillon ingéré**, dégressive par paliers, et non à l'octet comme le reste de Cloud Monitoring — c'est pourquoi les métriques de cardinalité élevée y reviennent moins cher. Les requêtes sont facturées de façon marginale.
+- **Règles.** Les fichiers de règles Prometheus — enregistrement et alerte — se portent dans des ressources `Rules`, exécutées par un évaluateur que l'opérateur déploie dans le cluster, ou sont confiés à un **évaluateur de règles autonome**. Les deux envoient leurs alertes à un Alertmanager. Pour une alerte évaluée entièrement côté Google, écrire une règle d'alerte PromQL dans [Cloud Monitoring](#cloud-monitoring).
+- **Métriques du plan de contrôle et de kube-state.** Les métriques du serveur d'API, du planificateur et du contrôleur de GKE, ainsi qu'une sélection de métriques `kube-state`, s'activent par une option du cluster, sans déployer d'exportateur. `node-exporter`, lui, se déploie soi-même.
+- **Facturation à l'échantillon ingéré**, dégressive par paliers, et non à l'octet comme la plupart des autres métriques de Cloud Monitoring : une série éphémère ne coûte que les échantillons qu'elle envoie. Les requêtes sont facturées de façon marginale.
 
 > [!WARNING]
 > Le coût suit la cardinalité, pas le nombre de métriques : une étiquette qui porte un identifiant de requête, une adresse IP ou un horodatage multiplie les séries et la facture. Les filtres de l'opérateur (`metricRelabeling`) permettent d'écarter une métrique ou une étiquette avant l'envoi.
@@ -65,7 +65,7 @@ Composant métriques Prometheus de **Google Cloud Observability**, le nom d'ense
 - Interroger d'un coup les métriques de dizaines de clusters [GKE](#gke) et de plusieurs régions, sans monter un étage de Thanos ou de Cortex.
 - Instrumenter une application avec les bibliothèques Prometheus classiques et retrouver ces métriques à côté des métriques d'infrastructure dans la même console.
 - Exposer les métriques du plan de contrôle du cluster et les métriques `kube-state` sans déployer ni maintenir les exportateurs correspondants.
-- Alimenter en PromQL l'autoscaler Kubernetes par l'adaptateur de métriques personnalisées.
+- Piloter l'autoscaling horizontal (HPA) sur ces métriques, avec KEDA, le *Custom Metrics Stackdriver Adapter* ou le *Prometheus Adapter*.
 
 **À éviter** quand la charge n'est pas en conteneurs et n'expose rien au format Prometheus : pour une flotte de VM et des applications tierces, l'agent Ops et [Cloud Monitoring](#cloud-monitoring) demandent moins de mise en place. À éviter aussi pour un besoin de stockage strictement local, hors ligne ou sans dépendance au cloud : c'est le cas d'usage de Prometheus lui-même. Enfin, ce n'est pas un remplaçant d'Alertmanager pour qui tient à ses *silences*, à ses regroupements et à ses passerelles maison — l'évaluateur de règles peut continuer à lui envoyer les alertes.
 
@@ -75,7 +75,7 @@ Composant métriques Prometheus de **Google Cloud Observability**, le nom d'ense
 - **Thanos** (Apache 2.0) : rétention longue sur stockage objet et vue globale sur plusieurs Prometheus, ce que Monarch apporte ici sans composants supplémentaires.
 - **Grafana Mimir** (AGPL v3) : stockage Prometheus distribué et multi-locataire, avec évaluation de règles côté serveur, l'équivalent fonctionnel le plus complet.
 - **VictoriaMetrics** (Apache 2.0) : base compatible PromQL, économe en ressources, avec `vmagent` pour la collecte et `vmalert` pour les règles.
-- **Cortex** (Apache 2.0) : ancêtre commun de ces architectures, toujours maintenu, orienté multi-locataire.
+- **Cortex** (Apache 2.0) : le projet dont Mimir est dérivé, toujours maintenu, orienté multi-locataire.
 - **Prometheus Operator** et **kube-prometheus** (Apache 2.0) : opérateur Kubernetes et ses ressources `ServiceMonitor` et `PodMonitor`, dont `PodMonitoring` reprend le principe.
 - **OpenTelemetry Collector** (Apache 2.0) : récepteur Prometheus et exportateurs multiples, pour qui veut une seule chaîne de collecte pour les métriques, les traces et les journaux.
 - **Alertmanager** (Apache 2.0) : routage, regroupement et mise en sourdine des alertes produites par les règles.
