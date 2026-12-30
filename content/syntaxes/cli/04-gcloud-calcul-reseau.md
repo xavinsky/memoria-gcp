@@ -26,7 +26,7 @@ Les ressources zonales demandent `--zone`, les régionales `--region` ; `gcloud 
 | SSH par IAP, sans IP publique | `gcloud compute ssh VM --zone=ZONE --tunnel-through-iap` | Tunnel par [Identity-Aware Proxy](#identity-aware-proxy) ; exige `roles/iap.tunnelResourceAccessor` et une règle de pare-feu depuis `35.235.240.0/20` sur `tcp:22` |
 | Commande à distance | `gcloud compute ssh VM --zone=ZONE --tunnel-through-iap --command="sudo journalctl -u app -n 50"` | Sortie de la commande, sans session interactive |
 | Copier des fichiers | `gcloud compute scp fichier.txt VM:~/ --zone=ZONE --tunnel-through-iap` | `--recurse` pour un dossier |
-| Ouvrir un port distant en local | `gcloud compute start-iap-tunnel VM 5432 --local-host-port=localhost:5432 --zone=ZONE` | Base de données ou console web de la VM accessibles sur le poste |
+| Ouvrir un port distant en local | `gcloud compute start-iap-tunnel VM 5432 --local-host-port=localhost:5432 --zone=ZONE` | Base de données ou console web de la VM accessibles sur le poste ; le service écoute sur l'IP interne et une règle de pare-feu ouvre ce port depuis `35.235.240.0/20` |
 
 ### Modèles d'instance et groupes gérés (MIG)
 
@@ -39,7 +39,7 @@ Les ressources zonales demandent `--zone`, les régionales `--region` ; `gcloud 
 | Mise à l'échelle automatique | `gcloud compute instance-groups managed set-autoscaling MIG --region=REGION --min-num-replicas=2 --max-num-replicas=10 --target-cpu-utilization=0.6` | Ajoute ou retire des VM pour tenir 60 % de CPU en moyenne |
 | Port nommé pour un load balancer | `gcloud compute instance-groups managed set-named-ports MIG --region=REGION --named-ports=http:8080` | Le service de backend vise le nom `http` |
 | Mise à jour progressive | `gcloud compute instance-groups managed rolling-action start-update MIG --region=REGION --version=template=TPL-v2 --max-surge=3 --max-unavailable=0` | VM remplacées par lots, sans perte de capacité |
-| Canary | `... --version=template=TPL-v1 --canary-version=template=TPL-v2,target-size=10%` | 10 % des VM sur le nouveau modèle |
+| Canary | `... --version=template=TPL-v1 --canary-version=template=TPL-v2,target-size=10%` | 10 % des VM sur le nouveau modèle ; pourcentage à partir de 10 VM dans le groupe, sinon un nombre (`target-size=1`) |
 | Recréer toutes les VM | `gcloud compute instance-groups managed rolling-action replace MIG --region=REGION` | Même modèle, VM neuves |
 | Redimensionner | `gcloud compute instance-groups managed resize MIG --region=REGION --size=5` | Sans *autoscaler* actif |
 | État des VM du groupe | `gcloud compute instance-groups managed list-instances MIG --region=REGION` | Statut, action en cours, version du modèle |
@@ -61,18 +61,18 @@ Les ressources zonales demandent `--zone`, les régionales `--region` ; `gcloud 
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Déployer une image | `gcloud run deploy SERVICE --image=REGION-docker.pkg.dev/PROJECT_ID/REPO/IMAGE:TAG --region=REGION --no-allow-unauthenticated --service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Nouvelle révision servie à 100 %, appel authentifié par IAM uniquement |
+| Déployer une image | `gcloud run deploy SERVICE --image=REGION-docker.pkg.dev/PROJECT_ID/REPO/IMAGE:TAG --region=REGION --no-allow-unauthenticated --service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Nouvelle révision servie à 100 % (sauf répartition du trafic en place), appel authentifié par IAM uniquement |
 | Déployer depuis le code source | `gcloud run deploy SERVICE --source=. --region=REGION` | Construit par Cloud Build (Dockerfile ou *buildpacks*), image poussée dans Artifact Registry ; respecte `.gcloudignore` |
 | Ressources et mise à l'échelle | `... --cpu=2 --memory=1Gi --concurrency=80 --min-instances=1 --max-instances=20` | `--min-instances=1` évite le démarrage à froid, mais l'instance gardée prête est facturée même inactive |
 | Variables et secrets | `... --set-env-vars=ENV=prod --set-secrets=DB_PASSWORD=db-password:latest` | Secret Manager lu au démarrage de l'instance ; `--update-env-vars` pour modifier sans tout remplacer |
 | Accès au VPC | `... --network=NETWORK --subnet=SUBNET --vpc-egress=private-ranges-only` | Sortie VPC directe vers les IP privées ; `all-traffic` pour tout faire passer par le VPC |
-| Limiter l'entrée | `... --ingress=internal-and-cloud-load-balancing` | Refuse les appels directs depuis Internet ; `internal` pour le VPC seulement |
+| Limiter l'entrée | `... --ingress=internal-and-cloud-load-balancing` | Refuse les appels directs depuis Internet ; `internal` pour n'accepter que le VPC et certains services Google du même projet |
 | Déployer sans basculer le trafic | `... --no-traffic --tag=canary` | Révision testable sur l'URL `https://canary---...run.app`, sans trafic de production |
 | Répartir le trafic | `gcloud run services update-traffic SERVICE --region=REGION --to-revisions=SERVICE-00012-abc=90,SERVICE-00013-def=10` | Canary en pourcentages ; `--to-latest` pour tout rendre à la dernière révision |
 | Donner le droit d'appeler | `gcloud run services add-iam-policy-binding SERVICE --region=REGION --member=serviceAccount:APPELANT@PROJECT_ID.iam.gserviceaccount.com --role=roles/run.invoker` | L'appelant présente un jeton d'identité dont l'audience est l'URL du service |
 | Appeler un service privé depuis le poste | `gcloud run services proxy SERVICE --region=REGION --port=8080` | `http://localhost:8080` relaie avec les identifiants de l'utilisateur |
 | URL et configuration | `gcloud run services describe SERVICE --region=REGION --format="value(status.url)"` | URL seule ; sans `--format`, révision active, image, compte de service |
-| Révisions d'un service | `gcloud run revisions list --service=SERVICE --region=REGION` | Révisions, part de trafic, date |
+| Révisions d'un service | `gcloud run revisions list --service=SERVICE --region=REGION` | Révisions, active ou non, date de déploiement ; la part de trafic se lit avec `services describe` |
 | Lire les journaux | `gcloud run services logs read SERVICE --region=REGION --limit=50` | Dernières entrées des 24 dernières heures par défaut (`--freshness`) |
 | Créer un job | `gcloud run jobs create JOB --image=IMAGE --region=REGION --tasks=10 --parallelism=5 --max-retries=3 --task-timeout=30m --service-account=SA@PROJECT_ID.iam.gserviceaccount.com` | Tâches indexées par `CLOUD_RUN_TASK_INDEX` ; `jobs deploy` crée ou met à jour |
 | Exécuter un job | `gcloud run jobs execute JOB --region=REGION --wait` | Attend la fin ; `--update-env-vars` ou `--args` pour surcharger cette exécution |
@@ -107,15 +107,15 @@ Les ressources zonales demandent `--zone`, les régionales `--region` ; `gcloud 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
 | Autoriser SSH par IAP | `gcloud compute firewall-rules create allow-iap-ssh --network=NETWORK --direction=INGRESS --allow=tcp:22 --source-ranges=35.235.240.0/20 --target-tags=ssh-iap` | Seules les VM portant l'étiquette `ssh-iap` sont concernées |
-| Autoriser les contrôles d'état | `gcloud compute firewall-rules create allow-hc --network=NETWORK --allow=tcp:8080 --source-ranges=35.191.0.0/16 --target-service-accounts=SA@PROJECT_ID.iam.gserviceaccount.com` | Cible par compte de service, plus sûre qu'une étiquette que tout éditeur de VM peut poser |
-| Lister les règles d'un réseau | `gcloud compute firewall-rules list --filter="network~NETWORK" --sort-by=priority` | Priorité, direction, sources, cibles |
+| Autoriser les contrôles d'état | `gcloud compute firewall-rules create allow-hc --network=NETWORK --allow=tcp:8080 --source-ranges=35.191.0.0/16,130.211.0.0/22 --target-service-accounts=SA@PROJECT_ID.iam.gserviceaccount.com` | Cible par compte de service, plus sûre qu'une étiquette que tout éditeur de VM peut poser |
+| Lister les règles d'un réseau | `gcloud compute firewall-rules list --filter="network~NETWORK" --sort-by=priority` | Priorité, direction, protocoles et ports ; sources et cibles avec `--format=json` |
 | Journaliser une règle | `gcloud compute firewall-rules update RULE --enable-logging` | Connexions autorisées ou refusées par la règle dans Cloud Logging |
 | Créer une politique de pare-feu réseau | `gcloud compute network-firewall-policies create POLICY --global` | Ensemble de règles réutilisable, préféré aux règles VPC isolées |
 | Ajouter une règle à la politique | `gcloud compute network-firewall-policies rules create 1000 --firewall-policy=POLICY --global-firewall-policy --direction=INGRESS --action=allow --layer4-configs=tcp:443 --src-ip-ranges=0.0.0.0/0` | Le premier argument est la priorité |
 | Associer la politique au réseau | `gcloud compute network-firewall-policies associations create --firewall-policy=POLICY --network=NETWORK --global-firewall-policy` | Règles appliquées à tout le réseau |
 | Créer un Cloud Router | `gcloud compute routers create ROUTER --network=NETWORK --region=REGION` | Support de Cloud NAT ; plan de contrôle BGP pour VPN et Interconnect |
-| Créer Cloud NAT | `gcloud compute routers nats create NAT --router=ROUTER --region=REGION --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges` | Sortie Internet pour toutes les VM et pods de la région sans IP publique |
-| NAT avec IP fixes | `... --nat-external-ip-pool=IP_1,IP_2` | Adresses de sortie connues, à déclarer chez un partenaire |
+| Créer Cloud NAT | `gcloud compute routers nats create NAT --router=ROUTER --region=REGION --auto-allocate-nat-external-ips --nat-all-subnet-ip-ranges` | Sortie Internet pour les VM et pods sans IP publique du réseau, dans la région |
+| NAT avec IP fixes | `... --nat-external-ip-pool=IP_1,IP_2` | Remplace `--auto-allocate-nat-external-ips` : adresses de sortie réservées, à déclarer chez un partenaire |
 | Diagnostiquer le NAT | `gcloud compute routers nats describe NAT --router=ROUTER --region=REGION` | Configuration, ports par VM, journalisation |
 
 Contexte : [concevoir le réseau](#concevoir-le-reseau), [choisir le calcul](#choisir-le-calcul), [Compute Engine](#compute-engine), [Cloud Run](#cloud-run), [GKE](#gke), [VPC](#vpc), [filtres et formats](#gcloud-filtres-formats).
