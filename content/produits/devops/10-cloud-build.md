@@ -69,7 +69,7 @@ Service d'exécution de builds managé. Il récupère une source, enchaîne des 
 - Servir de moteur d'exécution à d'autres services : [Cloud Deploy](#cloud-deploy) s'en sert pour le rendu et le déploiement, Terraform et les pipelines d'infrastructure y tournent aussi.
 - Atteindre des ressources privées (bases de données internes, dépôts d'artefacts d'entreprise, réseau on-premises) depuis un build, via un pool privé appairé au VPC.
 
-**À éviter** comme orchestrateur de livraison : Cloud Build ne connaît ni les environnements successifs, ni la promotion, ni le retour arrière. Enchaîner `gcloud run deploy` dans une étape de build convient pour un seul environnement ; dès qu'il y a *dev*, *staging* et *prod*, confier la livraison à [Cloud Deploy](#cloud-deploy). À éviter aussi pour des builds très longs ou très nombreux sur une flotte que l'on administre déjà : un runner GitLab CI ou GitHub Actions auto-hébergé sur GKE revient souvent moins cher à la minute.
+**À éviter** comme orchestrateur de livraison : Cloud Build ne connaît ni les environnements successifs, ni la promotion, ni le retour arrière. Enchaîner `gcloud run deploy` dans une étape de build convient pour un seul environnement ; dès qu'il y a *dev*, *staging* et *prod*, confier la livraison à [Cloud Deploy](#cloud-deploy).
 
 ## Alternatives en logiciel libre
 
