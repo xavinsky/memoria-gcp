@@ -4,7 +4,7 @@ subgroup: Infrastructure
 type: syntax
 ---
 
-Commandes du CLI Pulumi (version 3.264) et appels du fournisseur `pulumi_gcp` (version 9.37), construit à partir du fournisseur Terraform `google-beta`. Imports supposés : `import pulumi`, `import pulumi_gcp as gcp`.
+Commandes du CLI Pulumi (version 3.283) et appels du fournisseur `pulumi_gcp` (version 10.6), construit à partir du fournisseur Terraform `google-beta`. Imports supposés : `import pulumi`, `import pulumi_gcp as gcp`.
 
 ### CLI : projet, état, configuration
 
@@ -12,7 +12,7 @@ Commandes du CLI Pulumi (version 3.264) et appels du fournisseur `pulumi_gcp` (v
 |---|---|---|
 | Créer un projet Python pour GCP | `pulumi new gcp-python --name reseau --stack dev` | `Pulumi.yaml`, `__main__.py`, `requirements.txt` et environnement virtuel |
 | Garder l'état dans Cloud Storage | `pulumi login gs://BUCKET_ETAT` | Un fichier d'état par stack dans le bucket ; `pulumi login --local` pour `~/.pulumi` |
-| Créer une stack, secrets par Cloud KMS | `pulumi stack init prod --secrets-provider="gcpkms://projects/PROJECT_ID/locations/REGION/keyRings/KR/cryptoKeys/KEY"` | Sans ce fournisseur, une phrase de passe à distribuer (`PULUMI_CONFIG_PASSPHRASE`) |
+| Créer une stack, secrets par Cloud KMS | `pulumi stack init prod --secrets-provider="gcpkms://projects/PROJECT_ID/locations/REGION/keyRings/KR/cryptoKeys/KEY"` | Avec un état dans un bucket, le défaut est une phrase de passe à distribuer (`PULUMI_CONFIG_PASSPHRASE`) |
 | Changer de stack | `pulumi stack select prod`, `pulumi stack ls` | La stack active est rappelée par `pulumi stack` |
 | Fixer projet et région du fournisseur | `pulumi config set gcp:project PROJECT_ID`, `pulumi config set gcp:region REGION` | Écrit dans `Pulumi.STACK.yaml` ; valeurs par défaut de toutes les ressources |
 | Valeur de configuration de l'application | `pulumi config set tailleMachine e2-medium` | Lue par `pulumi.Config().require("tailleMachine")` |
@@ -34,14 +34,14 @@ Commandes du CLI Pulumi (version 3.264) et appels du fournisseur `pulumi_gcp` (v
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Lire la configuration | `cfg = pulumi.Config()` ; `cfg.require("region")`, `cfg.get_int("replicas") or 1`, `cfg.require_secret("motDePasse")` | `require_secret` renvoie un `Output` secret, masqué partout |
+| Lire la configuration | `cfg = pulumi.Config()` ; `cfg.require("region")`, `cfg.get_int("replicas") or 1`, `cfg.require_secret("motDePasse")` | `require_secret` renvoie un `Output` secret, masqué dans les sorties du CLI |
 | Lire la configuration du fournisseur | `gcp.config.project`, `gcp.config.region` | Valeurs de `gcp:project` et `gcp:region` |
 | Nom de la stack, du projet Pulumi | `pulumi.get_stack()`, `pulumi.get_project()` | Pour nommer et étiqueter selon l'environnement |
 | Protéger contre la suppression | `opts=pulumi.ResourceOptions(protect=True)` | `up` et `destroy` refusent de supprimer la ressource |
 | Imposer un ordre | `opts=pulumi.ResourceOptions(depends_on=[api_run])` | Pour une dépendance que les entrées ne portent pas (activation d'API avant usage) |
 | Rattacher à un composant | `opts=pulumi.ResourceOptions(parent=self)` | Arborescence lisible, options héritées |
 | Travailler dans un autre projet | `autre = gcp.Provider("prod", project="PROJECT_ID_2", region="REGION")` puis `opts=pulumi.ResourceOptions(provider=autre)` | Un fournisseur par projet ou par compte de service (`impersonate_service_account=`) |
-| Étiquettes sur toutes les ressources | `gcp.Provider(..., default_labels={"env": "prod", "equipe": "data"})` | Fusionnées avec les `labels` de chaque ressource |
+| Étiquettes communes aux ressources | `gcp.Provider(..., default_labels={"env": "prod", "equipe": "data"})` | Fusionnées avec les `labels` de chaque ressource qui en accepte |
 | Ignorer un champ modifié ailleurs | `opts=pulumi.ResourceOptions(ignore_changes=["template.containers[0].image"])` | Le déploiement applicatif change l'image sans que `up` la remette |
 | Remplacer en supprimant d'abord | `opts=pulumi.ResourceOptions(delete_before_replace=True)` | Nécessaire quand le nom est unique (compte de service, bucket nommé) |
 | Renommer sans recréer | `opts=pulumi.ResourceOptions(aliases=[pulumi.Alias(name="ancien-nom")])` | La ressource garde son identité dans l'état |
@@ -60,7 +60,7 @@ Commandes du CLI Pulumi (version 3.264) et appels du fournisseur `pulumi_gcp` (v
 | Lire les sorties d'une autre stack | `ref = pulumi.StackReference("organization/reseau/prod")` ; `ref.require_output("subnet_id")` | Avec un état Cloud Storage, l'organisation est toujours `organization` |
 
 > [!WARNING]
-> `str(bucket.name)` ou un f-string sur un `Output` produit un texte d'avertissement, pas la valeur : passer par `apply`, `concat` ou `format`. Et ne jamais créer une ressource dans un `apply` : elle n'apparaît pas dans `preview`.
+> `str(bucket.name)` ou un f-string sur un `Output` produit un texte d'avertissement, pas la valeur : passer par `apply`, `concat` ou `format`. Et ne jamais créer une ressource dans un `apply` : elle n'apparaît dans `preview` que si la valeur est déjà connue.
 
 ### Ressources courantes
 
@@ -69,7 +69,7 @@ Commandes du CLI Pulumi (version 3.264) et appels du fournisseur `pulumi_gcp` (v
 | Activer une API | `gcp.projects.Service("run", service="run.googleapis.com", disable_on_destroy=False)` | API laissée active si la ressource est retirée du code |
 | Bucket | `gcp.storage.Bucket("data", location="EU", uniform_bucket_level_access=True, public_access_prevention="enforced", versioning={"enabled": True})` | Nom = nom logique + suffixe aléatoire, sauf `name=` explicite |
 | Compte de service | `gcp.serviceaccount.Account("app", account_id="sa-app", display_name="Application")` | `.email` pour les liaisons IAM |
-| Rôle sur le projet | `gcp.projects.IAMMember("app-bq", project=PROJECT_ID, role="roles/bigquery.dataViewer", member=sa.member)` | Ajoute une liaison sans toucher aux autres ; `IAMBinding` et `IAMPolicy` sont exclusifs |
+| Rôle sur le projet | `gcp.projects.IAMMember("app-bq", project=PROJECT_ID, role="roles/bigquery.dataViewer", member=sa.member)` | Ajoute une liaison sans toucher aux autres ; `IAMBinding` fait autorité sur un rôle, `IAMPolicy` sur toute la politique |
 | Rôle sur un bucket | `gcp.storage.BucketIAMMember("lecture", bucket=bucket.name, role="roles/storage.objectViewer", member=sa.member)` | Droit limité à ce bucket |
 | Service Cloud Run | `gcp.cloudrunv2.Service("api", location=REGION, template={"containers": [{"image": IMAGE}], "service_account": sa.email}, ingress="INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER")` | `.uri` : URL du service ; `deletion_protection` vaut `True` par défaut |
 | Autoriser l'appel d'un service Cloud Run | `gcp.cloudrunv2.ServiceIamMember("invoker", name=svc.name, location=REGION, role="roles/run.invoker", member=appelant.member)` | Appel authentifié par l'identité de l'appelant |
