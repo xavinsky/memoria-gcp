@@ -20,7 +20,7 @@ schema:
     - {from: keys, to: mcdn, control: true, text: "Le jeu de clés valide la signature de l'URL ou du cookie, qui restreint l'accès à un préfixe de chemin et à une durée."}
     - {from: mcdn, to: gcs, from_side: right, to_side: left, from_offset: -18, text: "Un défaut de cache déclenche un remplissage depuis l'origine Cloud Storage, authentifié pour que le bucket reste privé."}
     - {from: mcdn, to: ext, from_side: right, to_side: left, text: "Une autre route tire son contenu d'une origine hors de Google Cloud, avec bascule vers une origine de secours en cas d'erreur."}
-    - {from: mcdn, to: log, from_side: right, to_side: left, from_offset: 18, text: "Chaque requête client et chaque requête d'origine est journalisée en quasi temps réel, exportable vers Cloud Storage ou Pub/Sub."}
+    - {from: mcdn, to: log, from_side: right, to_side: left, from_offset: 18, text: "Journalisation activée, chaque requête client ou d'origine est consignée en quasi temps réel, exportable vers Cloud Storage ou Pub/Sub."}
 docs:
   Page produit: https://cloud.google.com/cdn
   Documentation: https://docs.cloud.google.com/media-cdn/docs
@@ -45,16 +45,16 @@ Réseau de diffusion de contenu autonome, dimensionné pour le débit : vidéo e
 
 - **Trois composants.** Un **routeur** termine les requêtes HTTP en proxy inverse et les associe à une route ; un **cache** répond ou signale un défaut ; un **remplisseur de cache** va chercher l'objet auprès de l'origine configurée.
 - **Trois ressources.** `EdgeCacheService` porte les adresses, les protocoles, les règles de sécurité et la configuration de routage ; `EdgeCacheOrigin` décrit une origine, ses délais, ses tentatives et son origine de secours ; `EdgeCacheKeyset` contient les clés de validation des requêtes signées.
-- **Routage avancé.** Les routes se déclarent par hôte, par préfixe, par chemin exact, par expression régulière, par en-tête ou par paramètre de requête. Chacune fixe son origine, sa politique de cache, ses réécritures et ses manipulations d'en-têtes — on règle ainsi séparément le manifeste, les segments et les clés de chiffrement d'un même flux.
+- **Routage avancé.** Les routes se déclarent par hôte, par préfixe, par chemin exact, par modèle à caractères génériques, par en-tête ou par paramètre de requête. Chacune fixe son origine, sa politique de cache, ses réécritures et ses manipulations d'en-têtes — on règle ainsi séparément le manifeste, les segments et les clés de chiffrement d'un même flux.
 - **Origines.** Tout point de terminaison HTTP public : bucket [Cloud Storage](#cloud-storage), bucket compatible S3, autre cloud, infrastructure sur site. L'**authentification d'origine** permet de garder un bucket Cloud Storage privé ; le **bouclier d'origine** concentre les remplissages pour épargner l'origine.
-- **Connectivité client.** HTTP/2 et QUIC de bout en bout, compression dynamique, et certificats TLS gérés par Google sur le domaine du client, sans supplément de prix.
+- **Connectivité client.** HTTP/3 (QUIC) et HTTP/2 entre le client et la périphérie, compression dynamique, et certificats TLS gérés par Google sur le domaine du client, sans supplément de prix.
 - **Contrôle d'accès.** Requêtes signées par URL ou par cookie, avec portée de préfixe et durée limitée, authentification à double jeton, et règles de sécurité de périphérie Cloud Armor (adresses, pays, numéros de système autonome, en-têtes de couche 7, renseignement sur les menaces).
 - **Invalidation** par hôte et chemin, par préfixe avec caractère générique, ou par **étiquettes de cache** — y compris des étiquettes intégrées d'état, d'origine et de type de média, ce qui permet de purger une saison ou un format sans toucher au reste.
-- **Extensibilité.** Les extensions de service insèrent du code au fil de la requête et de la réponse pour normaliser des en-têtes ou implémenter un schéma de jetons propriétaire.
-- **Observation.** Chaque requête client et chaque requête d'origine part dans Cloud Logging en quasi temps réel, avec export vers Cloud Storage ou Pub/Sub.
+- [!PREVERSION] **Extensibilité.** Les extensions de service insèrent du code au fil de la requête et de la réponse pour normaliser des en-têtes ou implémenter un schéma de jetons propriétaire.
+- **Observation.** Journalisation activée (`logConfig.enable`), chaque requête client et chaque requête d'origine part dans Cloud Logging en quasi temps réel, avec export vers Cloud Storage ou Pub/Sub.
 
 > [!WARNING]
-> Media CDN ne s'active pas en libre-service : l'accès au produit s'obtient auprès de l'équipe commerciale Google Cloud avant tout démarrage. Il n'a pas non plus de page de tarifs publique, à la différence de Cloud CDN.
+> Media CDN ne s'active pas en libre-service : l'accès au produit s'obtient auprès de l'équipe commerciale Google Cloud avant tout démarrage ; les règles de sécurité Cloud Armor demandent en plus une autorisation auprès de l'équipe de compte. Il n'a pas non plus de page de tarifs publique, à la différence de Cloud CDN.
 
 ## À quoi ça sert
 
@@ -69,6 +69,6 @@ Réseau de diffusion de contenu autonome, dimensionné pour le débit : vidéo e
 ## Alternatives en logiciel libre
 
 - **Apache Traffic Server** : le plus proche, y compris dans le modèle de hiérarchie de caches parents et enfants qui correspond au bouclier d'origine ; utilisé comme socle par plusieurs CDN publics.
-- **Varnish Cache** : cache HTTP à forte capacité, dont le module de stockage massif convient aux gros objets, avec une politique décrite en VCL.
+- **Varnish Cache** : cache HTTP inverse qui stocke les objets entiers en mémoire ou sur fichier, avec une politique décrite en VCL.
 - **NGINX** avec `proxy_cache` et `slice` : découpage des gros fichiers en tranches mises en cache séparément, ce qui reproduit le remplissage par plages d'octets.
 - **Shaka Packager** et **FFmpeg** : empaquetage HLS et DASH et chiffrement des segments, pour produire le contenu que le CDN distribue.
