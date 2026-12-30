@@ -10,15 +10,15 @@ type: syntax
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Requête en GoogleSQL | `bq query --use_legacy_sql=false 'SELECT ... FROM DATASET.TABLE'` | Sans `--use_legacy_sql=false` (ni `.bigqueryrc`, ni réglage de projet), `bq` interprète la requête en SQL historique (*legacy SQL*) |
+| Requête en GoogleSQL | `bq query --use_legacy_sql=false 'SELECT ... FROM DATASET.TABLE'` | Sans `--use_legacy_sql=false` (ni `.bigqueryrc`, ni réglage de projet), `bq` interprète la requête en SQL historique (*legacy SQL*), fermé aux organisations qui ne l'utilisaient pas |
 | Requête lue dans un fichier | `bq query --use_legacy_sql=false < requete.sql` | Texte lu sur l'entrée standard : pas de problème de guillemets dans le shell |
-| Estimer le volume lu sans exécuter | `bq query --use_legacy_sql=false --dry_run 'SELECT ...'` | « *running this query will process N bytes of data* » : gratuit, sans slot, base de l'estimation du coût à la demande. Renvoie 0 octet sur une table externe ou protégée par sécurité au niveau des lignes |
+| Estimer le volume lu sans exécuter | `bq query --use_legacy_sql=false --dry_run 'SELECT ...'` | « *running this query will process N bytes of data* » : gratuit, sans slot, base de l'estimation du coût à la demande. Peut annoncer 0 octet sur une source externe (requête fédérée) ; toujours 0 sur une table masquée par une sécurité au niveau des lignes |
 | Plafonner la facture d'une requête | `bq query --use_legacy_sql=false --maximum_bytes_billed=10000000000 'SELECT ...'` | Échec sans frais si la requête facturerait plus de 10 Go |
-| Choisir la région d'exécution | `bq --location=REGION query --use_legacy_sql=false 'SELECT ...'` | Le job tourne là où sont les données ; une jointure entre régions échoue |
+| Choisir la région d'exécution | `bq --location=REGION query --use_legacy_sql=false 'SELECT ...'` | Le job tourne là où sont les données ; une jointure entre régions échoue, sauf si les requêtes globales [!PREVERSION] sont activées |
 | Limiter les lignes affichées | `bq query --use_legacy_sql=false -n 1000 'SELECT ...'` | 100 lignes par défaut ; ne change rien au volume lu ni facturé |
 | Sortie exploitable par un script | `bq query --use_legacy_sql=false --format=csv 'SELECT ...'` | Aussi `json`, `prettyjson`, `sparse`, `pretty` (tableau, par défaut) |
 | Ignorer le cache de résultats | `bq query --use_legacy_sql=false --use_cache=false 'SELECT ...'` | Force l'exécution, pour mesurer une durée ou un coût réels |
-| Priorité batch | `bq query --use_legacy_sql=false --batch 'SELECT ...'` | Job mis en file jusqu'à ce que des slots se libèrent ; ne réduit pas le prix à la demande |
+| Priorité batch | `bq query --use_legacy_sql=false --batch 'SELECT ...'` | Priorité plus basse : job mis en file quand toutes les ressources de calcul sont occupées ; ne réduit pas le prix à la demande |
 | Étiqueter le job | `bq query --use_legacy_sql=false --label=equipe:finance 'SELECT ...'` | Libellé visible dans `INFORMATION_SCHEMA.JOBS` et l'export de facturation |
 | Limiter la durée | `bq query --use_legacy_sql=false --job_timeout_ms=600000 'SELECT ...'` | BigQuery tente d'arrêter le job au bout de 10 minutes |
 
@@ -32,7 +32,7 @@ type: syntax
 | Écrire le résultat dans une table | `bq query --use_legacy_sql=false --destination_table=DATASET.TABLE 'SELECT ...'` | Échec si la table existe déjà et n'est pas vide |
 | Remplacer la table | `bq query --use_legacy_sql=false --destination_table=DATASET.TABLE --replace 'SELECT ...'` | Données et schéma écrasés ; `--replace_data` garde le schéma |
 | Ajouter à la table | `bq query --use_legacy_sql=false --destination_table=DATASET.TABLE --append_table 'SELECT ...'` | Lignes ajoutées ; `--schema_update_option=ALLOW_FIELD_ADDITION` accepte de nouvelles colonnes |
-| Réécrire une seule partition | `bq query --use_legacy_sql=false --destination_table='DATASET.TABLE$20260131' --replace 'SELECT ... WHERE jour = "2026-01-31"'` | Seule la partition du 31 janvier est remplacée ; apostrophes obligatoires à cause du `$` |
+| Réécrire une seule partition | `bq query --use_legacy_sql=false --destination_table='DATASET.TABLE$20260131' --replace 'SELECT ... WHERE jour = "2026-01-31"'` | Seule la partition du 31 janvier est remplacée ; apostrophes à cause du `$`, que le shell interpréterait |
 | Créer une table partitionnée et clusterisée | `bq query --use_legacy_sql=false --destination_table=DATASET.TABLE --time_partitioning_field=jour --clustering_fields=client_id 'SELECT ...'` | Équivalent de `CREATE TABLE ... PARTITION BY ... CLUSTER BY ... AS SELECT` |
 
 > [!TIP]
@@ -55,10 +55,10 @@ type: syntax
 | Imposer l'ID du job | `bq --job_id=JOB_ID query --use_legacy_sql=false 'SELECT ...'` | ID réutilisable dans un script ; relancer avec le même ID échoue, ce qui évite un doublon |
 | Lister mes jobs récents | `bq ls -j -n 20` | ID, type, état, date et durée |
 | Jobs de tous les utilisateurs | `bq ls -j --all --filter='states:RUNNING,PENDING' PROJECT_ID` | Jobs en cours du projet ; demande la permission `bigquery.jobs.listAll` |
-| Jobs d'une période | `bq ls -j --all --min_creation_time=1767225600000 PROJECT_ID` | Bornes en millisecondes depuis l'époque Unix : `date -d '2026-01-01' +%s000` |
+| Jobs d'une période | `bq ls -j --all --min_creation_time=1767225600000 PROJECT_ID` | Bornes en millisecondes depuis l'époque Unix : `date -u -d '2026-01-01' +%s000` |
 | Détail d'un job | `bq show --format=prettyjson -j PROJECT_ID:REGION.JOB_ID` | Configuration, octets traités et facturés, `totalSlotMs`, erreurs |
 | Lire le résultat d'un job terminé | `bq head -j JOB_ID -n 50` | Lignes de la table temporaire du job, conservée environ 24 heures |
-| Attendre la fin d'un job | `bq wait --fail_on_error JOB_ID 600` | Rend la main au plus tard après 600 s ; code de sortie non nul si le job échoue |
+| Attendre la fin d'un job | `bq wait --fail_on_error JOB_ID 600` | Rend la main au plus tard après 600 s ; code de sortie non nul si le job échoue ou n'est pas terminé |
 | Annuler un job | `bq --location=REGION cancel JOB_ID` | Demande l'arrêt puis attend ; `bq --nosync cancel` rend la main aussitôt |
 
 ### Inspecter tables et coûts
@@ -87,12 +87,12 @@ type: syntax
 
 | Objectif | Syntaxe | Résultat |
 |---|---|---|
-| Créer une réservation | `bq mk --project_id=ADMIN_PROJECT_ID --location=REGION --reservation --edition=ENTERPRISE --slots=0 --autoscale_max_slots=200 RESERVATION` | Aucun slot de base, jusqu'à 200 slots en autoscaling facturés à l'usage |
+| Créer une réservation | `bq mk --project_id=ADMIN_PROJECT_ID --location=REGION --reservation --edition=ENTERPRISE --slots=0 --autoscale_max_slots=200 RESERVATION` | Aucun slot de base, jusqu'à 200 slots en autoscaling, facturés au nombre de slots ajoutés, même non consommés |
 | Affecter un projet | `bq mk --project_id=ADMIN_PROJECT_ID --location=REGION --reservation_assignment --reservation_id=ADMIN_PROJECT_ID:REGION.RESERVATION --job_type=QUERY --assignee_type=PROJECT --assignee_id=PROJECT_ID` | Les requêtes de `PROJECT_ID` passent en facturation à la capacité ; `FOLDER` ou `ORGANIZATION` pour un ensemble de projets |
 | Redimensionner | `bq update --project_id=ADMIN_PROJECT_ID --location=REGION --slots=100 --autoscale_max_slots=300 --reservation RESERVATION` | Nouvelle base et nouveau plafond d'autoscaling |
 | Lister réservations et affectations | `bq ls --reservation --project_id=ADMIN_PROJECT_ID --location=REGION` puis `bq ls --reservation_assignment --project_id=ADMIN_PROJECT_ID --location=REGION` | Slots de base, autoscaling, édition ; projets affectés |
 
 > [!WARNING]
-> Une réservation ne sert qu'aux projets qui lui sont affectés, et seulement dans sa région. Un projet sans affectation reste facturé à la demande, au volume lu.
+> Une réservation sert aux projets qui lui sont affectés, directement ou par héritage de leur dossier ou organisation, et seulement dans sa région. Un projet sans affectation, directe ou héritée, reste facturé à la demande, au volume lu.
 
 Contexte : [BigQuery](#bigquery), [organiser les tables](#organiser-bigquery), [datasets, tables et chargement](#bq-tables-chargement), [requêtes GoogleSQL](#googlesql-requetes), [quotas et limites](#quotas-et-limites).
