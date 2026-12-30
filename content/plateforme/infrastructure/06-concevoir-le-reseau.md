@@ -91,7 +91,7 @@ Un projet est hôte ou de service, jamais les deux, et un projet de service n'a 
 
 Sans liaison physique à poser, **Partner Cross-Cloud Interconnect** relie AWS (Azure en préversion) en quelques minutes, à un débit de 1 à 100 Gbit/s ajustable à la demande.
 
-Toutes ces liaisons échangent leurs routes en BGP par un **[Cloud Router](#lexterm-cloud-router)**. Le **mode de routage dynamique global** du réseau rend les routes apprises dans une région valables dans toutes les autres, avec une pénalité pour préférer la liaison locale. Pour la haute disponibilité, deux liaisons dans deux zones de périphérie, et deux régions pour une résilience régionale ; [Cloud VPN](#cloud-vpn) sert de secours à un Interconnect ou de raccordement d'attente pendant sa livraison.
+Toutes ces liaisons échangent leurs routes en BGP par un **[Cloud Router](#lexterm-cloud-router)**. Le **mode de routage dynamique global** du réseau rend les routes apprises dans une région valables dans toutes les autres, avec une pénalité pour préférer la liaison locale. Avec Interconnect, deux liaisons dans deux zones de périphérie d'une métropole donnent 99,9 % ; 99,99 % en demande quatre ; [Cloud VPN](#cloud-vpn) sert de secours à un Interconnect ou de raccordement d'attente pendant sa livraison.
 
 ## DNS
 
