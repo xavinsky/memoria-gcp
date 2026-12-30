@@ -18,7 +18,7 @@ schema:
     - {from: kms, to: sm, control: true, text: "Si le secret porte une clé gérée par le client, Cloud KMS intervient à chaque accès : révoquer la clé rend le secret illisible sans avoir à le supprimer."}
     - {from: run, to: sm, to_offset: -12, text: "Le service Cloud Run lit la version latest, soit une fois au démarrage dans une variable d'environnement, soit à chaque lecture par un volume monté."}
     - {from: gke, to: sm, to_offset: 12, text: "Sur GKE, le pilote CSI Secrets Store monte la version dans le pod sans la recopier dans un objet Secret Kubernetes."}
-    - {from: run, to: sql, text: "La valeur obtenue ouvre la connexion à la base ; la rotation programmée publie une notification Pub/Sub à laquelle le service réagit pour recharger."}
+    - {from: run, to: sql, text: "La valeur obtenue ouvre la connexion à la base ; la rotation programmée publie une notification Pub/Sub à laquelle un abonné réagit en produisant la nouvelle valeur."}
 docs:
   Page produit: https://cloud.google.com/security/products/secret-manager
   Documentation: https://docs.cloud.google.com/secret-manager/docs
@@ -42,12 +42,12 @@ Un coffre pour les données sensibles qu'une application doit lire à l'exécuti
 - **Deux ressources.** Un **secret** porte le nom, les libellés, la politique de réplication et les autorisations. Une **version de secret** porte la valeur elle-même. On lit toujours une version : par son numéro, par l'alias `latest`, ou par un **alias** défini à la main et déplacé d'une version à l'autre.
 - **Cycle de vie des versions.** Ajouter une version n'écrase rien : les anciennes restent lisibles, ce qui permet un déploiement progressif et un retour arrière immédiat. Une version se **désactive** (réversible) puis se **détruit** (définitif). L'historique dit qui a modifié quoi et quand.
 - **Chiffrement.** Tout est chiffré en transit par TLS et au repos en AES-256 avec des clés gérées par Google. Pour un contrôle plus fin, un secret peut être protégé par une clé **CMEK** de [Cloud KMS](#cloud-kms) : détruire la clé rend les valeurs inexploitables, sans toucher aux ressources.
-- **Réplication.** Un secret **global** est répliqué **automatiquement** — Google choisit les emplacements, et la facturation ne compte qu'un seul emplacement — ou selon une liste de régions choisies, facturée par emplacement. Un secret **régional** reste dans une région donnée, pour répondre à une obligation de résidence des données.
+- **Réplication.** Un secret **global** est répliqué **automatiquement** — Google choisit les emplacements, et la facturation ne compte qu'un seul emplacement — ou selon une liste de régions choisies, facturée par emplacement. Un secret **régional** reste dans une région ou une multirégion donnée, pour répondre à une obligation de résidence des données.
 - **Accès.** Les rôles IAM séparent l'administration (`roles/secretmanager.admin`) de la simple lecture de la valeur (`roles/secretmanager.secretAccessor`), et s'appliquent au projet ou à un secret précis. Les conditions IAM permettent par exemple de n'autoriser qu'un préfixe de nom.
 - **Rotation.** Une période de rotation et une prochaine échéance déclenchent une notification **Pub/Sub** ; c'est au code abonné de produire la nouvelle valeur et d'ajouter la version. Exception : sur un secret régional, la **rotation automatique** des identifiants [Cloud SQL](#cloud-sql) (PostgreSQL, SQL Server) génère le mot de passe, met à jour l'instance et ajoute la version, sans code.
-- **Consommation.** [Cloud Run](#cloud-run) et [GKE](#gke) savent injecter un secret comme variable d'environnement — lue une fois au démarrage — ou comme fichier monté, relu à chaque accès. Les bibliothèques clientes et `gcloud secrets versions access` couvrent le reste.
-- **Parameter Manager.** Extension du même service pour la configuration non sensible — chaînes de connexion, drapeaux de fonctionnalité, noms d'environnement — avec la possibilité de référencer un secret depuis un paramètre.
-- **Facturation** au nombre de versions actives par mois, aux opérations d'accès et aux emplacements de réplication ; un palier gratuit couvre les usages modestes.
+- **Consommation.** [Cloud Run](#cloud-run) injecte un secret comme variable d'environnement (lue au démarrage de l'instance) ou comme fichier monté, relu à chaque lecture. [GKE](#gke) le monte en fichier par son module complémentaire Secret Manager ; pour une variable d'environnement, il faut le synchroniser vers un objet Secret Kubernetes. Les bibliothèques clientes et `gcloud secrets versions access` couvrent le reste.
+- **Parameter Manager.** Extension du même service pour la configuration applicative (chaînes de connexion, drapeaux de fonctionnalité, noms d'environnement), avec la possibilité de référencer un secret depuis un paramètre.
+- **Facturation** au nombre de versions actives par mois, par emplacement de réplication, aux opérations d'accès et aux notifications de rotation ; un palier gratuit couvre les usages modestes.
 
 > [!TIP]
 > Secret Manager stocke une valeur et vous la rend en clair ; [Cloud KMS](#cloud-kms) garde une clé que personne ne peut extraire et chiffre pour vous. Un mot de passe de base relève du premier, le chiffrement d'une colonne du second.
@@ -61,13 +61,13 @@ Un coffre pour les données sensibles qu'une application doit lire à l'exécuti
 - Alimenter une chaîne [Cloud Build](#cloud-build) en identifiants de publication sans les écrire dans le fichier de build.
 - Répondre à une obligation de résidence en créant des secrets régionaux dans le pays concerné.
 
-**À éviter** pour du chiffrement applicatif ou pour de gros volumes de données : la manipulation de clés, la signature et le chiffrement par enveloppe relèvent de [Cloud KMS](#cloud-kms). À éviter aussi pour de la configuration ordinaire, plus simple à gérer dans Parameter Manager ou dans les variables d'environnement du service — chaque version de secret est facturée. Enfin, ce n'est pas un gestionnaire d'identifiants dynamiques : il ne sait pas créer un compte de base à la demande avec une durée de vie, il ne fait que garder la valeur qu'on lui donne.
+**À éviter** pour du chiffrement applicatif ou pour de gros volumes de données : la manipulation de clés, la signature et le chiffrement par enveloppe relèvent de [Cloud KMS](#cloud-kms). À éviter aussi pour de la configuration ordinaire, qui relève de Parameter Manager ou des variables d'environnement du service. Enfin, ce n'est pas un gestionnaire d'identifiants dynamiques : il ne crée pas de compte de base à la demande avec une durée de vie ; même la rotation automatique ne fait que changer le mot de passe d'un utilisateur désigné.
 
 ## Alternatives en logiciel libre
 
-- **OpenBao** : fork libre de Vault sous licence MPL-2.0 — stockage de secrets, moteurs d'identifiants dynamiques, location avec durée de vie et révocation, bien au-delà du simple stockage versionné.
-- **Infisical** : gestionnaire de secrets pour équipes de développement, avec agent d'injection, intégrations CI/CD et détection de fuites dans les dépôts.
-- **SOPS** : chiffrement de fichiers de configuration (YAML, JSON, .env) champ par champ, avec des clés age ou PGP — l'approche « secrets dans le dépôt, mais chiffrés ».
+- **OpenBao** : fork libre de Vault sous licence MPL-2.0 — stockage de secrets, moteurs d'identifiants dynamiques, baux à durée limitée et révocation, bien au-delà du simple stockage versionné.
+- **Infisical** : gestionnaire de secrets pour équipes de développement (licence MIT, hors répertoires `ee/`), avec agent d'injection, intégrations CI/CD et détection de fuites dans les dépôts.
+- **SOPS** : chiffrement de fichiers de configuration (YAML, JSON, .env) champ par champ, avec des clés age, PGP ou d'un KMS — l'approche « secrets dans le dépôt, mais chiffrés ».
 - **Sealed Secrets** de Bitnami : même idée côté Kubernetes, un contrôleur du cluster étant le seul à pouvoir déchiffrer les manifestes publiés.
-- **External Secrets Operator** : la brique qui synchronise un coffre externe vers des objets Secret Kubernetes, comme le pilote CSI le fait pour Secret Manager.
-- **Barbican**, le service de secrets d'OpenStack : stockage de valeurs et de certificats adossé à un HSM, pour un environnement sur site complet.
+- **External Secrets Operator** : la brique qui synchronise un coffre externe vers des objets Secret Kubernetes, comme la synchronisation de secrets de GKE le fait pour Secret Manager.
+- **Barbican**, le service de secrets d'OpenStack : stockage de valeurs et de certificats, avec un HSM en option, pour un environnement sur site complet.
