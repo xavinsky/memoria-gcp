@@ -15,10 +15,10 @@ schema:
     console: {label: Console, sub: "graphe de flamme", icon: categories/observability, x: 592, y: 44, w: 152}
     cmp: {label: Comparaison, sub: "version N-1", icon: categories/observability, x: 592, y: 200, w: 140}
   flows:
-    - {from: gke, to: prof, text: "L'agent lié au service Java capture un profil de dix secondes quand le backend le lui demande, environ une fois par minute et par type de profil."}
+    - {from: gke, to: prof, text: "L'agent lié au service Java capture un profil de dix secondes (instantané pour le tas) quand le backend le lui demande, environ une fois par minute et par type de profil."}
     - {from: gce, to: prof, text: "Le même agent existe en bibliothèque Go, Node.js et Python : quelques lignes au démarrage du programme suffisent à l'activer."}
-    - {from: ext, to: prof, from_side: right, to_side: bottom, text: "Une application hébergée ailleurs écrit dans le projet avec un compte de service, en renseignant elle-même le nom, la version et la zone du déploiement."}
-    - {from: prof, to: console, text: "La console agrège les profils d'un même déploiement sur l'intervalle choisi et les rend sous forme de graphe de flamme."}
+    - {from: ext, to: prof, from_side: right, to_side: bottom, text: "Une application hébergée ailleurs écrit dans le projet avec un compte de service, en renseignant elle-même l'identifiant du projet et le nom du service, et au besoin la version et la zone."}
+    - {from: prof, to: console, text: "La console agrège les profils d'un même service sur l'intervalle choisi et les rend sous forme de graphe de flamme."}
     - {from: console, to: cmp, text: "Le mode comparaison superpose deux jeux de profils — deux versions, deux zones — et colore les fonctions qui ont changé de poids."}
 captures:
   - image: https://docs.cloud.google.com/static/profiler/docs/images/profiler-interface.png
@@ -48,9 +48,9 @@ docs:
 Profileur continu de **Google Cloud Observability**, le nom d'ensemble qui réunit [Cloud Monitoring](#cloud-monitoring), [Cloud Logging](#cloud-logging), [Cloud Trace](#cloud-trace), [Error Reporting](#error-reporting), Profiler et [Managed Service for Prometheus](#managed-service-for-prometheus). Il prélève en permanence des échantillons de pile d'appels dans les processus de production et montre où le temps et la mémoire partent réellement.
 
 - **Profileur statistique.** Un agent lié au processus reste inactif la plupart du temps. Le backend choisit un agent par déploiement et par type de profil environ une fois par minute et lui demande une capture de dix secondes ; les profils de tas et de threads, eux, sont pris instantanément. Le surcoût reste compatible avec un environnement de production.
-- **Agent en bibliothèque.** Il s'ajoute au code : import et appel d'initialisation en **Go**, **Node.js** et **Python**, agent Java en `-agentpath` pour la JVM. Rien à installer sur la machine.
+- **Agent dans le processus.** Aucun démon à part : en **Go**, **Node.js** et **Python**, une bibliothèque, avec son import et son appel d'initialisation ; en **Java**, une bibliothèque native à télécharger et à charger par `-agentpath`.
 - **Types de profils** selon le langage : Go couvre le jeu le plus complet (temps CPU, tas, tas alloué, contention, threads), Java le temps CPU, le tas et le temps écoulé, Node.js le tas et le temps écoulé, Python le temps CPU et le temps écoulé. L'écart entre temps écoulé et temps CPU désigne une attente : verrou, entrée-sortie, appel réseau.
-- **Déploiement.** Un profil est rangé par projet, **nom de service**, **version** et **zone**. Ces quatre champs sont renseignés automatiquement sur [GKE](#gke), [Compute Engine](#compute-engine), [Cloud Run](#cloud-run) et App Engine, et à la main ailleurs — y compris sur une machine hors de Google Cloud.
+- **Déploiement.** Un profil est rangé par projet, **nom de service**, **version** et **zone**. Sur Google Cloud, l'agent lit le projet et la zone dans l'environnement. Sur [Cloud Run](#cloud-run) et App Engine, il en tire aussi le service et la version ; sur [GKE](#gke) et [Compute Engine](#compute-engine), le nom du service est à donner dans le code ou les options, la version est facultative. Hors de Google Cloud, le projet est à indiquer en plus.
 - **Lecture.** Le graphe de flamme empile les cadres d'appel, chaque barre étant proportionnelle au poids mesuré. On filtre par expression sur le nom des fonctions, on met en avant un cadre, et le mode **comparaison** superpose deux sélections (deux versions, deux zones, deux périodes) en colorant les régressions.
 - **Facturation.** Profiler n'est pas facturé. Seuls les quotas d'API s'appliquent.
 
@@ -60,8 +60,8 @@ Profileur continu de **Google Cloud Observability**, le nom d'ensemble qui réun
 ## À quoi ça sert
 
 - Trouver la fonction qui consomme le CPU d'un service en production, là où un profilage en environnement de test ne reproduit ni la charge ni les données réelles.
-- Chercher l'origine d'une consommation mémoire qui croît, en comparant le tas alloué au tas vivant.
-- Distinguer un code réellement coûteux d'un code qui attend : le temps écoulé bien supérieur au temps CPU désigne un verrou ou un appel bloquant.
+- Chercher l'origine d'une consommation mémoire qui croît, en rapprochant le tas alloué du tas vivant (en Go, seul langage qui fournit les deux profils).
+- Distinguer un code réellement coûteux d'un code qui attend : le temps écoulé bien supérieur au temps CPU désigne un verrou ou un appel bloquant (en Java et Python, qui fournissent les deux mesures).
 - Vérifier après coup qu'une optimisation a produit l'effet attendu, en comparant deux versions du même service.
 - Profiler une application qui tourne sur site ou chez un autre fournisseur, en écrivant dans un projet Google Cloud.
 
@@ -69,9 +69,9 @@ Profileur continu de **Google Cloud Observability**, le nom d'ensemble qui réun
 
 ## Alternatives en logiciel libre
 
-- **Grafana Pyroscope** (AGPL v3) : profilage continu en production, stockage des profils et comparaison entre versions — l'équivalent le plus proche, avec les mêmes graphes de flamme.
+- **Grafana Pyroscope** (AGPL v3) : profilage continu en production, stockage des profils et comparaison entre versions (dans Grafana, avec Profiles Drilldown) — l'équivalent le plus proche, avec les mêmes graphes de flamme.
 - **Parca** (Apache 2.0) : profilage continu d'un cluster par eBPF, sans agent dans le code, avec stockage des séries de profils.
 - **async-profiler** (Apache 2.0) : profileur JVM par échantillonnage de piles, sans le biais des points de sécurité, référence côté Java.
-- **py-spy** (MIT) et **pprof** (Apache 2.0) : profilage à la demande d'un processus Python ou Go déjà en cours, sans le redémarrer ; le format `pprof` est celui que Profiler exporte.
+- **py-spy** (MIT) et **pprof** (Apache 2.0) : profilage à la demande d'un processus déjà en cours : py-spy s'attache à un programme Python sans le modifier, pprof interroge un programme Go qui expose `net/http/pprof` ; le format `pprof` est celui que Profiler exporte.
 - **perf** (GPL v2) et **bpftrace** (Apache 2.0) : profilage au niveau du noyau Linux, pour le code natif et pour ce qui se passe hors du langage applicatif.
-- **FlameGraph** (CDDL) : les scripts d'origine qui produisent les graphes de flamme à partir de piles échantillonnées.
+- [!SOMMEIL] **FlameGraph** (CDDL) : les scripts d'origine qui produisent les graphes de flamme à partir de piles échantillonnées.
