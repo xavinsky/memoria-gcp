@@ -2,7 +2,7 @@
 title: Cloud Endpoints
 subgroup: Intégration et API
 icon: categories/integration-services
-deprecie: "Produit hérité : il ne se justifie que devant un backend déjà équipé d'ESP ou d'ESPv2. Pour une nouvelle API, préférer [API Gateway](#api-gateway) ou, si la gestion du cycle de vie compte, [Apigee](#apigee)."
+deprecie: "Proxy à exploiter soi-même. Pour une nouvelle API, Google suggère [Apigee](#apigee) pour les applications complexes ou à grande échelle et [API Gateway](#api-gateway) devant du sans serveur ; Endpoints vise surtout la passerelle que l'on héberge soi-même."
 schema:
   size: [760, 300]
   zones:
@@ -60,12 +60,12 @@ Système de gestion d'API construit autour d'un **mandataire que l'on déploie s
 - Exposer en HTTP/JSON une API gRPC hébergée ailleurs que sur Cloud Run, ce que la passerelle managée, limitée à Cloud Run pour gRPC, ne couvre pas.
 - Garder le contrôle de la version et de la configuration du mandataire, par exemple pour des options Envoy particulières.
 
-**À éviter** pour toute API nouvelle. [API Gateway](#api-gateway) rend le même service — mêmes extensions OpenAPI, même transcodage gRPC, mêmes clés et quotas — sans proxy à exploiter ni à mettre à jour, et au même tarif à l'appel. Dès qu'il faut un portail développeur, des produits d'API, des transformations de message ou une politique de sécurité partagée, c'est [Apigee](#apigee) qu'il faut regarder. Et pour du trafic interne entre services d'un cluster, [Cloud Service Mesh](#cloud-service-mesh) évite le passage par une passerelle.
+**À éviter** quand une passerelle managée couvre le besoin. [API Gateway](#api-gateway) rend le même service — mêmes extensions OpenAPI, même transcodage gRPC, mêmes clés et quotas — sans proxy à exploiter ni à mettre à jour, et au même tarif à l'appel. Dès qu'il faut un portail développeur, des produits d'API, des transformations de message ou une politique de sécurité partagée, c'est [Apigee](#apigee) qu'il faut regarder. Et pour du trafic interne entre services d'un cluster, [Cloud Service Mesh](#cloud-service-mesh) évite le passage par une passerelle.
 
 ## Alternatives en logiciel libre
 
 - **ESPv2** (Apache 2.0) : le proxy lui-même est publié en logiciel libre et se place devant n'importe quel backend, mais son fonctionnement documenté repose sur les services de gestion Google (Service Management, Service Control).
 - **Envoy** (Apache 2.0) : la brique sous-jacente, qui sait seule valider un JWT, limiter le débit et transcoder gRPC-JSON.
 - **grpc-gateway** (BSD 3 clauses) : génère un mandataire REST depuis un fichier `.proto`, l'équivalent direct du transcodage d'Endpoints for gRPC.
-- **Kong Gateway** (Apache 2.0) et **Apache APISIX** (Apache 2.0) : passerelles à plugins couvrant clés d'API, quotas et authentification, déployables en side-car comme en point central.
+- **Kong Gateway** (Apache 2.0) et **Apache APISIX** (Apache 2.0) : passerelles à plugins couvrant clés d'API, quotas et authentification, que l'on héberge soi-même.
 - **Emissary-ingress** (Apache 2.0) : passerelle Kubernetes sur Envoy, configurée par ressources déclaratives, pour les backends en cluster.
