@@ -15,12 +15,12 @@ schema:
     trace: {label: Cloud Trace, sub: "bucket _Trace", icon: categories/observability, focus: true, x: 600, y: 126, w: 140, h: 64}
     log: {label: Cloud Logging, sub: "corrélation", icon: categories/observability, x: 400, y: 236, w: 170}
   flows:
-    - {from: users, to: front, from_side: right, to_side: left, text: "La requête entre dans le service de tête, dont le SDK OpenTelemetry ouvre le span racine et fabrique le contexte de trace."}
+    - {from: users, to: front, from_side: right, to_side: left, text: "La requête entre dans le service de tête : Cloud Run renseigne l'en-tête traceparent, et le SDK OpenTelemetry ouvre ses spans à la suite de ce contexte."}
     - {from: front, to: back, text: "L'appel aval transporte l'en-tête traceparent : le service appelé rattache ses propres spans à la même trace."}
     - {from: front, to: otel, text: "Les spans terminés partent en OTLP vers le collecteur, qui échantillonne, enrichit avec les attributs de ressource et met en lot."}
     - {from: back, to: otel, text: "Le service aval exporte vers le même collecteur ; l'identifiant de trace suffit à recoller les deux moitiés de l'appel."}
     - {from: otel, to: trace, text: "Le collecteur écrit par l'API Telemetry ; les spans atterrissent dans le bucket d'observabilité _Trace du projet."}
-    - {from: trace, to: log, text: "Le champ de trace porté par chaque entrée de journal fait le lien entre un span lent et les messages émis pendant son exécution."}
+    - {from: trace, to: log, text: "Le champ de trace porté par les entrées de journal fait le lien entre un span lent et les messages émis pendant son exécution."}
 captures:
   - image: https://docs.cloud.google.com/static/trace/images/trace-explorer-example.png
     page: https://docs.cloud.google.com/trace/docs/finding-traces
@@ -57,9 +57,9 @@ Service de traçage distribué de **Google Cloud Observability**, le nom d'ensem
 - **Instrumentation.** La voie recommandée est **OpenTelemetry** : SDK du langage, instrumentation automatique des bibliothèques courantes, export en OTLP. Les anciennes bibliothèques clientes Trace restent utilisables, mais Google oriente les nouveaux projets vers OpenTelemetry, plus simple et non spécifique à un fournisseur.
 - **Ingestion.** Deux portes d'entrée : l'**API Telemetry** (`telemetry.googleapis.com`), qui accepte l'OTLP tel quel, et l'API Cloud Trace historique. Entre l'application et l'API, on place généralement le **collecteur OpenTelemetry** construit par Google — sur [GKE](#gke), [Compute Engine](#compute-engine) ou en conteneur auxiliaire — pour échantillonner et enrichir au même endroit pour tous les services.
 - **Traces automatiques.** [Cloud Run](#cloud-run), les fonctions Cloud Run et App Engine standard produisent des spans sans instrumentation ; ces spans-là ne sont pas facturés.
-- **Stockage.** Les spans arrivent dans un **bucket d'observabilité** `_Trace` créé d'office, avec un jeu de données `Spans` et une vue `_AllSpans`, et une rétention de 30 jours. Un **jeu de données BigQuery lié** permet de les interroger en SQL et de les joindre à d'autres tables.
-- **Exploration.** L'explorateur de traces affiche un nuage de points latence/temps, des filtres par attribut, un graphe des dépendances entre services et le détail chronologique d'une trace, avec les entrées de journal du même contexte.
-- **Facturation** au span ingéré, avec une franchise mensuelle par compte de facturation. Les spans produits automatiquement par les services managés n'entrent pas dans le compte.
+- **Stockage.** Les spans arrivent dans un **bucket d'observabilité** `_Trace`, créé automatiquement à la réception de données de trace, avec un jeu de données `Spans` et une vue `_AllSpans`, et une rétention de 30 jours. Les spans automatiques de Cloud Run, des fonctions Cloud Run et d'App Engine ne déclenchent pas cette création : ils ne sont conservés que si le bucket existe. Un **jeu de données BigQuery lié** permet de les interroger en SQL et de les joindre à d'autres tables.
+- **Exploration.** L'explorateur de traces affiche une carte de densité de la latence des spans dans le temps, des filtres par attribut et le détail d'une trace, en chronologie ou en graphe d'appels, avec les entrées de journal du même contexte.
+- **Facturation** au span ingéré, avec une franchise mensuelle par compte de facturation. Les spans automatiques de Cloud Run, des fonctions Cloud Run et d'App Engine standard n'entrent pas dans le compte.
 
 > [!WARNING]
 > Les puits de traces (*trace sinks*) [!DECONSEILLE] sont en fin de vie : ils n'acceptent ni création ni modification, et le service ferme le 18 février 2027. L'export d'analyse passe par le jeu de données BigQuery lié au bucket `_Trace`.
@@ -78,7 +78,7 @@ Service de traçage distribué de **Google Cloud Observability**, le nom d'ensem
 
 - **OpenTelemetry** (Apache 2.0) : la spécification, les SDK et le collecteur que Cloud Trace consomme directement. Changer de backend ne demande alors que de changer d'exportateur.
 - **Jaeger** (Apache 2.0) : collecte, stockage et interface de traces distribuées ; l'équivalent le plus direct de l'explorateur de traces.
-- **Grafana Tempo** (AGPL v3) : stockage de traces sur objet, sans index, interrogé par TraceQL et intégré aux tableaux de bord Grafana.
+- **Grafana Tempo** (AGPL v3) : stockage de traces sur objet, sans base d'index, interrogé par TraceQL et intégré aux tableaux de bord Grafana.
 - **Zipkin** (Apache 2.0) : le traceur historique, simple à déployer, toujours utilisé pour les architectures modestes.
 - **SigNoz** (MIT pour le cœur) : traces, métriques et journaux dans une même interface, avec ClickHouse en stockage.
 - **Apache SkyWalking** (Apache 2.0) : APM orienté agents automatiques pour la JVM et .NET, avec analyse topologique des services.
