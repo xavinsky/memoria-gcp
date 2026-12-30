@@ -71,7 +71,7 @@ Les groupes sont l'unité de gestion des accès (voir [IAM : rôles, comptes de 
 - **Unités organisationnelles et dossiers.** Les premières rangent des personnes et portent des paramètres (validation en deux étapes, durée de session) ; les seconds rangent des projets et portent des rôles. Aucune raison qu'ils se ressemblent.
 - **Durées de session.** Désactiver un compte dans l'IdP ne ferme pas ses sessions Google : propager la suspension. Régler la session de l'IdP plus courte que celle de Google, sinon la reconnexion à l'expiration peut se faire sans ressaisir les identifiants.
 - **Masques réseau sur le SSO.** Restreindre le SSO par plage d'adresses permet de contourner le second facteur de l'IdP ; la documentation le déconseille.
-- **Identity Platform pour les employés**, ou Cloud Identity pour les clients : les deux annuaires ne se mélangent pas, et un jeton Identity Platform ne porte aucun rôle IAM sur les ressources Google Cloud.
+- **Identity Platform pour les employés**, ou Cloud Identity pour les clients : les deux annuaires ne se mélangent pas, et IAM ne gère pas les accès des identités d'Identity Platform.
 
 ## Alternatives en logiciel libre
 
