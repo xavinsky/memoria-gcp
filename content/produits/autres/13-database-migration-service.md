@@ -57,7 +57,7 @@ Service serverless de migration de bases de données vers **Cloud SQL** et **All
 - **Types de migration** : **ponctuelle** (vidage et chargement, avec arrêt des écritures sur la source) ou **continue** (vidage initial puis capture des changements, CDC) ; SQL Server vers SQL Server ne se fait qu'en continu. En migration continue, la destination suit la source jusqu'à la **promotion**, qui la détache ; la coupure se limite au temps de rediriger les applications.
 - **Connectivité** : liste d'adresses IP autorisées (sur l'internet public), tunnel SSH par une VM intermédiaire (inversé en homogène, avec un script généré ; direct en hétérogène), appairage VPC ou interfaces Private Service Connect (avec un VPN ou un Interconnect pour joindre l'adresse privée d'une source hors de Google Cloud).
 - **Suivi** : métriques par job (délai de réplication, stockage consommé ; en hétérogène, avancement du vidage et débit), journaux dans Cloud Logging.
-- **Facturation** : les migrations homogènes vers Cloud SQL et AlloyDB sont gratuites. Les migrations hétérogènes sont facturées au volume traité : le CDC par paliers dégressifs, le *backfill* à un tarif fixe au-delà d'une franchise mensuelle (500 Gio dans le résumé de la page des tarifs, 50 Gio dans sa grille). S'y ajoutent l'instance de destination et, le cas échéant, la VM du tunnel SSH et l'assistance Gemini à la conversion.
+- **Facturation** : les migrations homogènes vers Cloud SQL et AlloyDB sont gratuites. Les migrations hétérogènes sont facturées au volume traité : le CDC par paliers dégressifs, le *backfill* à un tarif fixe au-delà d'une franchise mensuelle (la page des tarifs se contredit : 500 Gio dans son résumé et son exemple, 50 Gio dans sa grille ; établir le budget avec 50 Gio). S'y ajoutent l'instance de destination et, le cas échéant, la VM du tunnel SSH et l'assistance Gemini à la conversion.
 
 ## À quoi ça sert
 
@@ -68,7 +68,7 @@ Service serverless de migration de bases de données vers **Cloud SQL** et **All
 **À éviter** pour une réplication durable vers l'analytique : DMS n'écrit que dans Cloud SQL et AlloyDB, [Datastream](#datastream) alimente BigQuery en continu. Pour une destination [Spanner](#spanner), passer par les outils de migration propres à Spanner. Pour une base qu'on garde telle quelle sur une VM, [Migrate to Virtual Machines](#migrate-to-virtual-machines) déplace le serveur entier.
 
 > [!WARNING]
-> Pour MySQL et PostgreSQL, les utilisateurs et leurs rôles ne sont pas migrés (la base système `mysql` n'est pas copiée) : les recréer sur la destination avant la promotion. En migration hétérogène, le taux de conversion affiché compte les instructions SQL, pas le travail restant : les objets « à revoir » demandent souvent plus de temps que les autres.
+> Pour MySQL et PostgreSQL, les utilisateurs et leurs rôles ne sont pas migrés (la base système `mysql` n'est pas copiée) : les recréer sur la destination avant la promotion. En migration hétérogène, le taux de conversion affiché compte les instructions SQL, pas le travail restant : certains objets ne sont pas modifiables dans l'éditeur et se corrigent dans la base source, et l'éditeur ne vérifie pas le SQL saisi.
 
 ## Alternatives en logiciel libre
 
